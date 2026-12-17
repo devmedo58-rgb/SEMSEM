@@ -192,7 +192,13 @@ function renderRequests(){
 function handleRoomData(payload, participant){
   try{
     const msg=JSON.parse(new TextDecoder().decode(payload));
-    if(msg.type==="MIC_REQUEST" && isHost){
+    if(msg.type==="CHAT_MESSAGE"){
+      const sender = msg.name || participant?.name || participant?.identity || "عضو";
+      const p=document.createElement("p");
+      p.textContent="💬 "+sender+": "+String(msg.text || "").slice(0,180);
+      feedEl.prepend(p);
+      while(feedEl.children.length>12) feedEl.lastElementChild.remove();
+    }else if(msg.type==="MIC_REQUEST" && isHost){
       pendingRequests.set(msg.identity,{name:msg.name,seat:msg.seat});
       renderRequests();drawSeats();addFeed("🎙️ طلب مايك جديد من "+(msg.name||"عضو"));
     }else if(msg.type==="MIC_APPROVED"){
@@ -277,10 +283,30 @@ async function toggleMic(){
 }
 joinBtn.addEventListener("click",joinRoom);
 micBtn.addEventListener("click",toggleMic);
-document.getElementById("sendBtn").addEventListener("click",()=>{
+async function sendChatMessage(){
   const input=document.getElementById("chatText");
-  const value=input.value.trim(); if(!value)return;
-  addFeed("💬 "+value); input.value="";
+  const value=input.value.trim();
+  if(!value) return;
+  if(!room || !joined){
+    updateStatus("ادخل الغرفة الأول عشان تبعت رسالة");
+    return;
+  }
+  const message={type:"CHAT_MESSAGE",name:room.localParticipant.name||myIdentity(),text:value.slice(0,180)};
+  try{
+    await sendRoomData(message);
+    const p=document.createElement("p");
+    p.textContent="💬 أنت: "+message.text;
+    feedEl.prepend(p);
+    while(feedEl.children.length>12) feedEl.lastElementChild.remove();
+    input.value="";
+  }catch(err){
+    updateStatus("تعذر إرسال الرسالة، حاول مرة تانية");
+    console.error("Chat send error:",err);
+  }
+}
+document.getElementById("sendBtn").addEventListener("click",sendChatMessage);
+document.getElementById("chatText").addEventListener("keydown",event=>{
+  if(event.key==="Enter") sendChatMessage();
 });
 drawSeats();
 if(isHost) document.getElementById("requestHint").textContent="وضع الأدمن التجريبي مفعّل 👑";
