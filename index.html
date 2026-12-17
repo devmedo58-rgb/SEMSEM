@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#170d2b">
+<title>SemsemA Chat - DS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#100b1d;color:#fff;font-family:Arial,Tahoma,sans-serif}
+header{padding:24px 18px 28px;text-align:center;background:linear-gradient(135deg,#21113b,#4b1680,#24103c);border-bottom:1px solid #a855f7;border-radius:0 0 28px 28px}
+.logo{width:66px;height:66px;margin:auto;border:2px solid #e4b7ff;border-radius:22px;display:grid;place-items:center;font-size:27px;font-weight:bold;box-shadow:0 0 22px #a855f7}
+h1{font-size:25px;margin:12px 0 5px}
+header p{margin:0;color:#e8d4ff}
+main{max-width:650px;margin:auto;padding:18px 15px 90px}
+.welcome{background:#211632;border:1px solid #633a8b;border-radius:18px;padding:18px;margin-bottom:18px}
+.welcome h2{margin:0 0 8px;color:#e7c5ff;font-size:20px}
+.welcome p{margin:0;color:#d6c5e7;line-height:1.7}
+.section-title{font-size:18px;margin:22px 4px 12px}
+.room{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#211632;border:1px solid #50316f;border-radius:16px;padding:15px;margin:10px 0}
+.room h3{margin:0 0 6px;font-size:16px}
+.room p{margin:0;color:#c9b4df;font-size:13px}
+button{border:0;border-radius:12px;padding:11px 15px;background:linear-gradient(135deg,#a855f7,#7027b5);color:white;font-weight:bold;font-size:14px}
+.create{width:100%;margin-top:14px;background:#332044;border:1px solid #a855f7}
+nav{position:fixed;bottom:0;left:0;right:0;background:#1b1228;border-top:1px solid #51316d;display:flex;justify-content:space-around;padding:13px 5px;color:#d9c3ef;font-size:13px}
+nav span{padding:4px}
+footer{text-align:center;color:#8f7aa5;font-size:12px;margin-top:24px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">DS</div>
+  <h1>SemsemA Chat</h1>
+  <p>VOICE • FRIENDS • ROOMS 💜</p>
+</header>
+<main>
+  <section class="welcome">
+    <h2>أهلاً بيك في عالم SemsemA Chat</h2>
+    <p>اتعرف على أصحاب جدد، وادخل غرفتك الصوتية واستمتع بوقتك. نورتنا يا بطل 💜</p>
+  </section>
+
+  <h2 class="section-title">الغرف الصوتية</h2>
+
+  <section class="room">
+    <div><h3>💜 اللوبي الرئيسي</h3><p>غرفة تجمع الأصدقاء</p></div>
+    <button onclick="openRoom('semsema-lobby')">دخول الغرفة</button>
+  </section>
+
+  <section class="room">
+    <div><h3>🎵 غرفة السهر</h3><p>دردشة ولمة حلوة</p></div>
+    <button onclick="openRoom('late-night')">دخول الغرفة</button>
+  </section>
+
+  <section class="room">
+    <div><h3>✨ غرفة الأصدقاء</h3><p>قابل ناس جديدة</p></div>
+    <button onclick="openRoom('friends-room')">دخول الغرفة</button>
+  </section>
+
+  <button class="create" onclick="alert('إنشاء الغرف سيتم تفعيله في مرحلة لاحقة')">＋ إنشاء غرفة</button>
+  <footer>SemsemA Chat © DS</footer>
+</main>
+<nav><span>🏠 الرئيسية</span><span>🎙️ الغرف</span><span>🎁 الهدايا</span><span>👤 حسابي</span></nav>
+<script>
+function openRoom(roomName){
+  location.href='room.html?room='+encodeURIComponent(roomName);
+}
+</script>
+</body>
+</html>

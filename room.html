@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#170d2b">
+<title>SemsemA Chat - الغرفة الصوتية</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#100b1d;color:#fff;font-family:Arial,Tahoma,sans-serif}
+header{background:linear-gradient(135deg,#21113b,#4b1680);padding:17px;text-align:center;border-bottom:1px solid #a855f7}
+header h2{margin:4px;color:#f0d8ff}
+main{max-width:700px;margin:auto;padding:15px}
+.status{background:#211632;border:1px solid #633a8b;border-radius:13px;padding:13px;text-align:center;margin-bottom:14px}
+.controls{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:14px 0}
+button{border:0;border-radius:12px;padding:12px 15px;color:#fff;background:linear-gradient(135deg,#a855f7,#7027b5);font-size:14px;font-weight:bold}
+button:disabled{opacity:.45}
+.back{background:#332044;border:1px solid #75459b}
+.seats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.seat{min-height:88px;background:#211632;border:1px solid #7541a8;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px;text-align:center;overflow:hidden}
+.seat .mic{font-size:24px}
+.seat .name{font-size:11px;margin-top:7px;max-width:100%;overflow-wrap:anywhere;color:#ead8ff}
+#message{text-align:center;color:#e5c8ff;line-height:1.6;margin:15px 0}
+#remote-audio{display:none}
+.note{font-size:12px;color:#aa96bd;text-align:center;line-height:1.6;margin-top:16px}
+@media(max-width:360px){.seats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><h2>DS • SemsemA Chat</h2><div>الغرفة الصوتية 💜</div></header>
+<main>
+  <div class="status" id="status">غير متصل بالغرفة</div>
+  <div class="controls">
+    <button id="join">دخول الغرفة</button>
+    <button id="mic" disabled>🎙️ فتح المايك</button>
+    <button id="leave" class="back" disabled>خروج</button>
+    <button class="back" onclick="location.href='index.html'">الرئيسية</button>
+  </div>
+  <div class="seats" id="seats"></div>
+  <div id="message">أهلاً بيك في SemsemA Chat ❤️</div>
+  <div id="remote-audio"></div>
+  <p class="note">هذه نسخة تجريبية. المقاعد المعروضة 20 مقعداً، لكن تحديد حد أقصى فعلي للمشاركين يحتاج إعداداً من جهة الخادم.</p>
+</main>
+
+<script type="module">
+import { Room, RoomEvent, Track, TokenSource } from "https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm";
+
+// معرّف خادم التطوير من إعدادات LiveKit، وليس API Secret.
+const TOKEN_SERVER_ID = "semsemchat-13b2lk";
+const params = new URLSearchParams(location.search);
+const ROOM_NAME = params.get("room") || "semsema-lobby";
+
+const seatsEl = document.getElementById("seats");
+const statusEl = document.getElementById("status");
+const messageEl = document.getElementById("message");
+const joinBtn = document.getElementById("join");
+const micBtn = document.getElementById("mic");
+const leaveBtn = document.getElementById("leave");
+const audioEl = document.getElementById("remote-audio");
+
+let room = null;
+let micEnabled = false;
+
+function drawEmptySeats(){
+  seatsEl.innerHTML = "";
+  for(let i=0;i<20;i++){
+    const seat=document.createElement("div");
+    seat.className="seat";
+    seat.id="seat-"+i;
+    seat.innerHTML='<div class="mic">🎙️</div><div class="name">مقعد فارغ</div>';
+    seatsEl.appendChild(seat);
+  }
+}
+
+function refreshSeats(){
+  drawEmptySeats();
+  if(!room) return;
+  const participants=[room.localParticipant,...Array.from(room.remoteParticipants.values())];
+  participants.slice(0,20).forEach((participant,index)=>{
+    const seat=document.getElementById("seat-"+index);
+    if(!seat) return;
+    seat.querySelector(".name").textContent=participant.identity || "عضو";
+    seat.querySelector(".mic").textContent=participant.isMicrophoneEnabled ? "🎤" : "🔇";
+  });
+}
+
+async function joinRoom(){
+  try{
+    joinBtn.disabled=true;
+    messageEl.textContent="جاري تجهيز الاتصال...";
+    const tokenSource=TokenSource.developmentTokenServer(TOKEN_SERVER_ID);
+    const credentials=await tokenSource.fetch({roomName:ROOM_NAME});
+    room=new Room();
+
+    room.on(RoomEvent.ParticipantConnected,refreshSeats);
+    room.on(RoomEvent.ParticipantDisconnected,refreshSeats);
+    room.on(RoomEvent.TrackSubscribed,(track)=>{
+      if(track.kind===Track.Kind.Audio){
+        const element=track.attach();
+        audioEl.appendChild(element);
+      }
+    });
+    room.on(RoomEvent.TrackUnsubscribed,(track)=>{
+      track.detach().forEach(element=>element.remove());
+    });
+    room.on(RoomEvent.LocalTrackPublished,refreshSeats);
+    room.on(RoomEvent.LocalTrackUnpublished,refreshSeats);
+    room.on(RoomEvent.ParticipantMetadataChanged,refreshSeats);
+
+    await room.connect(credentials.serverUrl,credentials.participantToken);
+    statusEl.textContent="متصل بالغرفة: "+ROOM_NAME;
+    messageEl.textContent="دخلت الغرفة بنجاح. افتح المايك للتحدث.";
+    micBtn.disabled=false;
+    leaveBtn.disabled=false;
+    refreshSeats();
+  }catch(error){
+    console.error(error);
+    messageEl.textContent="تعذر الدخول: "+(error?.message || "خطأ غير معروف");
+    if(room){try{await room.disconnect();}catch(e){} room=null;}
+    joinBtn.disabled=false;
+    refreshSeats();
+  }
+}
+
+async function toggleMic(){
+  try{
+    if(!room) return;
+    await room.localParticipant.setMicrophoneEnabled(!micEnabled);
+    micEnabled=!micEnabled;
+    micBtn.textContent=micEnabled ? "🔇 قفل المايك" : "🎙️ فتح المايك";
+    refreshSeats();
+  }catch(error){
+    messageEl.textContent="تعذر تشغيل المايك: "+(error?.message || "تحقق من إذن المايك");
+  }
+}
+
+async function leaveRoom(){
+  if(room){
+    try{await room.localParticipant.setMicrophoneEnabled(false);}catch(e){}
+    await room.disconnect();
+    room=null;
+  }
+  micEnabled=false;
+  statusEl.textContent="غير متصل بالغرفة";
+  messageEl.textContent="خرجت من الغرفة.";
+  micBtn.disabled=true;
+  leaveBtn.disabled=true;
+  joinBtn.disabled=false;
+  micBtn.textContent="🎙️ فتح المايك";
+  audioEl.innerHTML="";
+  refreshSeats();
+}
+
+joinBtn.addEventListener("click",joinRoom);
+micBtn.addEventListener("click",toggleMic);
+leaveBtn.addEventListener("click",leaveRoom);
+drawEmptySeats();
+</script>
+</body>
+</html>
