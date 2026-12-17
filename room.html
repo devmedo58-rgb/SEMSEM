@@ -25,7 +25,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .host-name{display:inline-block;margin-top:-4px;position:relative;background:#10051e;border:1px solid #a93aff;border-radius:20px;padding:7px 22px;font-weight:bold;box-shadow:0 0 15px #922cff}
 .host-meta{color:#e2c8ff;font-size:11px;margin-top:5px}
 .seats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 7px;margin:10px 0 14px}
-.seat{min-width:0;text-align:center;background:transparent;padding:0;position:relative}
+.seat{min-width:0;text-align:center;background:transparent;padding:0;position:relative;cursor:pointer}.seat:focus-visible{outline:2px solid var(--gold);border-radius:14px}
 .avatar{width:clamp(48px,15vw,66px);height:clamp(48px,15vw,66px);margin:auto;border-radius:50%;border:2px solid #bd63ff;background:linear-gradient(145deg,#321052,#10051d);display:grid;place-items:center;box-shadow:0 0 12px #9a2dff77;font-size:25px;position:relative}
 .seat.occupied .avatar{border-color:var(--gold);box-shadow:0 0 15px #ffbf4566}
 .seat-num{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);background:#08030f;border:1px solid #8d36d4;border-radius:12px;padding:1px 8px;font-size:11px;z-index:2}
@@ -44,6 +44,13 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(520px,100%);display:flex;justify-content:space-around;align-items:center;background:#0c0418f5;border-top:1px solid #6e2aa5;padding:9px 4px calc(9px + env(safe-area-inset-bottom));z-index:5}
 .bottom span{text-align:center;font-size:10px;color:#d9c1ef}.bottom b{display:block;font-size:19px;margin-bottom:3px}
 #status{font-size:11px;text-align:center;color:#e5caff;margin:8px 0}
+.admin-panel{display:none;border:1px solid var(--gold);background:#1b1028;border-radius:14px;padding:10px;margin:10px 0}
+.admin-panel.show{display:block}.admin-title{color:var(--gold);font-weight:bold;margin-bottom:8px}
+.request-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #593078;font-size:12px}
+.request-actions{display:flex;gap:5px}.request-actions button{border-radius:10px;padding:6px 9px;font-size:11px}
+.approve{background:#277a4b}.reject{background:#7d2546}
+.seat.requested .avatar{border-color:#ffcf55;box-shadow:0 0 18px #ffcf5577}
+#requestHint{font-size:11px;color:#f4d9ff;text-align:center;margin:6px 0}
 @media(min-width:420px){.seat-name{font-size:11px}.seats{gap:15px 9px}}
 </style>
 </head>
@@ -67,6 +74,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
   </section>
   <div id="status">جاري تجهيز الغرفة...</div>
   <section class="seats" id="seats" aria-label="مقاعد المايك"></section>
+  <div id="requestHint">اضغط على أي مقعد فاضي لطلب المايك 🎙️</div>
+  <section class="admin-panel" id="adminPanel">
+    <div class="admin-title">👑 طلبات المايك – لوحة الأدمن (تجريبي)</div>
+    <div id="requestsList"><small>لا توجد طلبات حالياً</small></div>
+  </section>
   <div class="feed" id="feed"><p>💜 مرحباً بيك في SemsemA Chat</p></div>
   <div class="controls">
     <button class="main-btn" id="joinBtn">🚪 دخول الغرفة</button>
@@ -99,6 +111,10 @@ const micBtn = document.getElementById("micBtn");
 let room = null;
 let joined = false;
 let micOn = false;
+let isHost = params.get("host") === "1";
+let micApproved = false;
+const pendingRequests = new Map();
+const myIdentity = () => room?.localParticipant?.identity || "";
 
 function addFeed(message){
   const p=document.createElement("p"); p.textContent=message; feedEl.prepend(p);
@@ -114,8 +130,12 @@ function drawSeats(){
   countEl.textContent=String(people.length);
   for(let i=0;i<20;i++){
     const person=people[i];
-    const seat=document.createElement("div");
-    seat.className="seat"+(person?" occupied":"");
+    const seat=document.createElement("button");
+    seat.type="button";
+    seat.className="seat"+(person?" occupied":"")+(pendingRequests.has(person?.identity)?" requested":"");
+    seat.disabled=!!person || !joined;
+    seat.setAttribute("aria-label", person ? "مقعد مشغول" : "طلب المايك للمقعد "+(i+1));
+    seat.addEventListener("click",()=>requestMic(i+1));
     const avatar=document.createElement("div"); avatar.className="avatar";
     avatar.textContent=person ? (person.isLocal?"👑":"👤") : "🎙️";
     const num=document.createElement("span"); num.className="seat-num"; num.textContent=String(i+1);
@@ -130,6 +150,61 @@ function drawSeats(){
   }
 }
 function updateStatus(text){statusEl.textContent=text;}
+function sendRoomData(message, destinationIdentities){
+  if(!room) return;
+  const bytes=new TextEncoder().encode(JSON.stringify(message));
+  return room.localParticipant.publishData(bytes,{
+    reliable:true,
+    ...(destinationIdentities ? {destinationIdentities} : {})
+  });
+}
+async function requestMic(seatNumber){
+  if(!room || !joined || isHost || micApproved) return;
+  try{
+    await sendRoomData({type:"MIC_REQUEST",identity:myIdentity(),name:room.localParticipant.name||myIdentity(),seat:seatNumber});
+    updateStatus("تم إرسال طلب المايك للأدمن 👑");
+    document.getElementById("requestHint").textContent="طلبك اتبعت، استنى موافقة الأدمن 💜";
+  }catch(err){updateStatus("تعذر إرسال الطلب، حاول مرة أخرى");}
+}
+function renderRequests(){
+  const panel=document.getElementById("adminPanel");
+  const list=document.getElementById("requestsList");
+  panel.classList.toggle("show",isHost && joined);
+  list.innerHTML="";
+  if(!pendingRequests.size){list.innerHTML="<small>لا توجد طلبات حالياً</small>";return;}
+  for(const [identity,req] of pendingRequests){
+    const row=document.createElement("div");row.className="request-row";
+    const label=document.createElement("span");label.textContent=(req.name||identity)+" – مقعد "+req.seat;
+    const actions=document.createElement("div");actions.className="request-actions";
+    const yes=document.createElement("button");yes.className="approve";yes.textContent="موافقة";
+    yes.addEventListener("click",async()=>{
+      await sendRoomData({type:"MIC_APPROVED",identity},[identity]);
+      pendingRequests.delete(identity);renderRequests();drawSeats();
+    });
+    const no=document.createElement("button");no.className="reject";no.textContent="رفض";
+    no.addEventListener("click",async()=>{
+      await sendRoomData({type:"MIC_REJECTED"},[identity]);
+      pendingRequests.delete(identity);renderRequests();drawSeats();
+    });
+    actions.append(yes,no);row.append(label,actions);list.append(row);
+  }
+}
+function handleRoomData(payload, participant){
+  try{
+    const msg=JSON.parse(new TextDecoder().decode(payload));
+    if(msg.type==="MIC_REQUEST" && isHost){
+      pendingRequests.set(msg.identity,{name:msg.name,seat:msg.seat});
+      renderRequests();drawSeats();addFeed("🎙️ طلب مايك جديد من "+(msg.name||"عضو"));
+    }else if(msg.type==="MIC_APPROVED"){
+      micApproved=true;micBtn.disabled=false;
+      document.getElementById("requestHint").textContent="الأدمن وافق على طلبك! افتح المايك 🎙️";
+      updateStatus("تمت الموافقة على المايك – اضغط فتح المايك");
+    }else if(msg.type==="MIC_REJECTED"){
+      updateStatus("الأدمن رفض طلب المايك حالياً");
+      document.getElementById("requestHint").textContent="تقدر تطلب المايك مرة تانية لاحقاً";
+    }
+  }catch(e){console.warn("Invalid room message",e);}
+}
 async function joinRoom(){
   if(joined) return;
   joinBtn.disabled=true; updateStatus("جاري الاتصال بالغرفة...");
@@ -137,6 +212,7 @@ async function joinRoom(){
     const tokenSource=TokenSource.developmentTokenServer(TOKEN_SERVER_ID);
     const {serverUrl,participantToken}=await tokenSource.fetch({roomName});
     room=new Room({adaptiveStream:true,dynacast:true});
+    room.on(RoomEvent.DataReceived, (payload, participant)=>handleRoomData(payload,participant));
     room.on(RoomEvent.ParticipantConnected, p=>{addFeed("💜 انضم "+(p.name||p.identity));drawSeats();});
     room.on(RoomEvent.ParticipantDisconnected, p=>{addFeed("غادر "+(p.name||p.identity));drawSeats();});
     room.on(RoomEvent.TrackMuted, drawSeats);
@@ -145,8 +221,13 @@ async function joinRoom(){
     room.on(RoomEvent.LocalTrackUnpublished, drawSeats);
     room.on(RoomEvent.Disconnected, ()=>{joined=false;micOn=false;micBtn.disabled=true;micBtn.textContent="🎙️ فتح المايك";joinBtn.disabled=false;joinBtn.textContent="🚪 دخول الغرفة";updateStatus("انقطع الاتصال بالغرفة");drawSeats();});
     await room.connect(serverUrl,participantToken);
-    joined=true; joinBtn.textContent="✅ أنت داخل الغرفة"; micBtn.disabled=false;
-    updateStatus("متصل بالغرفة: "+roomName); addFeed("👑 دخلت الغرفة بنجاح"); drawSeats();
+    joined=true; joinBtn.textContent="✅ أنت داخل الغرفة";
+    micApproved=isHost;
+    micBtn.disabled=!micApproved;
+    document.getElementById("requestHint").textContent=isHost
+      ? "أنت الأدمن التجريبي لهذه الغرفة 👑"
+      : "اضغط على أي مقعد فاضي لطلب المايك 🎙️";
+    updateStatus("متصل بالغرفة: "+roomName); addFeed("👑 دخلت الغرفة بنجاح"); drawSeats();renderRequests();
   }catch(err){
     console.error(err); updateStatus("تعذر الاتصال: "+(err?.message||"خطأ غير معروف"));
     joinBtn.disabled=false; addFeed("⚠️ فشل دخول الغرفة، راجع الاتصال وحاول مرة أخرى");
@@ -155,6 +236,7 @@ async function joinRoom(){
 async function toggleMic(){
   if(!room || !joined) return;
   try{
+    if(!isHost && !micApproved){updateStatus("اطلب المايك وانتظر موافقة الأدمن");return;}
     micOn=!micOn;
     await room.localParticipant.setMicrophoneEnabled(micOn);
     micBtn.textContent=micOn?"🔇 قفل المايك":"🎙️ فتح المايك";
@@ -173,6 +255,7 @@ document.getElementById("sendBtn").addEventListener("click",()=>{
   addFeed("💬 "+value); input.value="";
 });
 drawSeats();
+if(isHost) document.getElementById("requestHint").textContent="وضع الأدمن التجريبي مفعّل 👑";
 updateStatus("اضغط دخول الغرفة للاتصال");
 </script>
 </body>
