@@ -148,7 +148,8 @@ button:disabled{opacity:.5}
               seat:i,
               name:room.localParticipant.identity || "عضو"
             });
-            message.textContent = "تم إرسال طلب المايك للأدمن 👑";
+            message.textContent = "تم إرسال طلب المايك للأدمن 👑 انتظر الموافقة.";
+            btn.querySelector(".name").textContent = "تم إرسال الطلب";
           } catch(e) {
             message.textContent = "تعذر إرسال الطلب: " + e.message;
           } finally {
@@ -208,8 +209,9 @@ button:disabled{opacity:.5}
       await room.connect(credentials.serverUrl, credentials.participantToken);
       statusBox.textContent = "متصل بالغرفة 💜";
       message.textContent = IS_HOST ? "أنت داخل الغرفة كمضيف" : "أنت داخل الغرفة الآن";
-      micBtn.disabled = IS_HOST;
-      micBtn.dataset.approved = IS_HOST ? "0" : "1";
+      // المضيف يستطيع استخدام مايكه مباشرة؛ العضو ينتظر موافقة المضيف.
+      micBtn.disabled = !IS_HOST;
+      micBtn.dataset.approved = IS_HOST ? "1" : "0";
       leaveBtn.disabled = false;
       requestsBox.classList.toggle("hidden", !IS_HOST);
       updateSeats();
