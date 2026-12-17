@@ -2,68 +2,80 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#170d2b">
-<title>SemsemA Chat - DS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#10051f">
+<title>SemsemA Chat – DS</title>
 <style>
+:root{--bg:#090411;--panel:#170b29;--panel2:#211039;--purple:#9b35f5;--pink:#e45bff;--gold:#f7cb69;--muted:#c9b6dc}
 *{box-sizing:border-box}
-body{margin:0;background:#100b1d;color:#fff;font-family:Arial,Tahoma,sans-serif}
-header{padding:24px 18px 28px;text-align:center;background:linear-gradient(135deg,#21113b,#4b1680,#24103c);border-bottom:1px solid #a855f7;border-radius:0 0 28px 28px}
-.logo{width:66px;height:66px;margin:auto;border:2px solid #e4b7ff;border-radius:22px;display:grid;place-items:center;font-size:27px;font-weight:bold;box-shadow:0 0 22px #a855f7}
-h1{font-size:25px;margin:12px 0 5px}
-header p{margin:0;color:#e8d4ff}
-main{max-width:650px;margin:auto;padding:18px 15px 90px}
-.welcome{background:#211632;border:1px solid #633a8b;border-radius:18px;padding:18px;margin-bottom:18px}
-.welcome h2{margin:0 0 8px;color:#e7c5ff;font-size:20px}
-.welcome p{margin:0;color:#d6c5e7;line-height:1.7}
-.section-title{font-size:18px;margin:22px 4px 12px}
-.room{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#211632;border:1px solid #50316f;border-radius:16px;padding:15px;margin:10px 0}
-.room h3{margin:0 0 6px;font-size:16px}
-.room p{margin:0;color:#c9b4df;font-size:13px}
-button{border:0;border-radius:12px;padding:11px 15px;background:linear-gradient(135deg,#a855f7,#7027b5);color:white;font-weight:bold;font-size:14px}
-.create{width:100%;margin-top:14px;background:#332044;border:1px solid #a855f7}
-nav{position:fixed;bottom:0;left:0;right:0;background:#1b1228;border-top:1px solid #51316d;display:flex;justify-content:space-around;padding:13px 5px;color:#d9c3ef;font-size:13px}
-nav span{padding:4px}
-footer{text-align:center;color:#8f7aa5;font-size:12px;margin-top:24px}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#512080 0,#1b0b30 38%,var(--bg) 78%);color:#fff;font-family:Arial,Tahoma,sans-serif}
+.page{max-width:560px;margin:auto;min-height:100vh;padding:14px 14px 100px;overflow:hidden;position:relative}
+header{display:flex;align-items:center;justify-content:space-between;padding:8px 2px 18px}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{width:53px;height:53px;border-radius:18px;border:2px solid var(--gold);display:grid;place-items:center;color:var(--gold);font-size:22px;font-weight:900;background:linear-gradient(145deg,#351052,#12071f);box-shadow:0 0 20px #a33cff88,inset 0 0 12px #f7cb6933}
+.brand h1{font-size:18px;margin:0 0 4px}.brand small{font-size:10px;color:#d8baf4;letter-spacing:1px}
+.header-btn{width:40px;height:40px;border-radius:14px;background:#241039;border:1px solid #7739a6;color:#f4dfff;font-size:18px}
+.hero{position:relative;border:1px solid #8d45bd;border-radius:24px;padding:22px 19px;margin:4px 0 22px;background:linear-gradient(120deg,#32124eec,#190b2beF 70%);box-shadow:0 12px 35px #0006,inset 0 0 25px #a63bff22;overflow:hidden}
+.hero:after{content:"♛";position:absolute;left:17px;top:6px;font-size:78px;color:#f7cb69;opacity:.12}
+.eyebrow{color:var(--gold);font-size:11px;font-weight:bold;letter-spacing:1.5px}
+.hero h2{font-size:23px;line-height:1.4;margin:10px 0 7px}.hero p{font-size:13px;color:#dfcbea;line-height:1.8;margin:0 0 16px;max-width:340px}
+.hero-btn{border:0;border-radius:13px;padding:12px 18px;background:linear-gradient(110deg,#f2c96c,#d99a35);color:#29133a;font-weight:900;font-size:13px;box-shadow:0 5px 18px #e9b84b44}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:0 3px 12px}
+.section-head h3{font-size:18px;margin:0}.section-head span{font-size:11px;color:#d5b5ef}
+.rooms{display:grid;gap:11px}
+.room{display:flex;align-items:center;gap:12px;padding:13px;border-radius:18px;border:1px solid #5b337b;background:linear-gradient(110deg,#211033,#150a23);box-shadow:0 6px 18px #0004}
+.room-icon{width:48px;height:48px;flex:0 0 48px;border-radius:15px;display:grid;place-items:center;font-size:23px;background:linear-gradient(145deg,#54227a,#261039);border:1px solid #a34bdd;box-shadow:0 0 13px #9638d655}
+.room-info{min-width:0;flex:1}.room-info h4{font-size:14px;margin:0 0 6px}.room-info p{font-size:11px;color:var(--muted);margin:0}
+.live{display:inline-flex;align-items:center;gap:5px;color:#a9f0c3;font-size:10px;margin-top:7px}
+.dot{width:6px;height:6px;border-radius:50%;background:#58df91;box-shadow:0 0 8px #58df91}
+.enter{border:1px solid #a34bdd;border-radius:12px;padding:10px 11px;background:linear-gradient(135deg,#9d35e9,#64239b);color:#fff;font-weight:bold;font-size:11px;white-space:nowrap}
+.create{width:100%;margin-top:14px;padding:14px;border-radius:16px;border:1px dashed #bb79e8;background:#1a0b29;color:#f4dcff;font-weight:bold;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}
+.stat{background:#170b27;border:1px solid #50306c;border-radius:14px;padding:12px 6px;text-align:center}
+.stat b{display:block;font-size:18px;color:var(--gold);margin-bottom:4px}.stat small{font-size:10px;color:#d2bee2}
+footer{text-align:center;color:#8e7a9f;font-size:10px;margin-top:20px}
+nav{position:fixed;z-index:5;bottom:0;left:50%;transform:translateX(-50%);width:min(560px,100%);display:flex;justify-content:space-around;background:#0e0719f5;border-top:1px solid #5e347c;padding:10px 4px calc(10px + env(safe-area-inset-bottom));backdrop-filter:blur(12px)}
+nav a{color:#cdb8df;text-decoration:none;text-align:center;font-size:10px;min-width:54px}
+nav b{display:block;font-size:19px;margin-bottom:4px}
+nav .active{color:var(--gold)}
+button{cursor:pointer}
+@media(min-width:430px){.hero{padding:26px}.hero h2{font-size:26px}}
 </style>
 </head>
 <body>
+<div class="page">
 <header>
-  <div class="logo">DS</div>
-  <h1>SemsemA Chat</h1>
-  <p>VOICE • FRIENDS • ROOMS 💜</p>
+ <div class="brand"><div class="logo">DS</div><div><h1>SemsemA Chat</h1><small>VOICE • FRIENDS • ROOMS</small></div></div>
+ <button class="header-btn" aria-label="الإشعارات" onclick="alert('الإشعارات قريباً 💜')">♢</button>
 </header>
-<main>
-  <section class="welcome">
-    <h2>أهلاً بيك في عالم SemsemA Chat</h2>
-    <p>اتعرف على أصحاب جدد، وادخل غرفتك الصوتية واستمتع بوقتك. نورتنا يا بطل 💜</p>
-  </section>
-
-  <h2 class="section-title">الغرف الصوتية</h2>
-
-  <section class="room">
-    <div><h3>💜 اللوبي الرئيسي</h3><p>غرفة تجمع الأصدقاء</p></div>
-    <button onclick="openRoom('semsema-lobby')">دخول الغرفة</button>
-  </section>
-
-  <section class="room">
-    <div><h3>🎵 غرفة السهر</h3><p>دردشة ولمة حلوة</p></div>
-    <button onclick="openRoom('late-night')">دخول الغرفة</button>
-  </section>
-
-  <section class="room">
-    <div><h3>✨ غرفة الأصدقاء</h3><p>قابل ناس جديدة</p></div>
-    <button onclick="openRoom('friends-room')">دخول الغرفة</button>
-  </section>
-
-  <button class="create" onclick="alert('إنشاء الغرف سيتم تفعيله في مرحلة لاحقة')">＋ إنشاء غرفة</button>
-  <footer>SemsemA Chat © DS</footer>
-</main>
-<nav><span>🏠 الرئيسية</span><span>🎙️ الغرف</span><span>🎁 الهدايا</span><span>👤 حسابي</span></nav>
+<section class="hero">
+ <div class="eyebrow">WELCOME TO THE ROYAL ROOM</div>
+ <h2>مكانك وسط أصحابك<br>وصوتك مسموع 💜</h2>
+ <p>ادخل غرفتك الصوتية، اتعرف على ناس جديدة، وعيش أحلى وقت مع مجتمع SemsemA.</p>
+ <button class="hero-btn" onclick="openRoom('semsema-lobby')">ادخل اللوبي الرئيسي　←</button>
+</section>
+<div class="section-head"><h3>الغرف الصوتية</h3><span>اختار غرفتك المفضلة ✨</span></div>
+<section class="rooms">
+ <article class="room"><div class="room-icon">👑</div><div class="room-info"><h4>اللوبي الرئيسي</h4><p>غرفة تجمع كل الأصدقاء</p><span class="live"><i class="dot"></i> غرفة صوتية</span></div><button class="enter" onclick="openRoom('semsema-lobby')">دخول</button></article>
+ <article class="room"><div class="room-icon">🎵</div><div class="room-info"><h4>غرفة السهر</h4><p>دردشة ومزيكا ولمّة حلوة</p><span class="live"><i class="dot"></i> غرفة صوتية</span></div><button class="enter" onclick="openRoom('late-night')">دخول</button></article>
+ <article class="room"><div class="room-icon">💜</div><div class="room-info"><h4>غرفة الأصدقاء</h4><p>قابل ناس جديدة وكون صداقات</p><span class="live"><i class="dot"></i> غرفة صوتية</span></div><button class="enter" onclick="openRoom('friends-room')">دخول</button></article>
+</section>
+<button class="create" onclick="alert('إنشاء الغرف هيتفعل في التحديث القادم 💜')">＋　إنشاء غرفة جديدة</button>
+<section class="stats">
+ <div class="stat"><b>20</b><small>مقعد مايك بالغرفة</small></div>
+ <div class="stat"><b>DS</b><small>هوية مجتمعنا</small></div>
+ <div class="stat"><b>♡</b><small>أصحاب • صوت • مرح</small></div>
+</section>
+<footer>SemsemA Chat – DS © 2026<br>معاكم دايماً 💜</footer>
+</div>
+<nav>
+ <a class="active" href="index.html"><b>⌂</b>الرئيسية</a>
+ <a href="#rooms" onclick="document.querySelector('.rooms').scrollIntoView({behavior:'smooth'});return false"><b>🎙️</b>الغرف</a>
+ <a href="#" onclick="alert('الهدايا قريباً 🎁');return false"><b>🎁</b>الهدايا</a>
+ <a href="#" onclick="alert('الملف الشخصي قريباً 👤');return false"><b>♙</b>حسابي</a>
+</nav>
 <script>
-function openRoom(roomName){
-  location.href='room.html?room='+encodeURIComponent(roomName);
-}
+function openRoom(roomName){location.href='room.html?room='+encodeURIComponent(roomName);}
 </script>
 </body>
 </html>
