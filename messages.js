@@ -51,6 +51,25 @@ async function getFriends(user) {
   if (result.error) throw result.error;
   return result.data || [];
 }
+async function notifyMessage(messageId) {
+  try {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    const accessToken = sessionData.session?.access_token;
+    if (!accessToken) throw new Error("جلسة تسجيل الدخول غير موجودة");
+
+    const { data, error } = await supabase.functions.invoke("send-push", {
+      body: { message_id: messageId },
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    console.log("Push notification result:", data);
+  } catch (error) {
+    // A push failure must never cancel or undo a successfully sent chat message.
+    console.warn("Push notification could not be sent:", error);
+  }
+}
 function styleChat() {
   if (document.getElementById("semsema-private-chat-style")) return;
   const style = document.createElement("style");
@@ -105,10 +124,16 @@ async function openConversation(friend) {
     if (!body || send.disabled) return;
     send.disabled = true;
     try {
-      const { error } = await supabase.from("messages").insert({ sender_id: currentUserId, receiver_id: friend.id, body });
+      const { data: insertedMessage, error } = await supabase
+        .from("messages")
+        .insert({ sender_id: currentUserId, receiver_id: friend.id, body })
+        .select("id")
+        .single();
       if (error) throw error;
       input.value = "";
       await loadMessages(friend, box);
+      // Send a private push alert to the recipient. The server verifies message ownership.
+      await notifyMessage(insertedMessage.id);
     } catch (e) {
       alert("تعذر إرسال الرسالة: " + (e.message || "حاول مرة تانية"));
     } finally { send.disabled = false; input.focus(); }
