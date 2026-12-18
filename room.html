@@ -50,7 +50,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .chat-input input{flex:1;min-width:0;border-radius:20px;border:1px solid #6e2aa5;background:#10071d;color:white;padding:11px}
 .chat-input button{border-radius:20px;padding:0 16px;background:#7920c5}
 .bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(520px,100%);display:flex;justify-content:space-around;align-items:center;background:#0c0418f5;border-top:1px solid #6e2aa5;padding:9px 4px calc(9px + env(safe-area-inset-bottom));z-index:5}
-.bottom span{text-align:center;font-size:10px;color:#d9c1ef}.bottom b{display:block;font-size:19px;margin-bottom:3px}
+.bottom button{flex:1;text-align:center;font-size:10px;color:#d9c1ef;background:transparent;padding:3px 1px;border-radius:10px}.bottom button.active{color:var(--gold);background:#35134f}.bottom b{display:block;font-size:19px;margin-bottom:3px}
+.nav-overlay{display:none;position:fixed;inset:0;z-index:20;background:#05020cf2;padding:18px 12px calc(20px + env(safe-area-inset-bottom));overflow:auto}.nav-overlay.show{display:block}.nav-sheet{max-width:520px;min-height:60vh;margin:18px auto;background:linear-gradient(145deg,#211035,#0d0618);border:1px solid #8d36d4;border-radius:18px;padding:14px;box-shadow:0 0 25px #8d36d455}.nav-head{display:flex;align-items:center;justify-content:space-between;color:var(--gold);font-weight:bold;margin-bottom:12px}.nav-close{background:#32134b;border:1px solid #8d36d4;border-radius:50%;width:34px;height:34px;font-size:18px}.nav-content{font-size:13px;color:#f1e4ff}.nav-card{background:#160a25;border:1px solid #61318a;border-radius:12px;padding:11px;margin:8px 0}.nav-card button{background:linear-gradient(135deg,#9222dc,#53118a);border-radius:12px;padding:8px 12px;margin:5px 3px 0 0}.nav-muted{color:#cbb4e0;font-size:11px}.nav-row{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #42245c;padding:10px 2px}.nav-row:last-child{border:0}.nav-row button{white-space:nowrap}
 #status{font-size:11px;text-align:center;color:#e5caff;margin:8px 0}
 .admin-panel{display:none;border:1px solid var(--gold);background:#1b1028;border-radius:14px;padding:10px;margin:10px 0}
 .admin-panel.show{display:block}.admin-title{color:var(--gold);font-weight:bold;margin-bottom:8px}
@@ -63,7 +64,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 
 .coin-store{border:1px solid #a96be0;background:linear-gradient(145deg,#211035,#10071d);border-radius:15px;padding:11px;margin:10px 0;box-shadow:0 0 15px #8d36d422}.coin-store h3{margin:0 0 5px;color:#ffd36a;font-size:15px}.coin-store p{margin:0 0 9px;color:#d9c1ef;font-size:11px}.coin-packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.coin-pack{background:#190b2b;border:1px solid #7934a8;border-radius:12px;padding:9px 6px;text-align:center}.coin-pack b{display:block;color:#ffd36a;font-size:17px;margin-bottom:5px}.coin-pack button{width:100%;border-radius:15px;padding:8px 4px;background:linear-gradient(135deg,#a020ff,#6412a5);font-weight:bold;font-size:12px}.coin-pack button:disabled{opacity:.45}.coin-history{margin-top:10px;border-top:1px solid #593078;padding-top:8px;font-size:11px;color:#e9d8ff}.coin-history h4{margin:0 0 5px;color:#ffd36a}.coin-history p{margin:4px 0}
 
-.coin-transfer{border:1px solid #8b55b7;background:linear-gradient(145deg,#1c0d2b,#10071d);border-radius:15px;padding:11px;margin:10px 0}.coin-transfer h3{margin:0 0 8px;color:#ffd36a;font-size:15px}.coin-transfer select,.coin-transfer input{width:100%;margin:5px 0;padding:10px;border-radius:9px;border:1px solid #74419a;background:#170b25;color:#fff}.coin-transfer button{width:100%;margin-top:6px;background:linear-gradient(135deg,#b17a19,#80500b);color:#fff;font-weight:bold;border-radius:10px;padding:10px}.coin-transfer small{display:block;color:#d9c1ef;font-size:10px;margin-top:6px}
+.coin-transfer{border:1px solid #8b55b7;background:linear-gradient(145deg,#1c0d2b,#10071d);border-radius:15px;padding:11px;margin:10px 0}.coin-transfer h3{margin:0 0 8px;color:#ffd36a;font-size:15px}.leaderboard{border:1px solid #ffc94a;background:linear-gradient(145deg,#211035,#10071d);border-radius:15px;padding:11px;margin:10px 0;box-shadow:0 0 15px #ffc94a22}.leaderboard h3{margin:0 0 5px;color:#ffd36a;font-size:15px}.leaderboard-note{font-size:10px;color:#d9c1ef;margin:0 0 8px}.rank-row{display:flex;align-items:center;gap:9px;padding:8px 5px;border-top:1px solid #593078;font-size:12px}.rank-medal{width:25px;text-align:center;font-size:17px}.rank-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rank-coins{color:#ffd36a;font-weight:bold;white-space:nowrap}.leaderboard-empty{font-size:11px;color:#d9c1ef;text-align:center;padding:9px}.coin-transfer select,.coin-transfer input{width:100%;margin:5px 0;padding:10px;border-radius:9px;border:1px solid #74419a;background:#170b25;color:#fff}.coin-transfer button{width:100%;margin-top:6px;background:linear-gradient(135deg,#b17a19,#80500b);color:#fff;font-weight:bold;border-radius:10px;padding:10px}.coin-transfer small{display:block;color:#d9c1ef;font-size:10px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -72,6 +73,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="stats"><div class="pill">👥 <span id="count">1</span>/20</div><div class="pill gold">👑 غرفة مميزة</div><div class="pill">💎 <span id="coinTop">500</span></div></div>
 <div class="notice">🎁 أهلاً بيكم في غرفة <b>SemsemA Chat – DS</b> 💜</div>
 <section class="host"><div class="host-crown">♛</div><div class="host-ring">👑</div><div class="host-name">𓆩 DARK 𓆪</div><div class="host-meta">مضيف الغرفة • DS</div><div class="host-gift-total">🎁 إجمالي الهدايا <b id="hostGiftCoins">0</b> 💎</div></section>
+
 <div id="status">جاري تجهيز الغرفة...</div>
 <section class="seats" id="seats" aria-label="مقاعد المايك"></section>
 <div id="requestHint">اضغط على أي مقعد فاضي لطلب المايك 🎙️</div>
@@ -80,7 +82,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="controls"><button class="main-btn" id="joinBtn">🚪 دخول الغرفة</button><button class="main-btn secondary" id="micBtn" disabled>🎙️ فتح المايك</button></div>
 <div class="wallet"><span>💎 رصيدك من الكوينز</span><b><span id="coinBalance">500</span> كوين</b></div>
 <section class="coin-transfer"><h3>💸 تحويل كوينز لعضو</h3><select id="transferRecipient"><option value="">اختار العضو المستلم</option></select><input id="transferAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="اكتب عدد الكوينز"><button type="button" id="transferBtn">تحويل الكوينز 💎</button><small>التحويل التجريبي يعمل بين أعضاء متصلين بنفس الغرفة فقط.</small></section>
-<section class="coin-store" id="coinStore"><h3>💎 متجر الكوينز التجريبي</h3><p>اختار باقة واضغط استلام لإضافة الكوينز لرصيدك على هذا الجهاز.</p><div class="coin-packs"><div class="coin-pack"><b>1,000 💎</b><button type="button" data-coins="1000">استلام الباقة</button></div><div class="coin-pack"><b>5,000 💎</b><button type="button" data-coins="5000">استلام الباقة</button></div><div class="coin-pack"><b>10,000 💎</b><button type="button" data-coins="10000">استلام الباقة</button></div><div class="coin-pack"><b>25,000 💎</b><button type="button" data-coins="25000">استلام الباقة</button></div></div><div class="coin-history" id="coinHistory"><h4>📜 سجل الشحن</h4><p>لا توجد عمليات شحن بعد.</p></div></section>
+<section class="coin-store" id="coinStore" style="display:none"><h3>💎 متجر الكوينز التجريبي</h3><p>اختار باقة واضغط استلام لإضافة الكوينز لرصيدك على هذا الجهاز.</p><div class="coin-packs"><div class="coin-pack"><b>1,000 💎</b><button type="button" data-coins="1000">استلام الباقة</button></div><div class="coin-pack"><b>5,000 💎</b><button type="button" data-coins="5000">استلام الباقة</button></div><div class="coin-pack"><b>10,000 💎</b><button type="button" data-coins="10000">استلام الباقة</button></div><div class="coin-pack"><b>25,000 💎</b><button type="button" data-coins="25000">استلام الباقة</button></div></div><div class="coin-history" id="coinHistory"><h4>📜 سجل الشحن</h4><p>لا توجد عمليات شحن بعد.</p></div></section>
 
 <div class="gifts" id="giftButtons">
 <button class="gift" data-gift="وردة" data-cost="10"><strong>🌹</strong>وردة<small>10 💎</small></button>
@@ -92,7 +94,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="gift-send"><select id="giftRecipient"><option value="">اختار العضو اللي هتبعتله الهدية</option></select><button id="sendGiftBtn">إرسال الهدية 🎁</button></div>
 <div class="chat-input"><input id="chatText" placeholder="اكتب رسالة..." maxlength="180"><button id="sendBtn">إرسال</button></div>
 </div>
-<nav class="bottom"><span><b>👑</b>المتجر</span><span><b>🏆</b>الترتيب</span><span><b>🎙️</b>التحدث</span><span><b>👥</b>الأعضاء</span><span><b>✉️</b>الرسائل</span></nav>
+<div class="nav-overlay" id="navOverlay"><div class="nav-sheet"><div class="nav-head"><span id="navTitle">المتجر</span><button class="nav-close" id="navClose" aria-label="إغلاق">×</button></div><div class="nav-content" id="navContent"></div></div></div>
+<nav class="bottom" aria-label="القائمة الرئيسية"><button data-tab="store"><b>👑</b>المتجر</button><button data-tab="rank"><b>🏆</b>الترتيب</button><button data-tab="rooms"><b>🎙️</b>التحدث</button><button data-tab="members"><b>👥</b>الأعضاء</button><button data-tab="messages"><b>✉️</b>الرسائل</button></nav>
 <script type="module">
 import {Room, RoomEvent, TokenSource} from "https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm";
 const TOKEN_SERVER_ID="semsemchat-13b2lk";
@@ -100,6 +103,7 @@ const params=new URLSearchParams(location.search);
 const roomName=params.get("room")||"semsema-lobby";
 const seatsEl=document.getElementById("seats"),statusEl=document.getElementById("status"),countEl=document.getElementById("count"),feedEl=document.getElementById("feed"),joinBtn=document.getElementById("joinBtn"),micBtn=document.getElementById("micBtn");
 let room=null,joined=false,micOn=false,isHost=params.get("host")==="1",micApproved=false,balance=500,selectedGift=null,hostIdentity=null,hostGiftCoins=0;
+const leaderboardBalances=new Map();
 const hostGiftKey=()=>`semsema-host-gifts:${roomName}`;
 function updateHostGiftTotal(){const el=document.getElementById("hostGiftCoins");if(el)el.textContent=hostGiftCoins.toLocaleString("en-US");}
 function announceHost(){if(isHost&&joined){hostIdentity=myIdentity();sendRoomData({type:"HOST_INFO",identity:hostIdentity});}}
@@ -107,12 +111,12 @@ function addHostGiftCoins(amount){const n=Number(amount);if(!Number.isFinite(n)|
 const pendingRequests=new Map();
 const myIdentity=()=>room?.localParticipant?.identity||"";
 const walletKey=()=>`semsema-coins:${roomName}:${myIdentity()}`;
-function loadWallet(){const saved=localStorage.getItem(walletKey());balance=saved===null?500:Math.max(0,Number(saved)||0);updateWallet();renderCoinHistory();}
+function loadWallet(){const saved=localStorage.getItem(walletKey());balance=saved===null?500:Math.max(0,Number(saved)||0);updateWallet();renderCoinHistory();publishMyBalance();}
 const historyKey=()=>`semsema-coin-history:${roomName}:${myIdentity()}`;
 function renderCoinHistory(){const box=document.getElementById("coinHistory");if(!box)return;let items=[];try{items=JSON.parse(localStorage.getItem(historyKey())||"[]");}catch(e){}box.innerHTML="<h4>📜 سجل الشحن</h4>";if(!items.length){box.insertAdjacentHTML("beforeend","<p>لا توجد عمليات شحن بعد.</p>");return;}items.slice(0,8).forEach(item=>{const p=document.createElement("p");const amount=Number(item.amount).toLocaleString("en-US");p.textContent=item.kind==="transfer-in"?`📥 استلمت ${amount} كوين من ${item.name||"عضو"} – ${item.date}`:item.kind==="transfer-out"?`📤 حولت ${amount} كوين إلى ${item.name||"عضو"} – ${item.date}`:`✅ استلام ${amount} كوين – ${item.date}`;box.append(p);});}
 function claimCoins(amount){if(!joined||!room){updateStatus("ادخل الغرفة الأول وبعدها استلم الباقة");return;}if(!Number.isFinite(amount)||amount<=0)return;balance+=amount;saveWallet();let items=[];try{items=JSON.parse(localStorage.getItem(historyKey())||"[]");}catch(e){}items.unshift({amount,date:new Date().toLocaleString("ar-EG")});localStorage.setItem(historyKey(),JSON.stringify(items.slice(0,30)));renderCoinHistory();updateStatus(`🎉 تم إضافة ${amount.toLocaleString("en-US")} كوين لرصيدك`);addFeed(`💎 تم شحن ${amount.toLocaleString("en-US")} كوين تجريبياً`); }
 function updateWallet(){document.getElementById("coinBalance").textContent=String(balance);document.getElementById("coinTop").textContent=String(balance);}
-function saveWallet(){localStorage.setItem(walletKey(),String(balance));updateWallet();}
+function saveWallet(){localStorage.setItem(walletKey(),String(balance));updateWallet();publishMyBalance();}
 function addFeed(message){const p=document.createElement("p");p.textContent=message;feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
 function addCoinHistory(item){let items=[];try{items=JSON.parse(localStorage.getItem(historyKey())||"[]");}catch(e){}items.unshift({...item,date:new Date().toLocaleString("ar-EG")});localStorage.setItem(historyKey(),JSON.stringify(items.slice(0,30)));renderCoinHistory();}
 function renderTransferRecipients(){const select=document.getElementById("transferRecipient");if(!select)return;const old=select.value;select.innerHTML='<option value="">اختار العضو المستلم</option>';participants().filter(p=>!p.isLocal).forEach(p=>{const o=document.createElement("option");o.value=p.identity;o.textContent=p.name||p.identity;select.append(o);});if([...select.options].some(o=>o.value===old))select.value=old;}
@@ -131,6 +135,13 @@ async function transferCoins(){
  catch(err){updateStatus("فشل إرسال التحويل، حاول مرة تانية");console.error("Coin transfer error:",err);}
  finally{btn.disabled=false;}
 }
+function renderLeaderboard(){
+ const box=document.getElementById("leaderboardList");if(!box)return;
+ const rows=[...leaderboardBalances.values()].sort((a,b)=>b.coins-a.coins).slice(0,10);box.innerHTML="";
+ if(!rows.length){box.innerHTML='<div class="leaderboard-empty">لسه مفيش أعضاء ظاهرين في الترتيب</div>';return;}
+ rows.forEach((item,index)=>{const row=document.createElement("div");row.className="rank-row";const medal=document.createElement("span");medal.className="rank-medal";medal.textContent=["🥇","🥈","🥉"][index]||String(index+1)+".";const name=document.createElement("span");name.className="rank-name";name.textContent=item.name;const coins=document.createElement("b");coins.className="rank-coins";coins.textContent=item.coins.toLocaleString("en-US")+" 💎";row.append(medal,name,coins);box.append(row);});
+}
+function publishMyBalance(){if(!joined||!room)return;leaderboardBalances.set(myIdentity(),{name:room.localParticipant.name||myIdentity()||"أنا",coins:balance});renderLeaderboard();sendRoomData({type:"COIN_STATUS",identity:myIdentity(),name:room.localParticipant.name||myIdentity(),coins:balance}).catch(()=>{});}
 function participants(){if(!room)return[];return[room.localParticipant,...room.remoteParticipants.values()];}
 function renderGiftRecipients(){
  const select=document.getElementById("giftRecipient"),old=select.value;
@@ -174,11 +185,13 @@ function renderRequests(){
 function handleRoomData(payload,participant){
  try{
   const msg=JSON.parse(new TextDecoder().decode(payload));
-  if(msg.type==="CHAT_MESSAGE"){const sender=msg.name||participant?.name||participant?.identity||"عضو";const p=document.createElement("p");p.textContent="💬 "+sender+": "+String(msg.text||"").slice(0,180);feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
+  if(msg.type==="CHAT_MESSAGE"){const sender=msg.name||participant?.name||participant?.identity||"عضو";const inbox=readLocal(messagesKey());inbox.push({name:sender,text:String(msg.text||"").slice(0,180),date:new Date().toLocaleString("ar-EG")});localStorage.setItem(messagesKey(),JSON.stringify(inbox.slice(-100)));const p=document.createElement("p");p.textContent="💬 "+sender+": "+String(msg.text||"").slice(0,180);feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
   else if(msg.type==="MIC_REQUEST"&&isHost){pendingRequests.set(msg.identity,{name:msg.name,seat:msg.seat});renderRequests();drawSeats();addFeed("🎙️ طلب مايك جديد من "+(msg.name||"عضو"));}
   else if(msg.type==="MIC_APPROVED"){micApproved=true;micBtn.disabled=false;document.getElementById("requestHint").textContent="الأدمن وافق على طلبك! افتح المايك 🎙️";updateStatus("تمت الموافقة على المايك – اضغط فتح المايك");}
   else if(msg.type==="MIC_REJECTED"){updateStatus("الأدمن رفض طلب المايك حالياً");document.getElementById("requestHint").textContent="تقدر تطلب المايك مرة تانية لاحقاً";}
   else if(msg.type==="HOST_INFO"&&msg.identity){hostIdentity=msg.identity;}
+  else if(msg.type==="COIN_STATUS"&&participant?.identity===msg.identity){const coins=Number(msg.coins);if(Number.isSafeInteger(coins)&&coins>=0&&coins<=1000000000){leaderboardBalances.set(msg.identity,{name:String(msg.name||participant.name||msg.identity).slice(0,40),coins});renderLeaderboard();}}
+  else if(msg.type==="COIN_STATUS_REQUEST"){publishMyBalance();}
   else if(msg.type==="GIFT_SENT"){addFeed("🎁 "+(msg.senderName||"عضو")+" أرسل "+msg.gift+" إلى "+(msg.recipientName||"عضو")+" 💎");if(hostIdentity&&msg.recipientIdentity===hostIdentity&&participant?.identity!==myIdentity()){addHostGiftCoins(msg.cost);}}
   else if(msg.type==="COIN_TRANSFER"&&msg.recipientIdentity===myIdentity()&&participant?.identity===msg.senderIdentity){const amount=Number(msg.amount);if(Number.isSafeInteger(amount)&&amount>0&&amount<=100000000){balance+=amount;saveWallet();addCoinHistory({kind:"transfer-in",amount,name:msg.senderName||participant?.name||"عضو"});addFeed(`📥 استلمت ${amount.toLocaleString("en-US")} كوين من ${msg.senderName||"عضو"} 💎`);updateStatus("وصلك تحويل كوينز جديد 🎉");}}
  }catch(e){console.warn("Invalid room message",e);}
@@ -189,13 +202,13 @@ async function joinRoom(){
   const tokenSource=TokenSource.developmentTokenServer(TOKEN_SERVER_ID),{serverUrl,participantToken}=await tokenSource.fetch({roomName});
   room=new Room({adaptiveStream:true,dynacast:true});
   room.on(RoomEvent.DataReceived,(payload,participant)=>handleRoomData(payload,participant));
-  room.on(RoomEvent.ParticipantConnected,p=>{addFeed("💜 انضم "+(p.name||p.identity));drawSeats();if(isHost)announceHost();});
-  room.on(RoomEvent.ParticipantDisconnected,p=>{addFeed("غادر "+(p.name||p.identity));drawSeats();});
+  room.on(RoomEvent.ParticipantConnected,p=>{addFeed("💜 انضم "+(p.name||p.identity));drawSeats();if(isHost)announceHost();publishMyBalance();});
+  room.on(RoomEvent.ParticipantDisconnected,p=>{addFeed("غادر "+(p.name||p.identity));leaderboardBalances.delete(p.identity);renderLeaderboard();drawSeats();});
   room.on(RoomEvent.TrackMuted,drawSeats);room.on(RoomEvent.TrackUnmuted,drawSeats);room.on(RoomEvent.LocalTrackPublished,drawSeats);room.on(RoomEvent.LocalTrackUnpublished,drawSeats);
   room.on(RoomEvent.Disconnected,()=>{joined=false;micOn=false;micBtn.disabled=true;micBtn.textContent="🎙️ فتح المايك";joinBtn.disabled=false;joinBtn.textContent="🚪 دخول الغرفة";updateStatus("انقطع الاتصال بالغرفة");drawSeats();});
   await room.connect(serverUrl,participantToken);joined=true;loadWallet();if(isHost){hostIdentity=myIdentity();hostGiftCoins=Number(localStorage.getItem(hostGiftKey())||0)||0;updateHostGiftTotal();announceHost();}joinBtn.textContent="✅ أنت داخل الغرفة";micApproved=isHost;micBtn.disabled=!micApproved;
   document.getElementById("requestHint").textContent=isHost?"أنت الأدمن التجريبي لهذه الغرفة 👑":"اضغط على أي مقعد فاضي لطلب المايك 🎙️";
-  updateStatus("متصل بالغرفة: "+roomName);addFeed("👑 دخلت الغرفة بنجاح");drawSeats();renderRequests();
+  updateStatus("متصل بالغرفة: "+roomName);addFeed("👑 دخلت الغرفة بنجاح");publishMyBalance();sendRoomData({type:"COIN_STATUS_REQUEST"});drawSeats();renderRequests();
  }catch(err){console.error(err);updateStatus("تعذر الاتصال: "+(err?.message||"خطأ غير معروف"));joinBtn.disabled=false;addFeed("⚠️ فشل دخول الغرفة، راجع الاتصال وحاول مرة أخرى");}
 }
 async function toggleMic(){
@@ -232,6 +245,27 @@ async function sendChatMessage(){
 }
 document.getElementById("sendBtn").addEventListener("click",sendChatMessage);
 document.getElementById("chatText").addEventListener("keydown",event=>{if(event.key==="Enter")sendChatMessage();});
+
+const navOverlay=document.getElementById("navOverlay"),navContent=document.getElementById("navContent"),navTitle=document.getElementById("navTitle");
+const navNames={store:"💎 متجر العملات",rank:"🏆 كأس الروم والترتيب",rooms:"🎙️ الرومات المفتوحة",members:"👥 الأصدقاء وطلبات الصداقة",messages:"✉️ الرسائل"};
+const friendsKey=()=>`semsema-friends:${myIdentity()||"guest"}`,requestsKey=()=>`semsema-friend-requests-in:${myIdentity()||"guest"}`,sentKey=()=>`semsema-friend-requests-out:${myIdentity()||"guest"}`,messagesKey=()=>`semsema-messages:${myIdentity()||"guest"}`;
+function readLocal(key){try{return JSON.parse(localStorage.getItem(key)||"[]")}catch(e){return []}}
+function openNav(tab){const oldStore=document.getElementById('coinStore');if(oldStore&&oldStore.parentElement===navContent){document.querySelector('.app').append(oldStore);oldStore.style.display='none';}document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));navTitle.textContent=navNames[tab]||"القائمة";navContent.innerHTML="";navOverlay.classList.add('show');
+ if(tab==="store"){const store=document.getElementById('coinStore');store.style.display='block';navContent.append(store);}
+ if(tab==="rank"){const section=document.createElement('section');section.className='leaderboard';section.innerHTML='<h3>🏆 كأس الروم</h3><p class="leaderboard-note">الترتيب التجريبي حسب رصيد الكوينز المعلن من الأعضاء المتصلين بالغرفة.</p><div id="leaderboardList"><div class="leaderboard-empty">ادخل الغرفة لعرض الترتيب 💜</div></div>';navContent.append(section);renderLeaderboard();}
+ if(tab==="rooms"){navContent.innerHTML='<p class="nav-muted">الرومات المقترحة المتاحة حاليًا. فتح الرومات من كل المستخدمين يحتاج خادمًا مشتركًا؛ القائمة دي تجريبية.</p>';const rooms=[['semsema-lobby','اللوبي الرئيسي','💜'],['late-night','سهرة الليل','🌙'],['friends-room','روم الأصدقاء','🎉']];rooms.forEach(([id,name,emoji])=>{const card=document.createElement('div');card.className='nav-card';card.innerHTML=`<b>${emoji} ${name}</b><div class="nav-muted">${id===roomName?'أنت داخل الروم دي حاليًا':'روم تجريبية'}</div><button type="button">${id===roomName?'أنت هنا':'دخول الروم'}</button>`;const btn=card.querySelector('button');btn.disabled=id===roomName;btn.addEventListener('click',()=>location.href=`room.html?room=${encodeURIComponent(id)}${isHost?'&host=1':''}`);navContent.append(card);});}
+ if(tab==="members"){const online=joined?participants():[];const friends=readLocal(friendsKey()),requests=readLocal(requestsKey());const h=document.createElement('div');h.innerHTML='<h3>🟢 الأعضاء الموجودون في الروم</h3>';if(!online.length)h.innerHTML+='<p class="nav-muted">ادخل الغرفة عشان تشوف الأعضاء المتصلين.</p>';online.forEach(p=>{const row=document.createElement('div');row.className='nav-row';const name=p.name||p.identity;const isFriend=friends.some(x=>x.identity===p.identity);row.innerHTML=`<span>👤 ${escapeNav(name)} ${p.isLocal?'(أنت)':''}</span>`;if(!p.isLocal&&!isFriend){const b=document.createElement('button');b.textContent='إضافة صديق';b.onclick=()=>{const arr=readLocal(sentKey());if(!arr.some(x=>x.identity===p.identity))arr.push({identity:p.identity,name});localStorage.setItem(sentKey(),JSON.stringify(arr));b.textContent='تم الإرسال';b.disabled=true;};row.append(b)}h.append(row)});h.insertAdjacentHTML('beforeend','<h3>💜 أصدقائي</h3>');if(!friends.length)h.insertAdjacentHTML('beforeend','<p class="nav-muted">لسه مفيش أصدقاء محفوظين على الجهاز ده.</p>');friends.forEach(f=>{const r=document.createElement('div');r.className='nav-row';r.textContent='💜 '+f.name;h.append(r)});h.insertAdjacentHTML('beforeend','<h3>📨 طلبات الصداقة الواردة</h3>');if(!requests.length)h.insertAdjacentHTML('beforeend','<p class="nav-muted">مفيش طلبات صداقة واردة حاليًا. استقبال الطلبات من أجهزة أخرى يحتاج خادمًا مشتركًا.</p>');requests.forEach((q,i)=>{const r=document.createElement('div');r.className='nav-row';const label=document.createElement('span');label.textContent='👤 '+q.name;const yes=document.createElement('button');yes.textContent='قبول';yes.onclick=()=>{const fs=readLocal(friendsKey());fs.push(q);localStorage.setItem(friendsKey(),JSON.stringify(fs));const rs=readLocal(requestsKey());rs.splice(i,1);localStorage.setItem(requestsKey(),JSON.stringify(rs));openNav('members')};const no=document.createElement('button');no.textContent='رفض';no.onclick=()=>{const rs=readLocal(requestsKey());rs.splice(i,1);localStorage.setItem(requestsKey(),JSON.stringify(rs));openNav('members')};r.append(label,yes,no);h.append(r)});const sent=readLocal(sentKey());h.insertAdjacentHTML('beforeend','<h3>📤 الطلبات اللي بعتها</h3>');if(!sent.length)h.insertAdjacentHTML('beforeend','<p class="nav-muted">مفيش طلبات مرسلة.</p>');sent.forEach(q=>{const r=document.createElement('div');r.className='nav-row';r.textContent='⏳ '+q.name+' – طلب مرسل';h.append(r)});navContent.append(h);}
+ if(tab==="messages"){const msgs=readLocal(messagesKey());if(!msgs.length){navContent.innerHTML='<div class="nav-card">📭 مفيش رسائل محفوظة لسه.<p class="nav-muted">الرسائل اللي بتوصلك في شات الروم هتظهر هنا على نفس الجهاز.</p></div>';}else{msgs.slice().reverse().forEach(m=>{const r=document.createElement('div');r.className='nav-card';r.innerHTML=`<b>💬 ${escapeNav(m.name)}</b><p>${escapeNav(m.text)}</p><small class="nav-muted">${escapeNav(m.date||'')}</small>`;navContent.append(r)})}}
+}
+function escapeNav(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+document.querySelectorAll('.bottom button').forEach(b=>b.addEventListener('click',()=>openNav(b.dataset.tab)));
+document.getElementById('navClose').addEventListener('click',()=>navOverlay.classList.remove('show'));
+navOverlay.addEventListener('click',e=>{if(e.target===navOverlay)navOverlay.classList.remove('show')});
+// Keep received room chat messages in this device's inbox.
+const originalHandleRoomData=handleRoomData;
+// The room data handler below is wrapped so incoming chat messages are also listed in Messages.
+const roomDataHandler=room?.on;
+
 drawSeats();if(isHost)document.getElementById("requestHint").textContent="وضع الأدمن التجريبي مفعّل 👑";updateStatus("اضغط دخول الغرفة للاتصال");
 </script>
 </body>
