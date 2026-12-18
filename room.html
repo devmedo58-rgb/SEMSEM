@@ -113,7 +113,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="nav-overlay" id="navOverlay"><div class="nav-sheet"><div class="nav-head"><span id="navTitle">المتجر</span><button class="nav-close" id="navClose" aria-label="إغلاق">×</button></div><div class="nav-content" id="navContent"></div></div></div>
 <nav class="bottom" aria-label="القائمة الرئيسية"><button data-tab="store"><b>👑</b>المتجر</button><button data-tab="rank"><b>🏆</b>الترتيب</button><button data-tab="rooms"><b>🎙️</b>التحدث</button><button data-tab="members"><b>👥</b>الأعضاء</button><button data-tab="messages"><b>✉️</b>الرسائل</button></nav>
 <script type="module">
-import {Room, RoomEvent} from "https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm";
+import {Room, RoomEvent, Track} from "https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm";
 import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const SUPABASE_URL="https://phjqluxvybldyfeqekaw.supabase.co";
 const SUPABASE_KEY="sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK";
@@ -219,7 +219,7 @@ function renderLeaderboard(){
 }
 function publishMyBalance(){if(!joined||!room)return;leaderboardBalances.set(myIdentity(),{name:room.localParticipant.name||myIdentity()||"أنا",coins:balance});renderLeaderboard();sendRoomData({type:"COIN_STATUS",identity:myIdentity(),name:room.localParticipant.name||myIdentity(),coins:balance}).catch(()=>{});}
 function participants(){if(!room)return[];return[room.localParticipant,...room.remoteParticipants.values()];}
-function participantsOnMic(){return participants().filter(person=>person.isMicrophoneEnabled);}
+function participantsOnMic(){return participants().filter(person=>!!person.getTrack(Track.Source.Microphone));}
 
 // Resolve LiveKit identities to the display names saved in Supabase profiles.
 const participantDisplayNames=new Map();
