@@ -129,8 +129,8 @@ async function transferCoins(){
 function participants(){if(!room)return[];return[room.localParticipant,...room.remoteParticipants.values()];}
 function renderGiftRecipients(){
  const select=document.getElementById("giftRecipient"),old=select.value;
- select.innerHTML='<option value="">اختار العضو اللي هتبعتله الهدية</option>';
- participants().filter(p=>!p.isLocal).forEach(p=>{const o=document.createElement("option");o.value=p.identity;o.textContent=p.name||p.identity;select.append(o);});
+ select.innerHTML='<option value="">اختار مستلم الهدية</option>';
+ participants().forEach(p=>{const o=document.createElement("option");o.value=p.identity;o.textContent=p.isLocal?"🎁 لنفسي ("+(p.name||p.identity)+")":(p.name||p.identity);select.append(o);});
  if([...select.options].some(o=>o.value===old))select.value=old;
 }
 function drawSeats(){
@@ -210,7 +210,7 @@ async function sendGift(){
  const recipient=participants().find(p=>p.identity===recipientId);if(!recipient){updateStatus("العضو خرج من الغرفة، اختار عضو تاني");drawSeats();return;}
  if(balance<selectedGift.cost){updateStatus("رصيدك مش كافي للهدية دي 💎");return;}
  const message={type:"GIFT_SENT",senderName:room.localParticipant.name||myIdentity(),recipientName:recipient.name||recipient.identity,recipientIdentity:recipient.identity,gift:selectedGift.name,cost:selectedGift.cost};
- try{await sendRoomData(message);balance-=selectedGift.cost;saveWallet();addFeed("🎁 أنت أرسلت "+selectedGift.name+" إلى "+message.recipientName+" – "+selectedGift.cost+" كوين");updateStatus("تم إرسال الهدية بنجاح 💜");}
+ try{await sendRoomData(message);balance-=selectedGift.cost;saveWallet();addFeed(recipient.isLocal?"🎁 أرسلت "+selectedGift.name+" لنفسك – "+selectedGift.cost+" كوين":"🎁 أنت أرسلت "+selectedGift.name+" إلى "+message.recipientName+" – "+selectedGift.cost+" كوين");updateStatus(recipient.isLocal?"وصلتلك الهدية لنفسك 💜":"تم إرسال الهدية بنجاح 💜");}
  catch(err){updateStatus("تعذر إرسال الهدية، حاول مرة تانية");console.error("Gift send error:",err);}
 }
 joinBtn.addEventListener("click",joinRoom);micBtn.addEventListener("click",toggleMic);
