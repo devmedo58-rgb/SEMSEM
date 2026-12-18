@@ -326,15 +326,19 @@ const navOverlay=document.getElementById("navOverlay"),navContent=document.getEl
 const navNames={store:"💎 متجر العملات",rank:"🏆 كأس الروم والترتيب",rooms:"🎙️ الرومات المفتوحة",members:"👥 الأصدقاء وطلبات الصداقة",messages:"✉️ الرسائل"};
 const friendsKey=()=>`semsema-friends:${myIdentity()||"guest"}`,requestsKey=()=>`semsema-friend-requests-in:${myIdentity()||"guest"}`,sentKey=()=>`semsema-friend-requests-out:${myIdentity()||"guest"}`,messagesKey=()=>`semsema-messages:${myIdentity()||"guest"}`;
 function readLocal(key){try{return JSON.parse(localStorage.getItem(key)||"[]")}catch(e){return []}}
-function openNav(tab){const oldStore=document.getElementById('coinStore');if(oldStore&&oldStore.parentElement===navContent){document.querySelector('.app').append(oldStore);oldStore.style.display='none';}document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));navTitle.textContent=navNames[tab]||"القائمة";navContent.innerHTML="";navOverlay.classList.add('show');
+let roomsRealtimeChannel=null;
+let roomsLoadVersion=0;
+function openNav(tab){if(roomsRealtimeChannel){supabase.removeChannel(roomsRealtimeChannel);roomsRealtimeChannel=null;}const viewToken=++roomsLoadVersion;const oldStore=document.getElementById('coinStore');if(oldStore&&oldStore.parentElement===navContent){document.querySelector('.app').append(oldStore);oldStore.style.display='none';}document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));navTitle.textContent=navNames[tab]||"القائمة";navContent.innerHTML="";navOverlay.classList.add('show');
  if(tab==="store"){const store=document.getElementById('coinStore');store.style.display='block';navContent.append(store);}
  if(tab==="rank"){const section=document.createElement('section');section.className='leaderboard';section.innerHTML='<h3>🏆 كأس الروم</h3><p class="leaderboard-note">الترتيب التجريبي حسب رصيد الكوينز المعلن من الأعضاء المتصلين بالغرفة.</p><div id="leaderboardList"><div class="leaderboard-empty">ادخل الغرفة لعرض الترتيب 💜</div></div>';navContent.append(section);renderLeaderboard();}
  if(tab==="rooms"){
   navContent.innerHTML='<p class="nav-muted">جاري تحميل الغرف المسجلة في SemsemA Chat...</p>';
   const loadRooms=async()=>{
    const {data:{user},error:authError}=await supabase.auth.getUser();
+   if(viewToken!==roomsLoadVersion||!navOverlay.classList.contains('show')||navTitle.textContent!==navNames.rooms)return;
    if(authError||!user){navContent.innerHTML='<p class="nav-muted">سجل دخولك أولاً لعرض الغرف.</p>';return;}
    const {data:rooms,error}=await supabase.from("rooms").select("room_id,title,description,mic_open_for_all,created_at").order("created_at",{ascending:false}).limit(100);
+   if(viewToken!==roomsLoadVersion||!navOverlay.classList.contains('show')||navTitle.textContent!==navNames.rooms)return;
    if(error){navContent.innerHTML='<p class="nav-muted">تعذر تحميل الغرف: '+String(error.message||"حاول مرة أخرى")+'</p>';return;}
    navContent.innerHTML="";
    if(!rooms?.length){navContent.innerHTML='<p class="nav-muted">لسه مفيش غرف. أنشئ أول غرفة 💜</p>';return;}
@@ -349,14 +353,19 @@ function openNav(tab){const oldStore=document.getElementById('coinStore');if(old
    });
   };
   loadRooms();
+  roomsRealtimeChannel=supabase
+   .channel('room-page-rooms-list')
+   .on('postgres_changes',{event:'*',schema:'public',table:'rooms'},()=>loadRooms())
+   .subscribe();
  }
  if(tab==="members"){const online=joined?participants():[];const friends=readLocal(friendsKey()),requests=readLocal(requestsKey());const h=document.createElement('div');h.innerHTML='<h3>🟢 الأعضاء الموجودون في الروم</h3>';if(!online.length)h.innerHTML+='<p class="nav-muted">ادخل الغرفة عشان تشوف الأعضاء المتصلين.</p>';online.forEach(p=>{const row=document.createElement('div');row.className='nav-row';const name=p.name||p.identity;const isFriend=friends.some(x=>x.identity===p.identity);row.innerHTML=`<span>👤 ${escapeNav(name)} ${p.isLocal?'(أنت)':''}</span>`;if(!p.isLocal&&!isFriend){const b=document.createElement('button');b.textContent='إضافة صديق';b.onclick=()=>{const arr=readLocal(sentKey());if(!arr.some(x=>x.identity===p.identity))arr.push({identity:p.identity,name});localStorage.setItem(sentKey(),JSON.stringify(arr));b.textContent='تم الإرسال';b.disabled=true;};row.append(b)}h.append(row)});h.insertAdjacentHTML('beforeend','<h3>💜 أصدقائي</h3>');if(!friends.length)h.insertAdjacentHTML('beforeend','<p class="nav-muted">لسه مفيش أصدقاء محفوظين على الجهاز ده.</p>');friends.forEach(f=>{const r=document.createElement('div');r.className='nav-row';r.textContent='💜 '+f.name;h.append(r)});h.insertAdjacentHTML('beforeend','<h3>📨 طلبات الصداقة الواردة</h3>');if(!requests.length)h.insertAdjacentHTML('beforeend','<p class="nav-muted">مفيش طلبات صداقة واردة حاليًا. استقبال الطلبات من أجهزة أخرى يحتاج خادمًا مشتركًا.</p>');requests.forEach((q,i)=>{const r=document.createElement('div');r.className='nav-row';const label=document.createElement('span');label.textContent='👤 '+q.name;const yes=document.createElement('button');yes.textContent='قبول';yes.onclick=()=>{const fs=readLocal(friendsKey());fs.push(q);localStorage.setItem(friendsKey(),JSON.stringify(fs));const rs=readLocal(requestsKey());rs.splice(i,1);localStorage.setItem(requestsKey(),JSON.stringify(rs));openNav('members')};const no=document.createElement('button');no.textContent='رفض';no.onclick=()=>{const rs=readLocal(requestsKey());rs.splice(i,1);localStorage.setItem(requestsKey(),JSON.stringify(rs));openNav('members')};r.append(label,yes,no);h.append(r)});const sent=readLocal(sentKey());h.insertAdjacentHTML('beforeend','<h3>📤 الطلبات اللي بعتها</h3>');if(!sent.length)h.insertAdjacentHTML('beforeend','<p class="nav-muted">مفيش طلبات مرسلة.</p>');sent.forEach(q=>{const r=document.createElement('div');r.className='nav-row';r.textContent='⏳ '+q.name+' – طلب مرسل';h.append(r)});navContent.append(h);}
  if(tab==="messages"){const msgs=readLocal(messagesKey());if(!msgs.length){navContent.innerHTML='<div class="nav-card">📭 مفيش رسائل محفوظة لسه.<p class="nav-muted">الرسائل اللي بتوصلك في شات الروم هتظهر هنا على نفس الجهاز.</p></div>';}else{msgs.slice().reverse().forEach(m=>{const r=document.createElement('div');r.className='nav-card';r.innerHTML=`<b>💬 ${escapeNav(m.name)}</b><p>${escapeNav(m.text)}</p><small class="nav-muted">${escapeNav(m.date||'')}</small>`;navContent.append(r)})}}
 }
 function escapeNav(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 document.querySelectorAll('.bottom button').forEach(b=>b.addEventListener('click',()=>openNav(b.dataset.tab)));
-document.getElementById('navClose').addEventListener('click',()=>navOverlay.classList.remove('show'));
-navOverlay.addEventListener('click',e=>{if(e.target===navOverlay)navOverlay.classList.remove('show')});
+function closeRoomNav(){navOverlay.classList.remove('show');roomsLoadVersion++;if(roomsRealtimeChannel){supabase.removeChannel(roomsRealtimeChannel);roomsRealtimeChannel=null;}}
+document.getElementById('navClose').addEventListener('click',closeRoomNav);
+navOverlay.addEventListener('click',e=>{if(e.target===navOverlay)closeRoomNav()});
 // Keep received room chat messages in this device's inbox.
 const originalHandleRoomData=handleRoomData;
 // The room data handler below is wrapped so incoming chat messages are also listed in Messages.
