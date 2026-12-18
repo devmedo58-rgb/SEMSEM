@@ -276,8 +276,13 @@ async function saveProfileName(){
     document.getElementById('profileMessage').textContent='تم حفظ الاسم في الحساب، لكن تعذر تحديث جدول الأعضاء: '+err.message;
   }
 }
+let publicRoomsChannel=null;
 if(supabaseClient){
   supabaseClient.auth.onAuthStateChange((_event,session)=>{showSessionStatus(session);loadPublicRooms();});
+  publicRoomsChannel=supabaseClient
+    .channel('public-rooms-list')
+    .on('postgres_changes',{event:'*',schema:'public',table:'rooms'},()=>loadPublicRooms())
+    .subscribe((status)=>{if(status==='SUBSCRIBED')loadPublicRooms();});
   updateAuthStatus();
   loadPublicRooms();
 }
