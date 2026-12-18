@@ -219,7 +219,7 @@ function renderLeaderboard(){
 }
 function publishMyBalance(){if(!joined||!room)return;leaderboardBalances.set(myIdentity(),{name:room.localParticipant.name||myIdentity()||"أنا",coins:balance});renderLeaderboard();sendRoomData({type:"COIN_STATUS",identity:myIdentity(),name:room.localParticipant.name||myIdentity(),coins:balance}).catch(()=>{});}
 function participants(){if(!room)return[];return[room.localParticipant,...room.remoteParticipants.values()];}
-function participantsOnMic(){return participants().filter(person=>!!person.getTrack(Track.Source.Microphone));}
+function participantsOnMic(){return participants().filter(person=>!!person.getTrackPublication(Track.Source.Microphone));}
 
 // Resolve LiveKit identities to the display names saved in Supabase profiles.
 const participantDisplayNames=new Map();
