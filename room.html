@@ -97,17 +97,20 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="nav-overlay" id="navOverlay"><div class="nav-sheet"><div class="nav-head"><span id="navTitle">المتجر</span><button class="nav-close" id="navClose" aria-label="إغلاق">×</button></div><div class="nav-content" id="navContent"></div></div></div>
 <nav class="bottom" aria-label="القائمة الرئيسية"><button data-tab="store"><b>👑</b>المتجر</button><button data-tab="rank"><b>🏆</b>الترتيب</button><button data-tab="rooms"><b>🎙️</b>التحدث</button><button data-tab="members"><b>👥</b>الأعضاء</button><button data-tab="messages"><b>✉️</b>الرسائل</button></nav>
 <script type="module">
-import {Room, RoomEvent, TokenSource} from "https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm";
-const TOKEN_SERVER_ID="semsemchat-13b2lk";
+import {Room, RoomEvent} from "https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm";
+import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const SUPABASE_URL="https://phjqluxvybldyfeqekaw.supabase.co";
+const SUPABASE_KEY="sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK";
+const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
 const params=new URLSearchParams(location.search);
 const roomName=params.get("room")||"semsema-lobby";
 const seatsEl=document.getElementById("seats"),statusEl=document.getElementById("status"),countEl=document.getElementById("count"),feedEl=document.getElementById("feed"),joinBtn=document.getElementById("joinBtn"),micBtn=document.getElementById("micBtn");
-let room=null,joined=false,micOn=false,isHost=params.get("host")==="1",micApproved=false,balance=500,selectedGift=null,hostIdentity=null,hostGiftCoins=0;
+let room=null,joined=false,micOn=false,isHost=false,isRoomOwner=false,micApproved=false,balance=500,selectedGift=null,hostIdentity=null,hostGiftCoins=0,currentUser=null;
 const leaderboardBalances=new Map();
 const hostGiftKey=()=>`semsema-host-gifts:${roomName}`;
 function updateHostGiftTotal(){const el=document.getElementById("hostGiftCoins");if(el)el.textContent=hostGiftCoins.toLocaleString("en-US");}
-function announceHost(){if(isHost&&joined){hostIdentity=myIdentity();sendRoomData({type:"HOST_INFO",identity:hostIdentity});}}
-function addHostGiftCoins(amount){const n=Number(amount);if(!Number.isFinite(n)||n<=0)return;hostGiftCoins+=n;updateHostGiftTotal();if(isHost)localStorage.setItem(hostGiftKey(),String(hostGiftCoins));}
+function announceHost(){if(isRoomOwner&&joined){hostIdentity=myIdentity();sendRoomData({type:"HOST_INFO",identity:hostIdentity});}}
+function addHostGiftCoins(amount){if(!isRoomOwner)return;const n=Number(amount);if(!Number.isFinite(n)||n<=0)return;hostGiftCoins+=n;updateHostGiftTotal();localStorage.setItem(hostGiftKey(),String(hostGiftCoins));}
 const pendingRequests=new Map();
 const myIdentity=()=>room?.localParticipant?.identity||"";
 const walletKey=()=>`semsema-coins:${roomName}:${myIdentity()}`;
@@ -199,15 +202,35 @@ function handleRoomData(payload,participant){
 async function joinRoom(){
  if(joined)return;joinBtn.disabled=true;updateStatus("جاري الاتصال بالغرفة...");
  try{
-  const tokenSource=TokenSource.developmentTokenServer(TOKEN_SERVER_ID),{serverUrl,participantToken}=await tokenSource.fetch({roomName});
+  const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!sessionData?.session?.user)throw new Error("لازم تسجل دخولك الأول من صفحة الحساب.");
+  currentUser=sessionData.session.user;
+
+  const {data:roomRow,error:roomError}=await supabase.from("rooms")
+    .select("room_id,owner_id").eq("room_id",roomName).maybeSingle();
+  if(roomError)throw roomError;
+  if(!roomRow)throw new Error("الغرفة غير مسجلة في قاعدة البيانات.");
+  isRoomOwner=roomRow.owner_id===currentUser.id;
+  hostIdentity=roomRow.owner_id;
+
+  const {data:adminRow,error:adminError}=await supabase.from("room_admins")
+    .select("user_id").eq("room_id",roomName).eq("user_id",currentUser.id).maybeSingle();
+  if(adminError)throw adminError;
+  isHost=isRoomOwner||!!adminRow;
+
+  const {data:tokenData,error:tokenError}=await supabase.functions.invoke("livekit-token",{body:{roomName}});
+  if(tokenError)throw tokenError;
+  const {serverUrl,participantToken}=tokenData||{};
+  if(!serverUrl||!participantToken)throw new Error("خادم التوكن لم يرجع بيانات اتصال صالحة.");
   room=new Room({adaptiveStream:true,dynacast:true});
   room.on(RoomEvent.DataReceived,(payload,participant)=>handleRoomData(payload,participant));
-  room.on(RoomEvent.ParticipantConnected,p=>{addFeed("💜 انضم "+(p.name||p.identity));drawSeats();if(isHost)announceHost();publishMyBalance();});
+  room.on(RoomEvent.ParticipantConnected,p=>{addFeed("💜 انضم "+(p.name||p.identity));drawSeats();if(isRoomOwner)announceHost();publishMyBalance();});
   room.on(RoomEvent.ParticipantDisconnected,p=>{addFeed("غادر "+(p.name||p.identity));leaderboardBalances.delete(p.identity);renderLeaderboard();drawSeats();});
   room.on(RoomEvent.TrackMuted,drawSeats);room.on(RoomEvent.TrackUnmuted,drawSeats);room.on(RoomEvent.LocalTrackPublished,drawSeats);room.on(RoomEvent.LocalTrackUnpublished,drawSeats);
   room.on(RoomEvent.Disconnected,()=>{joined=false;micOn=false;micBtn.disabled=true;micBtn.textContent="🎙️ فتح المايك";joinBtn.disabled=false;joinBtn.textContent="🚪 دخول الغرفة";updateStatus("انقطع الاتصال بالغرفة");drawSeats();});
-  await room.connect(serverUrl,participantToken);joined=true;loadWallet();if(isHost){hostIdentity=myIdentity();hostGiftCoins=Number(localStorage.getItem(hostGiftKey())||0)||0;updateHostGiftTotal();announceHost();}joinBtn.textContent="✅ أنت داخل الغرفة";micApproved=isHost;micBtn.disabled=!micApproved;
-  document.getElementById("requestHint").textContent=isHost?"أنت الأدمن التجريبي لهذه الغرفة 👑":"اضغط على أي مقعد فاضي لطلب المايك 🎙️";
+  await room.connect(serverUrl,participantToken);joined=true;loadWallet();if(isRoomOwner){hostGiftCoins=Number(localStorage.getItem(hostGiftKey())||0)||0;updateHostGiftTotal();announceHost();}joinBtn.textContent="✅ أنت داخل الغرفة";micApproved=isHost;micBtn.disabled=!micApproved;
+  document.getElementById("requestHint").textContent=isRoomOwner?"أنت مالك الغرفة 👑":isHost?"أنت أدمن معين من مالك الغرفة 👑":"اضغط على أي مقعد فاضي لطلب المايك 🎙️";
   updateStatus("متصل بالغرفة: "+roomName);addFeed("👑 دخلت الغرفة بنجاح");publishMyBalance();sendRoomData({type:"COIN_STATUS_REQUEST"});drawSeats();renderRequests();
  }catch(err){console.error(err);updateStatus("تعذر الاتصال: "+(err?.message||"خطأ غير معروف"));joinBtn.disabled=false;addFeed("⚠️ فشل دخول الغرفة، راجع الاتصال وحاول مرة أخرى");}
 }
@@ -253,7 +276,7 @@ function readLocal(key){try{return JSON.parse(localStorage.getItem(key)||"[]")}c
 function openNav(tab){const oldStore=document.getElementById('coinStore');if(oldStore&&oldStore.parentElement===navContent){document.querySelector('.app').append(oldStore);oldStore.style.display='none';}document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));navTitle.textContent=navNames[tab]||"القائمة";navContent.innerHTML="";navOverlay.classList.add('show');
  if(tab==="store"){const store=document.getElementById('coinStore');store.style.display='block';navContent.append(store);}
  if(tab==="rank"){const section=document.createElement('section');section.className='leaderboard';section.innerHTML='<h3>🏆 كأس الروم</h3><p class="leaderboard-note">الترتيب التجريبي حسب رصيد الكوينز المعلن من الأعضاء المتصلين بالغرفة.</p><div id="leaderboardList"><div class="leaderboard-empty">ادخل الغرفة لعرض الترتيب 💜</div></div>';navContent.append(section);renderLeaderboard();}
- if(tab==="rooms"){navContent.innerHTML='<p class="nav-muted">الرومات المقترحة المتاحة حاليًا. فتح الرومات من كل المستخدمين يحتاج خادمًا مشتركًا؛ القائمة دي تجريبية.</p>';const rooms=[['semsema-lobby','اللوبي الرئيسي','💜'],['late-night','سهرة الليل','🌙'],['friends-room','روم الأصدقاء','🎉']];rooms.forEach(([id,name,emoji])=>{const card=document.createElement('div');card.className='nav-card';card.innerHTML=`<b>${emoji} ${name}</b><div class="nav-muted">${id===roomName?'أنت داخل الروم دي حاليًا':'روم تجريبية'}</div><button type="button">${id===roomName?'أنت هنا':'دخول الروم'}</button>`;const btn=card.querySelector('button');btn.disabled=id===roomName;btn.addEventListener('click',()=>location.href=`room.html?room=${encodeURIComponent(id)}${isHost?'&host=1':''}`);navContent.append(card);});}
+ if(tab==="rooms"){navContent.innerHTML='<p class="nav-muted">الرومات المقترحة المتاحة حاليًا. فتح الرومات من كل المستخدمين يحتاج خادمًا مشتركًا؛ القائمة دي تجريبية.</p>';const rooms=[['semsema-lobby','اللوبي الرئيسي','💜'],['late-night','سهرة الليل','🌙'],['friends-room','روم الأصدقاء','🎉']];rooms.forEach(([id,name,emoji])=>{const card=document.createElement('div');card.className='nav-card';card.innerHTML=`<b>${emoji} ${name}</b><div class="nav-muted">${id===roomName?'أنت داخل الروم دي حاليًا':'روم تجريبية'}</div><button type="button">${id===roomName?'أنت هنا':'دخول الروم'}</button>`;const btn=card.querySelector('button');btn.disabled=id===roomName;btn.addEventListener('click',()=>location.href=`room.html?room=${encodeURIComponent(id)}`);navContent.append(card);});}
  if(tab==="members"){const online=joined?participants():[];const friends=readLocal(friendsKey()),requests=readLocal(requestsKey());const h=document.createElement('div');h.innerHTML='<h3>🟢 الأعضاء الموجودون في الروم</h3>';if(!online.length)h.innerHTML+='<p class="nav-muted">ادخل الغرفة عشان تشوف الأعضاء المتصلين.</p>';online.forEach(p=>{const row=document.createElement('div');row.className='nav-row';const name=p.name||p.identity;const isFriend=friends.some(x=>x.identity===p.identity);row.innerHTML=`<span>👤 ${escapeNav(name)} ${p.isLocal?'(أنت)':''}</span>`;if(!p.isLocal&&!isFriend){const b=document.createElement('button');b.textContent='إضافة صديق';b.onclick=()=>{const arr=readLocal(sentKey());if(!arr.some(x=>x.identity===p.identity))arr.push({identity:p.identity,name});localStorage.setItem(sentKey(),JSON.stringify(arr));b.textContent='تم الإرسال';b.disabled=true;};row.append(b)}h.append(row)});h.insertAdjacentHTML('beforeend','<h3>💜 أصدقائي</h3>');if(!friends.length)h.insertAdjacentHTML('beforeend','<p class="nav-muted">لسه مفيش أصدقاء محفوظين على الجهاز ده.</p>');friends.forEach(f=>{const r=document.createElement('div');r.className='nav-row';r.textContent='💜 '+f.name;h.append(r)});h.insertAdjacentHTML('beforeend','<h3>📨 طلبات الصداقة الواردة</h3>');if(!requests.length)h.insertAdjacentHTML('beforeend','<p class="nav-muted">مفيش طلبات صداقة واردة حاليًا. استقبال الطلبات من أجهزة أخرى يحتاج خادمًا مشتركًا.</p>');requests.forEach((q,i)=>{const r=document.createElement('div');r.className='nav-row';const label=document.createElement('span');label.textContent='👤 '+q.name;const yes=document.createElement('button');yes.textContent='قبول';yes.onclick=()=>{const fs=readLocal(friendsKey());fs.push(q);localStorage.setItem(friendsKey(),JSON.stringify(fs));const rs=readLocal(requestsKey());rs.splice(i,1);localStorage.setItem(requestsKey(),JSON.stringify(rs));openNav('members')};const no=document.createElement('button');no.textContent='رفض';no.onclick=()=>{const rs=readLocal(requestsKey());rs.splice(i,1);localStorage.setItem(requestsKey(),JSON.stringify(rs));openNav('members')};r.append(label,yes,no);h.append(r)});const sent=readLocal(sentKey());h.insertAdjacentHTML('beforeend','<h3>📤 الطلبات اللي بعتها</h3>');if(!sent.length)h.insertAdjacentHTML('beforeend','<p class="nav-muted">مفيش طلبات مرسلة.</p>');sent.forEach(q=>{const r=document.createElement('div');r.className='nav-row';r.textContent='⏳ '+q.name+' – طلب مرسل';h.append(r)});navContent.append(h);}
  if(tab==="messages"){const msgs=readLocal(messagesKey());if(!msgs.length){navContent.innerHTML='<div class="nav-card">📭 مفيش رسائل محفوظة لسه.<p class="nav-muted">الرسائل اللي بتوصلك في شات الروم هتظهر هنا على نفس الجهاز.</p></div>';}else{msgs.slice().reverse().forEach(m=>{const r=document.createElement('div');r.className='nav-card';r.innerHTML=`<b>💬 ${escapeNav(m.name)}</b><p>${escapeNav(m.text)}</p><small class="nav-muted">${escapeNav(m.date||'')}</small>`;navContent.append(r)})}}
 }
@@ -266,11 +289,10 @@ const originalHandleRoomData=handleRoomData;
 // The room data handler below is wrapped so incoming chat messages are also listed in Messages.
 const roomDataHandler=room?.on;
 
-drawSeats();if(isHost)document.getElementById("requestHint").textContent="وضع الأدمن التجريبي مفعّل 👑";updateStatus("اضغط دخول الغرفة للاتصال");
+drawSeats();updateStatus("اضغط دخول الغرفة للاتصال");
 </script>
- <script type="module" src="./friends.js"></script>
+<script type="module" src="./friends.js"></script>
 <script type="module" src="./messages.js"></script>
- <script type="module" src="./push.js"></script>
-</body>
+<script type="module" src="./push.js"></script>
 </body>
 </html>
