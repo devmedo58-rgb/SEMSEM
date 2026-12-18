@@ -39,13 +39,21 @@ nav a{color:#cdb8df;text-decoration:none;text-align:center;font-size:10px;min-wi
 nav b{display:block;font-size:19px;margin-bottom:4px}
 nav .active{color:var(--gold)}
 button{cursor:pointer}
-.auth-box{display:none;position:fixed;inset:0;z-index:20;background:#090411ed;align-items:center;justify-content:center;padding:18px}
-.auth-card{width:100%;max-width:420px;background:#211039;border:1px solid #9b35f5;border-radius:20px;padding:20px;box-shadow:0 15px 50px #0009}
-.auth-card h3{color:#f7cb69;margin:0 0 12px}
-.auth-card input{width:100%;padding:13px;margin:7px 0;border-radius:10px;border:1px solid #75419b;background:#10051f;color:white;font-size:16px}
-.auth-card button{width:100%;padding:12px;border:0;border-radius:10px;margin-top:9px;background:#9b35f5;color:white;font-weight:bold}
-.auth-card .close{background:#493052}
+.auth-box,.profile-box{display:none;position:fixed;inset:0;z-index:20;background:#090411ed;align-items:center;justify-content:center;padding:18px;overflow-y:auto}
+.auth-card,.profile-card{width:100%;max-width:420px;background:#211039;border:1px solid #9b35f5;border-radius:20px;padding:20px;box-shadow:0 15px 50px #0009}
+.auth-card h3,.profile-card h3{color:#f7cb69;margin:0 0 12px}
+.auth-card input,.profile-card input{width:100%;padding:13px;margin:7px 0;border-radius:10px;border:1px solid #75419b;background:#10051f;color:white;font-size:16px}
+.auth-card button,.profile-card button{width:100%;padding:12px;border:0;border-radius:10px;margin-top:9px;background:#9b35f5;color:white;font-weight:bold}
+.auth-card .close,.profile-card .close{background:#493052}
 .auth-status{font-size:12px;color:#e5caff;line-height:1.8;overflow-wrap:anywhere}
+.profile-avatar{width:86px;height:86px;margin:4px auto 12px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#e45bff,#64239b);border:3px solid var(--gold);font-size:32px;font-weight:bold;box-shadow:0 0 22px #a33cff66}
+.profile-name{text-align:center;font-size:20px;font-weight:bold;margin:0 0 5px}
+.profile-email{text-align:center;color:#c9b6dc;font-size:12px;overflow-wrap:anywhere;margin-bottom:15px}
+.profile-data{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:15px 0}
+.profile-item{background:#170b27;border:1px solid #50306c;border-radius:13px;padding:12px;text-align:center}
+.profile-item b{display:block;color:var(--gold);font-size:17px;margin-bottom:5px}
+.profile-item small{color:#d2bee2;font-size:11px}
+.profile-note{font-size:11px;color:#c9b6dc;line-height:1.7;text-align:center;margin:12px 0}
 @media(min-width:430px){.hero{padding:26px}.hero h2{font-size:26px}}
 </style>
 </head>
@@ -84,9 +92,30 @@ button{cursor:pointer}
     <input id="authPassword" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="current-password">
     <button id="signupButton" onclick="signUp()">إنشاء حساب</button>
     <button id="signinButton" onclick="signIn()">تسجيل الدخول</button>
+    <button id="openProfileButton" onclick="openProfile()" style="display:none;background:#d99a35;color:#29133a">فتح ملفي الشخصي</button>
     <button id="signoutButton" onclick="signOutUser()">تسجيل الخروج</button>
     <button class="close" onclick="closeAuth()">إغلاق</button>
   </div>
+</div>
+
+<div class="profile-box" id="profileBox" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+ <div class="profile-card">
+  <h3 id="profileTitle">👑 ملفي الشخصي</h3>
+  <div class="profile-avatar" id="profileAvatar">DS</div>
+  <p class="profile-name" id="profileName">عضو سمسم</p>
+  <p class="profile-email" id="profileEmail"></p>
+  <div class="profile-data">
+   <div class="profile-item"><b id="profileId">—</b><small>رقم العضوية ID</small></div>
+   <div class="profile-item"><b>0 🪙</b><small>رصيد العملات</small></div>
+   <div class="profile-item"><b>0</b><small>الأصدقاء</small></div>
+   <div class="profile-item"><b>عضو</b><small>رتبتي</small></div>
+  </div>
+  <label for="displayName" style="font-size:12px;color:#e5caff">الاسم اللي يظهر للأعضاء</label>
+  <input id="displayName" maxlength="24" placeholder="اكتب اسمك في سمسم">
+  <button onclick="saveProfileName()">حفظ الاسم</button>
+  <p class="profile-note" id="profileMessage">رقم العضوية ثابت ومميز لحسابك. العملات والأصدقاء هيتربطوا بالأنظمة الخاصة بيهم في الخطوات الجاية.</p>
+  <button class="close" onclick="closeProfile()">رجوع</button>
+ </div>
 </div>
 
 <nav>
@@ -105,27 +134,18 @@ if (!window.supabase) {
   document.getElementById('authStatus').textContent =
     'تعذر تحميل خدمة الحسابات. تأكد من اتصال الإنترنت ثم حدّث الصفحة.';
 }
-
 const supabaseClient = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
   : null;
 
-function openRoom(roomName){
-  location.href='room.html?room='+encodeURIComponent(roomName);
-}
-
+function openRoom(roomName){ location.href='room.html?room='+encodeURIComponent(roomName); }
 function openAuth(){
   document.getElementById('authBox').style.display='flex';
   updateAuthStatus();
 }
-
-function closeAuth(){
-  document.getElementById('authBox').style.display='none';
-}
-
-function showMessage(message){
-  document.getElementById('authStatus').textContent=message;
-}
+function closeAuth(){ document.getElementById('authBox').style.display='none'; }
+function closeProfile(){ document.getElementById('profileBox').style.display='none'; }
+function showMessage(message){ document.getElementById('authStatus').textContent=message; }
 
 async function updateAuthStatus(){
   if(!supabaseClient) return;
@@ -133,57 +153,68 @@ async function updateAuthStatus(){
   if(error){showMessage('تعذر التحقق من الحساب: '+error.message);return;}
   showSessionStatus(session);
 }
-
 function showSessionStatus(session){
-  if(session){
-    showMessage('أنت مسجل دخول بالبريد: '+session.user.email);
-  }else{
-    showMessage('سجل دخولك أو أنشئ حساب جديد');
-  }
+  const signedIn=!!session;
+  document.getElementById('signupButton').style.display=signedIn?'none':'block';
+  document.getElementById('signinButton').style.display=signedIn?'none':'block';
+  document.getElementById('signoutButton').style.display=signedIn?'block':'none';
+  document.getElementById('openProfileButton').style.display=signedIn?'block':'none';
+  if(session) showMessage('أنت مسجل دخول بالبريد: '+session.user.email);
+  else showMessage('سجل دخولك أو أنشئ حساب جديد');
 }
-
 async function signUp(){
   if(!supabaseClient){showMessage('خدمة الحسابات غير متاحة حالياً.');return;}
   const email=document.getElementById('authEmail').value.trim();
   const password=document.getElementById('authPassword').value;
-  if(!email || password.length<6){
-    showMessage('اكتب بريد صحيح وكلمة مرور 6 أحرف على الأقل');
-    return;
-  }
-  document.getElementById('signupButton').disabled=true;
-  const {data,error}=await supabaseClient.auth.signUp({email,password});
-  document.getElementById('signupButton').disabled=false;
+  if(!email || password.length<6){showMessage('اكتب بريد صحيح وكلمة مرور 6 أحرف على الأقل');return;}
+  const btn=document.getElementById('signupButton');btn.disabled=true;
+  const {data,error}=await supabaseClient.auth.signUp({email,password});btn.disabled=false;
   if(error){showMessage(error.message);return;}
-  if(data.session){
-    showMessage('تم إنشاء الحساب وتسجيل الدخول بنجاح ❤️');
-  }else{
-    showMessage('تم إنشاء الحساب. افتح بريدك واضغط رابط التأكيد، ثم ارجع وسجل الدخول.');
-  }
+  if(data.session){showMessage('تم إنشاء الحساب وتسجيل الدخول بنجاح ❤️');}
+  else{showMessage('تم إنشاء الحساب. افتح بريدك واضغط رابط التأكيد، ثم ارجع وسجل الدخول.');}
 }
-
 async function signIn(){
   if(!supabaseClient){showMessage('خدمة الحسابات غير متاحة حالياً.');return;}
   const email=document.getElementById('authEmail').value.trim();
   const password=document.getElementById('authPassword').value;
   if(!email || !password){showMessage('اكتب البريد الإلكتروني وكلمة المرور.');return;}
-  document.getElementById('signinButton').disabled=true;
-  const {error}=await supabaseClient.auth.signInWithPassword({email,password});
-  document.getElementById('signinButton').disabled=false;
+  const btn=document.getElementById('signinButton');btn.disabled=true;
+  const {error}=await supabaseClient.auth.signInWithPassword({email,password});btn.disabled=false;
   if(error){showMessage(error.message);return;}
   showMessage('تم تسجيل الدخول بنجاح ❤️');
 }
-
 async function signOutUser(){
-  if(!supabaseClient){showMessage('خدمة الحسابات غير متاحة حالياً.');return;}
+  if(!supabaseClient)return;
   const {error}=await supabaseClient.auth.signOut();
   if(error){showMessage(error.message);return;}
   showMessage('تم تسجيل الخروج');
 }
-
+function makeMemberId(userId){ return 'DS'+userId.replace(/-/g,'').slice(0,8).toUpperCase(); }
+async function openProfile(){
+  if(!supabaseClient)return;
+  const {data:{user},error}=await supabaseClient.auth.getUser();
+  if(error || !user){showMessage('سجل الدخول الأول عشان تفتح ملفك الشخصي.');return;}
+  const name=user.user_metadata?.display_name || 'عضو سمسم';
+  document.getElementById('profileAvatar').textContent=(name.trim()[0]||'S').toUpperCase();
+  document.getElementById('profileName').textContent=name;
+  document.getElementById('profileEmail').textContent=user.email||'';
+  document.getElementById('profileId').textContent=makeMemberId(user.id);
+  document.getElementById('displayName').value=user.user_metadata?.display_name || '';
+  document.getElementById('profileMessage').textContent='رقم العضوية ثابت ومميز لحسابك. العملات والأصدقاء هيتربطوا بالأنظمة الخاصة بيهم في الخطوات الجاية.';
+  document.getElementById('authBox').style.display='none';
+  document.getElementById('profileBox').style.display='flex';
+}
+async function saveProfileName(){
+  const name=document.getElementById('displayName').value.trim();
+  if(name.length<2){document.getElementById('profileMessage').textContent='اكتب اسم من حرفين على الأقل.';return;}
+  const {data,error}=await supabaseClient.auth.updateUser({data:{display_name:name}});
+  if(error){document.getElementById('profileMessage').textContent='حصلت مشكلة في حفظ الاسم: '+error.message;return;}
+  document.getElementById('profileName').textContent=name;
+  document.getElementById('profileAvatar').textContent=name[0].toUpperCase();
+  document.getElementById('profileMessage').textContent='تم حفظ اسمك بنجاح ❤️';
+}
 if(supabaseClient){
-  supabaseClient.auth.onAuthStateChange((_event,session)=>{
-    showSessionStatus(session);
-  });
+  supabaseClient.auth.onAuthStateChange((_event,session)=>{showSessionStatus(session);});
   updateAuthStatus();
 }
 </script>
