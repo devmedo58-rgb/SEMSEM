@@ -39,6 +39,13 @@ nav a{color:#cdb8df;text-decoration:none;text-align:center;font-size:10px;min-wi
 nav b{display:block;font-size:19px;margin-bottom:4px}
 nav .active{color:var(--gold)}
 button{cursor:pointer}
+.auth-box{display:none;position:fixed;inset:0;z-index:20;background:#090411ed;align-items:center;justify-content:center;padding:18px}
+.auth-card{width:100%;max-width:420px;background:#211039;border:1px solid #9b35f5;border-radius:20px;padding:20px;box-shadow:0 15px 50px #0009}
+.auth-card h3{color:#f7cb69;margin:0 0 12px}
+.auth-card input{width:100%;padding:13px;margin:7px 0;border-radius:10px;border:1px solid #75419b;background:#10051f;color:white;font-size:16px}
+.auth-card button{width:100%;padding:12px;border:0;border-radius:10px;margin-top:9px;background:#9b35f5;color:white;font-weight:bold}
+.auth-card .close{background:#493052}
+.auth-status{font-size:12px;color:#e5caff;line-height:1.8;overflow-wrap:anywhere}
 @media(min-width:430px){.hero{padding:26px}.hero h2{font-size:26px}}
 </style>
 </head>
@@ -68,14 +75,117 @@ button{cursor:pointer}
 </section>
 <footer>SemsemA Chat – DS © 2026<br>معاكم دايماً 💜</footer>
 </div>
+
+<div class="auth-box" id="authBox" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="auth-card">
+    <h3 id="authTitle">💜 حساب سمسم</h3>
+    <p class="auth-status" id="authStatus">سجل دخولك أو أنشئ حساب جديد</p>
+    <input id="authEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
+    <input id="authPassword" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="current-password">
+    <button id="signupButton" onclick="signUp()">إنشاء حساب</button>
+    <button id="signinButton" onclick="signIn()">تسجيل الدخول</button>
+    <button id="signoutButton" onclick="signOutUser()">تسجيل الخروج</button>
+    <button class="close" onclick="closeAuth()">إغلاق</button>
+  </div>
+</div>
+
 <nav>
  <a class="active" href="index.html"><b>⌂</b>الرئيسية</a>
  <a href="#rooms" onclick="document.querySelector('.rooms').scrollIntoView({behavior:'smooth'});return false"><b>🎙️</b>الغرف</a>
  <a href="#" onclick="alert('الهدايا قريباً 🎁');return false"><b>🎁</b>الهدايا</a>
- <a href="#" onclick="alert('الملف الشخصي قريباً 👤');return false"><b>♙</b>حسابي</a>
+ <a href="#" onclick="openAuth();return false"><b>♙</b>حسابي</a>
 </nav>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-function openRoom(roomName){location.href='room.html?room='+encodeURIComponent(roomName);}
+const SUPABASE_URL = 'https://phjqluxvybldyfeqekaw.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK';
+
+if (!window.supabase) {
+  document.getElementById('authStatus').textContent =
+    'تعذر تحميل خدمة الحسابات. تأكد من اتصال الإنترنت ثم حدّث الصفحة.';
+}
+
+const supabaseClient = window.supabase
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+  : null;
+
+function openRoom(roomName){
+  location.href='room.html?room='+encodeURIComponent(roomName);
+}
+
+function openAuth(){
+  document.getElementById('authBox').style.display='flex';
+  updateAuthStatus();
+}
+
+function closeAuth(){
+  document.getElementById('authBox').style.display='none';
+}
+
+function showMessage(message){
+  document.getElementById('authStatus').textContent=message;
+}
+
+async function updateAuthStatus(){
+  if(!supabaseClient) return;
+  const {data:{session},error}=await supabaseClient.auth.getSession();
+  if(error){showMessage('تعذر التحقق من الحساب: '+error.message);return;}
+  showSessionStatus(session);
+}
+
+function showSessionStatus(session){
+  if(session){
+    showMessage('أنت مسجل دخول بالبريد: '+session.user.email);
+  }else{
+    showMessage('سجل دخولك أو أنشئ حساب جديد');
+  }
+}
+
+async function signUp(){
+  if(!supabaseClient){showMessage('خدمة الحسابات غير متاحة حالياً.');return;}
+  const email=document.getElementById('authEmail').value.trim();
+  const password=document.getElementById('authPassword').value;
+  if(!email || password.length<6){
+    showMessage('اكتب بريد صحيح وكلمة مرور 6 أحرف على الأقل');
+    return;
+  }
+  document.getElementById('signupButton').disabled=true;
+  const {data,error}=await supabaseClient.auth.signUp({email,password});
+  document.getElementById('signupButton').disabled=false;
+  if(error){showMessage(error.message);return;}
+  if(data.session){
+    showMessage('تم إنشاء الحساب وتسجيل الدخول بنجاح ❤️');
+  }else{
+    showMessage('تم إنشاء الحساب. افتح بريدك واضغط رابط التأكيد، ثم ارجع وسجل الدخول.');
+  }
+}
+
+async function signIn(){
+  if(!supabaseClient){showMessage('خدمة الحسابات غير متاحة حالياً.');return;}
+  const email=document.getElementById('authEmail').value.trim();
+  const password=document.getElementById('authPassword').value;
+  if(!email || !password){showMessage('اكتب البريد الإلكتروني وكلمة المرور.');return;}
+  document.getElementById('signinButton').disabled=true;
+  const {error}=await supabaseClient.auth.signInWithPassword({email,password});
+  document.getElementById('signinButton').disabled=false;
+  if(error){showMessage(error.message);return;}
+  showMessage('تم تسجيل الدخول بنجاح ❤️');
+}
+
+async function signOutUser(){
+  if(!supabaseClient){showMessage('خدمة الحسابات غير متاحة حالياً.');return;}
+  const {error}=await supabaseClient.auth.signOut();
+  if(error){showMessage(error.message);return;}
+  showMessage('تم تسجيل الخروج');
+}
+
+if(supabaseClient){
+  supabaseClient.auth.onAuthStateChange((_event,session)=>{
+    showSessionStatus(session);
+  });
+  updateAuthStatus();
+}
 </script>
 </body>
 </html>
