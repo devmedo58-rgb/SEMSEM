@@ -56,7 +56,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .admin-panel{display:none;border:1px solid var(--gold);background:#1b1028;border-radius:14px;padding:10px;margin:10px 0}
 .admin-panel.show{display:block}.admin-title{color:var(--gold);font-weight:bold;margin-bottom:8px}
 .request-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #593078;font-size:12px}
-.request-actions{display:flex;gap:5px}.request-actions button{border-radius:10px;padding:6px 9px;font-size:11px}
+.request-actions{display:flex;gap:5px}.seat-admin-action{font-size:10px;padding:4px 7px;border-radius:8px;background:#7d2546;color:#fff;margin-top:4px}.request-actions button{border-radius:10px;padding:6px 9px;font-size:11px}
 .approve{background:#277a4b}.reject{background:#7d2546}
 .seat.requested .avatar{border-color:#ffcf55;box-shadow:0 0 18px #ffcf5577}
 #requestHint{font-size:11px;color:#f4d9ff;text-align:center;margin:6px 0}
@@ -77,7 +77,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div id="status">جاري تجهيز الغرفة...</div>
 <section class="seats" id="seats" aria-label="مقاعد المايك"></section>
 <div id="requestHint">اضغط على أي مقعد فاضي لطلب المايك 🎙️</div>
-<section class="admin-panel" id="adminPanel"><div class="admin-title">👑 طلبات المايك – لوحة الأدمن (تجريبي)</div><div id="requestsList"><small>لا توجد طلبات حالياً</small></div></section>
+<section class="admin-panel" id="adminPanel"><div class="admin-title">👑 إدارة المايكات وطلبات الأعضاء</div><button type="button" id="toggleMicAllBtn">فتح المايك للجميع</button><div id="requestsList"><small>لا توجد طلبات حالياً</small></div></section>
 <div class="feed" id="feed"><p>💜 مرحباً بيك في SemsemA Chat</p></div>
 <div class="controls"><button class="main-btn" id="joinBtn">🚪 دخول الغرفة</button><button class="main-btn secondary" id="micBtn" disabled>🎙️ فتح المايك</button></div>
 <div class="wallet"><span>💎 رصيدك من الكوينز</span><b><span id="coinBalance">500</span> كوين</b></div>
@@ -105,13 +105,54 @@ const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
 const params=new URLSearchParams(location.search);
 const roomName=params.get("room")||"semsema-lobby";
 const seatsEl=document.getElementById("seats"),statusEl=document.getElementById("status"),countEl=document.getElementById("count"),feedEl=document.getElementById("feed"),joinBtn=document.getElementById("joinBtn"),micBtn=document.getElementById("micBtn");
-let room=null,joined=false,micOn=false,isHost=false,isRoomOwner=false,micApproved=false,balance=500,selectedGift=null,hostIdentity=null,hostGiftCoins=0,currentUser=null;
+let room=null,joined=false,micOn=false,isHost=false,isRoomOwner=false,micApproved=false,micOpenForAll=false,micRefreshTimer=null,balance=500,selectedGift=null,hostIdentity=null,hostGiftCoins=0,currentUser=null;
 const leaderboardBalances=new Map();
 const hostGiftKey=()=>`semsema-host-gifts:${roomName}`;
 function updateHostGiftTotal(){const el=document.getElementById("hostGiftCoins");if(el)el.textContent=hostGiftCoins.toLocaleString("en-US");}
 function announceHost(){if(isRoomOwner&&joined){hostIdentity=myIdentity();sendRoomData({type:"HOST_INFO",identity:hostIdentity});}}
 function addHostGiftCoins(amount){if(!isRoomOwner)return;const n=Number(amount);if(!Number.isFinite(n)||n<=0)return;hostGiftCoins+=n;updateHostGiftTotal();localStorage.setItem(hostGiftKey(),String(hostGiftCoins));}
 const pendingRequests=new Map();
+async function callMicControl(action,extra={}) {
+ const {data,error}=await supabase.functions.invoke("mic-control",{body:{roomName,action,...extra}});
+ if(error)throw error;
+ if(data?.error)throw new Error(data.error);
+ return data||{};
+}
+async function refreshMicStatus(){
+ if(!joined)return;
+ try{
+  const data=await callMicControl("my_status");
+  micApproved=!!data.microphoneAllowed;micOpenForAll=!!data.micOpenForAll;
+  micBtn.disabled=!micApproved;
+  const toggle=document.getElementById("toggleMicAllBtn");
+  if(toggle)toggle.textContent=micOpenForAll?"🔒 قفل المايك للجميع":"🎙️ فتح المايك للجميع";
+  if(!micApproved&&room?.localParticipant?.isMicrophoneEnabled){
+   await room.localParticipant.setMicrophoneEnabled(false);micOn=false;micBtn.textContent="🎙️ فتح المايك";
+  }
+ }catch(error){console.warn("Microphone status refresh failed",error);}
+}
+async function refreshMicRequests(){
+ if(!joined||!isHost)return;
+ try{
+  const data=await callMicControl("list_requests");
+  pendingRequests.clear();
+  (data.requests||[]).forEach(req=>pendingRequests.set(req.user_id,{name:req.display_name||req.user_id,seat:req.seat_number||"—"}));
+  renderRequests();drawSeats();
+ }catch(error){console.warn("Mic requests refresh failed",error);}
+}
+async function toggleAllMics(){
+ if(!isHost||!joined)return;
+ const button=document.getElementById("toggleMicAllBtn");if(button)button.disabled=true;
+ try{
+  const data=await callMicControl("set_open",{open:!micOpenForAll});
+  micOpenForAll=!!data.open;
+  if(button)button.textContent=micOpenForAll?"🔒 قفل المايك للجميع":"🎙️ فتح المايك للجميع";
+  addFeed(micOpenForAll?"🎙️ تم فتح المايك لجميع الأعضاء":"🔒 تم قفل المايك عن الأعضاء غير الموافق عليهم");
+  updateStatus(micOpenForAll?"المايك مفتوح للجميع":"المايك مغلق – الموافقة مطلوبة");
+  await refreshMicStatus();
+ }catch(error){updateStatus("تعذر تغيير إعداد المايك: "+(error?.message||"حاول مرة أخرى"));console.error(error);}
+ finally{if(button)button.disabled=false;}
+}
 const myIdentity=()=>room?.localParticipant?.identity||"";
 const walletKey=()=>`semsema-coins:${roomName}:${myIdentity()}`;
 function loadWallet(){const saved=localStorage.getItem(walletKey());balance=saved===null?500:Math.max(0,Number(saved)||0);updateWallet();renderCoinHistory();publishMyBalance();}
@@ -162,7 +203,9 @@ function drawSeats(){
   const num=document.createElement("span");num.className="seat-num";num.textContent=String(i+1);
   const name=document.createElement("span");name.className="seat-name";name.textContent=person?(person.name||person.identity||"عضو"):"اطلب المايك";
   seat.append(avatar,num,name);
-  if(person){const mic=document.createElement("span");mic.className="mic-state";mic.textContent=person.isMicrophoneEnabled?"🎙️":"🔇";seat.append(mic);}
+  if(person){const mic=document.createElement("span");mic.className="mic-state";mic.textContent=person.isMicrophoneEnabled?"🎙️":"🔇";seat.append(mic);
+   if(isHost&&!person.isLocal){const lock=document.createElement("button");lock.type="button";lock.className="seat-admin-action";lock.textContent="قفل المايك";lock.addEventListener("click",async event=>{event.stopPropagation();lock.disabled=true;try{await callMicControl("revoke",{targetIdentity:person.identity});addFeed("🔇 تم قفل مايك "+(person.name||person.identity));await refreshMicRequests();}catch(error){updateStatus("تعذر قفل المايك: "+(error?.message||"حاول مرة أخرى"));lock.disabled=false;}});seat.append(lock);}
+  }
   seatsEl.append(seat);
  }
  renderGiftRecipients();renderTransferRecipients();
@@ -171,8 +214,11 @@ function updateStatus(text){statusEl.textContent=text;}
 function sendRoomData(message,destinationIdentities){if(!room)return;const bytes=new TextEncoder().encode(JSON.stringify(message));return room.localParticipant.publishData(bytes,{reliable:true,...(destinationIdentities?{destinationIdentities}:{})});}
 async function requestMic(seatNumber){
  if(!room||!joined||isHost||micApproved)return;
- try{await sendRoomData({type:"MIC_REQUEST",identity:myIdentity(),name:room.localParticipant.name||myIdentity(),seat:seatNumber});updateStatus("تم إرسال طلب المايك للأدمن 👑");document.getElementById("requestHint").textContent="طلبك اتبعت، استنى موافقة الأدمن 💜";}
- catch(err){updateStatus("تعذر إرسال الطلب، حاول مرة أخرى");}
+ try{
+  await callMicControl("request",{displayName:room.localParticipant.name||myIdentity(),seatNumber});
+  updateStatus("تم إرسال طلب المايك للأدمن 👑");
+  document.getElementById("requestHint").textContent="طلبك اتبعت، استنى موافقة الأدمن 💜";
+ }catch(err){updateStatus("تعذر إرسال الطلب: "+(err?.message||"حاول مرة أخرى"));}
 }
 function renderRequests(){
  const panel=document.getElementById("adminPanel"),list=document.getElementById("requestsList");panel.classList.toggle("show",isHost&&joined);list.innerHTML="";
@@ -180,8 +226,17 @@ function renderRequests(){
  for(const [identity,req] of pendingRequests){
   const row=document.createElement("div");row.className="request-row";const label=document.createElement("span");label.textContent=(req.name||identity)+" – مقعد "+req.seat;
   const actions=document.createElement("div");actions.className="request-actions";const yes=document.createElement("button");yes.className="approve";yes.textContent="موافقة";
-  yes.addEventListener("click",async()=>{await sendRoomData({type:"MIC_APPROVED",identity},[identity]);pendingRequests.delete(identity);renderRequests();drawSeats();});
-  const no=document.createElement("button");no.className="reject";no.textContent="رفض";no.addEventListener("click",async()=>{await sendRoomData({type:"MIC_REJECTED"},[identity]);pendingRequests.delete(identity);renderRequests();drawSeats();});
+  yes.addEventListener("click",async()=>{
+   yes.disabled=true;
+   try{await callMicControl("approve",{targetIdentity:identity});pendingRequests.delete(identity);addFeed("✅ تمت الموافقة على مايك "+(req.name||identity));await refreshMicRequests();}
+   catch(error){updateStatus("تعذر الموافقة: "+(error?.message||"حاول مرة أخرى"));yes.disabled=false;}
+  });
+  const no=document.createElement("button");no.className="reject";no.textContent="رفض";
+  no.addEventListener("click",async()=>{
+   no.disabled=true;
+   try{await callMicControl("reject",{targetIdentity:identity});pendingRequests.delete(identity);addFeed("⛔ تم رفض طلب المايك");await refreshMicRequests();}
+   catch(error){updateStatus("تعذر رفض الطلب: "+(error?.message||"حاول مرة أخرى"));no.disabled=false;}
+  });
   actions.append(yes,no);row.append(label,actions);list.append(row);
  }
 }
@@ -189,9 +244,6 @@ function handleRoomData(payload,participant){
  try{
   const msg=JSON.parse(new TextDecoder().decode(payload));
   if(msg.type==="CHAT_MESSAGE"){const sender=msg.name||participant?.name||participant?.identity||"عضو";const inbox=readLocal(messagesKey());inbox.push({name:sender,text:String(msg.text||"").slice(0,180),date:new Date().toLocaleString("ar-EG")});localStorage.setItem(messagesKey(),JSON.stringify(inbox.slice(-100)));const p=document.createElement("p");p.textContent="💬 "+sender+": "+String(msg.text||"").slice(0,180);feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
-  else if(msg.type==="MIC_REQUEST"&&isHost){pendingRequests.set(msg.identity,{name:msg.name,seat:msg.seat});renderRequests();drawSeats();addFeed("🎙️ طلب مايك جديد من "+(msg.name||"عضو"));}
-  else if(msg.type==="MIC_APPROVED"){micApproved=true;micBtn.disabled=false;document.getElementById("requestHint").textContent="الأدمن وافق على طلبك! افتح المايك 🎙️";updateStatus("تمت الموافقة على المايك – اضغط فتح المايك");}
-  else if(msg.type==="MIC_REJECTED"){updateStatus("الأدمن رفض طلب المايك حالياً");document.getElementById("requestHint").textContent="تقدر تطلب المايك مرة تانية لاحقاً";}
   else if(msg.type==="HOST_INFO"&&msg.identity){hostIdentity=msg.identity;}
   else if(msg.type==="COIN_STATUS"&&participant?.identity===msg.identity){const coins=Number(msg.coins);if(Number.isSafeInteger(coins)&&coins>=0&&coins<=1000000000){leaderboardBalances.set(msg.identity,{name:String(msg.name||participant.name||msg.identity).slice(0,40),coins});renderLeaderboard();}}
   else if(msg.type==="COIN_STATUS_REQUEST"){publishMyBalance();}
@@ -228,10 +280,11 @@ async function joinRoom(){
   room.on(RoomEvent.ParticipantConnected,p=>{addFeed("💜 انضم "+(p.name||p.identity));drawSeats();if(isRoomOwner)announceHost();publishMyBalance();});
   room.on(RoomEvent.ParticipantDisconnected,p=>{addFeed("غادر "+(p.name||p.identity));leaderboardBalances.delete(p.identity);renderLeaderboard();drawSeats();});
   room.on(RoomEvent.TrackMuted,drawSeats);room.on(RoomEvent.TrackUnmuted,drawSeats);room.on(RoomEvent.LocalTrackPublished,drawSeats);room.on(RoomEvent.LocalTrackUnpublished,drawSeats);
-  room.on(RoomEvent.Disconnected,()=>{joined=false;micOn=false;micBtn.disabled=true;micBtn.textContent="🎙️ فتح المايك";joinBtn.disabled=false;joinBtn.textContent="🚪 دخول الغرفة";updateStatus("انقطع الاتصال بالغرفة");drawSeats();});
-  await room.connect(serverUrl,participantToken);joined=true;loadWallet();if(isRoomOwner){hostGiftCoins=Number(localStorage.getItem(hostGiftKey())||0)||0;updateHostGiftTotal();announceHost();}joinBtn.textContent="✅ أنت داخل الغرفة";micApproved=isHost;micBtn.disabled=!micApproved;
-  document.getElementById("requestHint").textContent=isRoomOwner?"أنت مالك الغرفة 👑":isHost?"أنت أدمن معين من مالك الغرفة 👑":"اضغط على أي مقعد فاضي لطلب المايك 🎙️";
-  updateStatus("متصل بالغرفة: "+roomName);addFeed("👑 دخلت الغرفة بنجاح");publishMyBalance();sendRoomData({type:"COIN_STATUS_REQUEST"});drawSeats();renderRequests();
+  room.on(RoomEvent.Disconnected,()=>{joined=false;micOn=false;if(micRefreshTimer){clearInterval(micRefreshTimer);micRefreshTimer=null;}micBtn.disabled=true;micBtn.textContent="🎙️ فتح المايك";joinBtn.disabled=false;joinBtn.textContent="🚪 دخول الغرفة";updateStatus("انقطع الاتصال بالغرفة");drawSeats();});
+  await room.connect(serverUrl,participantToken);joined=true;loadWallet();if(isRoomOwner){hostGiftCoins=Number(localStorage.getItem(hostGiftKey())||0)||0;updateHostGiftTotal();announceHost();}joinBtn.textContent="✅ أنت داخل الغرفة";micApproved=!!tokenData.microphoneAllowed;micOpenForAll=!!tokenData.micOpenForAll;micBtn.disabled=!micApproved;
+  document.getElementById("requestHint").textContent=isRoomOwner?"أنت مالك الغرفة 👑":isHost?"أنت أدمن معين من مالك الغرفة 👑":micApproved?"المايك متاح ليك 🎙️":"اضغط على مقعد فاضي لطلب المايك 🎙️";
+  const toggle=document.getElementById("toggleMicAllBtn");if(toggle)toggle.textContent=micOpenForAll?"🔒 قفل المايك للجميع":"🎙️ فتح المايك للجميع";
+  updateStatus("متصل بالغرفة: "+roomName);addFeed("👑 دخلت الغرفة بنجاح");publishMyBalance();sendRoomData({type:"COIN_STATUS_REQUEST"});drawSeats();renderRequests();await refreshMicStatus();if(isHost)await refreshMicRequests();if(!micRefreshTimer)micRefreshTimer=setInterval(()=>{refreshMicStatus();if(isHost)refreshMicRequests();},4000);
  }catch(err){console.error(err);updateStatus("تعذر الاتصال: "+(err?.message||"خطأ غير معروف"));joinBtn.disabled=false;addFeed("⚠️ فشل دخول الغرفة، راجع الاتصال وحاول مرة أخرى");}
 }
 async function toggleMic(){
@@ -255,7 +308,7 @@ async function sendGift(){
  try{await sendRoomData(message);if(recipient.identity===hostIdentity)addHostGiftCoins(selectedGift.cost);balance-=selectedGift.cost;saveWallet();addFeed(recipient.isLocal?"🎁 أرسلت "+selectedGift.name+" لنفسك – "+selectedGift.cost+" كوين":"🎁 أنت أرسلت "+selectedGift.name+" إلى "+message.recipientName+" – "+selectedGift.cost+" كوين");updateStatus(recipient.isLocal?"وصلتلك الهدية لنفسك 💜":"تم إرسال الهدية بنجاح 💜");}
  catch(err){updateStatus("تعذر إرسال الهدية، حاول مرة تانية");console.error("Gift send error:",err);}
 }
-joinBtn.addEventListener("click",joinRoom);micBtn.addEventListener("click",toggleMic);
+joinBtn.addEventListener("click",joinRoom);micBtn.addEventListener("click",toggleMic);document.getElementById("toggleMicAllBtn").addEventListener("click",toggleAllMics);
 document.getElementById("sendGiftBtn").addEventListener("click",sendGift);
 document.getElementById("transferBtn").addEventListener("click",transferCoins);
 document.querySelectorAll("[data-coins]").forEach(btn=>btn.addEventListener("click",()=>claimCoins(Number(btn.dataset.coins))));
