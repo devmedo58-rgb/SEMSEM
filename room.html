@@ -58,21 +58,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .approve{background:#277a4b}.reject{background:#7d2546}
 .seat.requested .avatar{border-color:#ffcf55;box-shadow:0 0 18px #ffcf5577}
 #requestHint{font-size:11px;color:#f4d9ff;text-align:center;margin:6px 0}
-
-.coin-store{border:1px solid var(--gold);background:linear-gradient(145deg,#241039,#10071d);border-radius:15px;padding:11px;margin:12px 0;box-shadow:0 0 16px #9b20ff22}
-.store-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;font-weight:bold;color:var(--gold)}
-.store-note{font-size:10px;color:#d9c1ef;margin:0 0 10px;line-height:1.6}
-.coin-packages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.coin-pack{background:#1b0c2b;border:1px solid #8132bb;border-radius:12px;padding:10px 7px;text-align:center}
-.coin-pack strong{display:block;color:var(--gold);font-size:17px;margin-bottom:4px}
-.coin-pack small{display:block;color:#d9c1ef;font-size:10px;margin-bottom:8px}
-.coin-pack button{width:100%;padding:8px 5px;border-radius:10px;background:linear-gradient(135deg,#9b20ff,#6412a5);font-size:11px;font-weight:bold}
-.coin-history{margin-top:11px;border-top:1px solid #593078;padding-top:9px}
-.coin-history-title{font-size:12px;color:#f0dcff;font-weight:bold;margin-bottom:6px}
-.coin-history-list{font-size:10px;color:#d9c1ef;max-height:100px;overflow:auto}
-.coin-history-list p{margin:5px 0;padding:5px 7px;background:#10071d;border-radius:8px}
-
 @media(min-width:420px){.seat-name{font-size:11px}.seats{gap:15px 9px}}
+
+.coin-store{border:1px solid #a96be0;background:linear-gradient(145deg,#211035,#10071d);border-radius:15px;padding:11px;margin:10px 0;box-shadow:0 0 15px #8d36d422}.coin-store h3{margin:0 0 5px;color:#ffd36a;font-size:15px}.coin-store p{margin:0 0 9px;color:#d9c1ef;font-size:11px}.coin-packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.coin-pack{background:#190b2b;border:1px solid #7934a8;border-radius:12px;padding:9px 6px;text-align:center}.coin-pack b{display:block;color:#ffd36a;font-size:17px;margin-bottom:5px}.coin-pack button{width:100%;border-radius:15px;padding:8px 4px;background:linear-gradient(135deg,#a020ff,#6412a5);font-weight:bold;font-size:12px}.coin-pack button:disabled{opacity:.45}.coin-history{margin-top:10px;border-top:1px solid #593078;padding-top:8px;font-size:11px;color:#e9d8ff}.coin-history h4{margin:0 0 5px;color:#ffd36a}.coin-history p{margin:4px 0}
 </style>
 </head>
 <body>
@@ -88,18 +76,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="feed" id="feed"><p>💜 مرحباً بيك في SemsemA Chat</p></div>
 <div class="controls"><button class="main-btn" id="joinBtn">🚪 دخول الغرفة</button><button class="main-btn secondary" id="micBtn" disabled>🎙️ فتح المايك</button></div>
 <div class="wallet"><span>💎 رصيدك من الكوينز</span><b><span id="coinBalance">500</span> كوين</b></div>
+<section class="coin-store" id="coinStore"><h3>💎 متجر الكوينز التجريبي</h3><p>اختار باقة واضغط استلام لإضافة الكوينز لرصيدك على هذا الجهاز.</p><div class="coin-packs"><div class="coin-pack"><b>1,000 💎</b><button type="button" data-coins="1000">استلام الباقة</button></div><div class="coin-pack"><b>5,000 💎</b><button type="button" data-coins="5000">استلام الباقة</button></div><div class="coin-pack"><b>10,000 💎</b><button type="button" data-coins="10000">استلام الباقة</button></div><div class="coin-pack"><b>25,000 💎</b><button type="button" data-coins="25000">استلام الباقة</button></div></div><div class="coin-history" id="coinHistory"><h4>📜 سجل الشحن</h4><p>لا توجد عمليات شحن بعد.</p></div></section>
 
-<section class="coin-store" id="coinStore">
- <div class="store-title"><span>🛍️ متجر الكوينز التجريبي</span><span>💎 DS</span></div>
- <p class="store-note">اختار باقة لإضافة كوينز تجريبية لرصيدك. لا يوجد دفع أو شحن حقيقي في هذه النسخة.</p>
- <div class="coin-packages">
-  <div class="coin-pack"><strong>1,000 💎</strong><small>باقة البداية</small><button type="button" data-coins="1000">استلام الباقة</button></div>
-  <div class="coin-pack"><strong>5,000 💎</strong><small>باقة الأصدقاء</small><button type="button" data-coins="5000">استلام الباقة</button></div>
-  <div class="coin-pack"><strong>10,000 💎</strong><small>باقة المميزة</small><button type="button" data-coins="10000">استلام الباقة</button></div>
-  <div class="coin-pack"><strong>25,000 💎</strong><small>باقة VIP</small><button type="button" data-coins="25000">استلام الباقة</button></div>
- </div>
- <div class="coin-history"><div class="coin-history-title">📜 سجل الشحن التجريبي</div><div class="coin-history-list" id="coinHistory"><small>لا توجد عمليات شحن حتى الآن</small></div></div>
-</section>
 <div class="gifts" id="giftButtons">
 <button class="gift" data-gift="وردة" data-cost="10"><strong>🌹</strong>وردة<small>10 💎</small></button>
 <button class="gift" data-gift="قلب" data-cost="20"><strong>💗</strong>قلب<small>20 💎</small></button>
@@ -121,11 +99,10 @@ let room=null,joined=false,micOn=false,isHost=params.get("host")==="1",micApprov
 const pendingRequests=new Map();
 const myIdentity=()=>room?.localParticipant?.identity||"";
 const walletKey=()=>`semsema-coins:${roomName}:${myIdentity()}`;
-function historyKey(){return `semsema-coin-history:${roomName}:${myIdentity()}`;}
-function getCoinHistory(){try{return JSON.parse(localStorage.getItem(historyKey())||"[]");}catch{return[];}}
-function renderCoinHistory(){const el=document.getElementById("coinHistory");if(!el)return;const items=getCoinHistory();el.innerHTML="";if(!items.length){el.innerHTML="<small>لا توجد عمليات شحن حتى الآن</small>";return;}items.slice(0,20).forEach(item=>{const p=document.createElement("p");p.textContent=`+${Number(item.amount).toLocaleString("en-US")} كوين • ${item.date}`;el.append(p);});}
-function addCoinHistory(amount){const items=getCoinHistory();items.unshift({amount,date:new Date().toLocaleString("ar-EG")});localStorage.setItem(historyKey(),JSON.stringify(items.slice(0,20)));renderCoinHistory();}
 function loadWallet(){const saved=localStorage.getItem(walletKey());balance=saved===null?500:Math.max(0,Number(saved)||0);updateWallet();renderCoinHistory();}
+const historyKey=()=>`semsema-coin-history:${roomName}:${myIdentity()}`;
+function renderCoinHistory(){const box=document.getElementById("coinHistory");if(!box)return;let items=[];try{items=JSON.parse(localStorage.getItem(historyKey())||"[]");}catch(e){}box.innerHTML="<h4>📜 سجل الشحن</h4>";if(!items.length){box.insertAdjacentHTML("beforeend","<p>لا توجد عمليات شحن بعد.</p>");return;}items.slice(0,8).forEach(item=>{const p=document.createElement("p");p.textContent=`✅ استلام ${Number(item.amount).toLocaleString("en-US")} كوين – ${item.date}`;box.append(p);});}
+function claimCoins(amount){if(!joined||!room){updateStatus("ادخل الغرفة الأول وبعدها استلم الباقة");return;}if(!Number.isFinite(amount)||amount<=0)return;balance+=amount;saveWallet();let items=[];try{items=JSON.parse(localStorage.getItem(historyKey())||"[]");}catch(e){}items.unshift({amount,date:new Date().toLocaleString("ar-EG")});localStorage.setItem(historyKey(),JSON.stringify(items.slice(0,30)));renderCoinHistory();updateStatus(`🎉 تم إضافة ${amount.toLocaleString("en-US")} كوين لرصيدك`);addFeed(`💎 تم شحن ${amount.toLocaleString("en-US")} كوين تجريبياً`); }
 function updateWallet(){document.getElementById("coinBalance").textContent=String(balance);document.getElementById("coinTop").textContent=String(balance);}
 function saveWallet(){localStorage.setItem(walletKey(),String(balance));updateWallet();}
 function addFeed(message){const p=document.createElement("p");p.textContent=message;feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
@@ -217,13 +194,8 @@ async function sendGift(){
 }
 joinBtn.addEventListener("click",joinRoom);micBtn.addEventListener("click",toggleMic);
 document.getElementById("sendGiftBtn").addEventListener("click",sendGift);
+document.querySelectorAll("[data-coins]").forEach(btn=>btn.addEventListener("click",()=>claimCoins(Number(btn.dataset.coins))));
 document.querySelectorAll(".gift").forEach(btn=>btn.addEventListener("click",()=>{selectedGift={name:btn.dataset.gift,cost:Number(btn.dataset.cost)};document.querySelectorAll(".gift").forEach(b=>b.style.outline="none");btn.style.outline="2px solid #ffc94a";updateStatus("اخترت هدية "+selectedGift.name+" – "+selectedGift.cost+" كوين");}));
-
-document.querySelectorAll("[data-coins]").forEach(btn=>btn.addEventListener("click",()=>{
- if(!room||!joined){updateStatus("ادخل الغرفة الأول عشان تستلم كوينز تجريبية");return;}
- const amount=Number(btn.dataset.coins);if(![1000,5000,10000,25000].includes(amount))return;
- balance+=amount;saveWallet();addCoinHistory(amount);addFeed("💎 تمت إضافة "+amount.toLocaleString("en-US")+" كوين تجريبي لرصيدك");updateStatus("تم استلام الباقة التجريبية بنجاح 💜");
-}));
 async function sendChatMessage(){
  const input=document.getElementById("chatText"),value=input.value.trim();if(!value)return;if(!room||!joined){updateStatus("ادخل الغرفة الأول عشان تبعت رسالة");return;}
  const message={type:"CHAT_MESSAGE",name:room.localParticipant.name||myIdentity(),text:value.slice(0,180)};
