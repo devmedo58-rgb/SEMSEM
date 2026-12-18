@@ -1,263 +1,129 @@
-// SemsemA Chat - Friends module
-// Add this script before </body> in room.html:
-// <script type="module" src="./friends.js"></script>
-
+// SemsemA Chat - Friends + Profiles module
+// Add before </body> in room.html: <script type="module" src="./friends.js"></script>
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
 const SUPABASE_URL = "https://phjqluxvybldyfeqekaw.supabase.co";
 const SUPABASE_KEY = "sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
-
 const overlay = document.getElementById("navOverlay");
 const content = document.getElementById("navContent");
 const title = document.getElementById("navTitle");
 const membersButton = document.querySelector('.bottom button[data-tab="members"]');
 
-const el = (tag, cls, txt) => {
-  const node = document.createElement(tag);
-  if (cls) node.className = cls;
-  if (txt !== undefined) node.textContent = txt;
-  return node;
-};
+const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt !== undefined) n.textContent = txt; return n; };
 const card = () => el("section", "nav-card");
-const note = (txt) => el("p", "nav-muted", txt);
-const action = (txt, fn) => {
-  const b = el("button", "", txt);
-  b.type = "button";
-  b.addEventListener("click", fn);
-  return b;
-};
-const shownId = (id) => String(id || "").replace(/^DS/i, "");
-const cleanId = (id) => String(id || "").trim().replace(/^DS/i, "").replace(/\s+/g, "").toUpperCase();
-const displayName = (p) => p?.display_name || ("عضو " + shownId(p?.public_id));
+const note = txt => el("p", "nav-muted", txt);
+const action = (txt, fn) => { const b = el("button", "", txt); b.type = "button"; b.addEventListener("click", fn); return b; };
+const shownId = id => String(id || "").replace(/^DS/i, "");
+const cleanId = id => String(id || "").trim().replace(/^DS/i, "").replace(/\s+/g, "").toUpperCase();
+const displayName = p => p?.display_name || ("عضو " + shownId(p?.public_id));
+const safeUrl = value => { try { const u = new URL(String(value || "")); return ["https:", "http:"].includes(u.protocol) ? u.href : ""; } catch { return ""; } };
 
-async function currentUser() {
-  const { data, error } = await supabase.auth.getUser();
-  if (error) throw error;
-  if (!data.user) throw new Error("لازم تسجل دخولك الأول من صفحة الحساب.");
-  return data.user;
+function addStyles() {
+  if (document.getElementById("semsema-profile-style")) return;
+  const s = document.createElement("style"); s.id = "semsema-profile-style";
+  s.textContent = `
+  .sp-person{display:flex;align-items:center;gap:10px;min-width:0;flex:1;text-align:right;background:transparent;color:inherit;border:0;padding:5px;}
+  .sp-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;object-fit:cover;background:#29133e;border:2px solid #a45bd5;display:grid;place-items:center;color:#fff;font-weight:bold;}
+  .sp-person-name{display:block;font-weight:700;overflow-wrap:anywhere}.sp-sub{display:block;font-size:12px;opacity:.75;margin-top:3px}
+  .sp-profile{text-align:center;padding:16px}.sp-profile .sp-avatar{width:104px;height:104px;margin:0 auto 10px;display:grid;font-size:30px}
+  .sp-bio{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;margin:12px 0}
+  .sp-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+  .sp-actions button,.sp-person-action{border:0;border-radius:12px;padding:9px 13px;color:#fff;background:linear-gradient(135deg,#9222dc,#53118a)}
+  .sp-field{display:block;width:100%;box-sizing:border-box;margin:7px 0 12px;padding:11px;border-radius:10px;border:1px solid #74419a;background:#10071d;color:#fff}
+  .sp-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #42245c}.sp-row>button:last-child{flex-shrink:0}
+  `; document.head.append(s);
 }
-
-// Send a push notification after the friend request is safely saved.
+async function currentUser() { const { data, error } = await supabase.auth.getUser(); if (error) throw error; if (!data.user) throw new Error("لازم تسجل دخولك الأول من صفحة الحساب."); return data.user; }
+async function getMyProfile(user) {
+  const { data, error } = await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio").eq("id", user.id).maybeSingle();
+  if (error) throw error; return data || { id:user.id, public_id:"", display_name:"", avatar_url:"", bio:"" };
+}
 async function notifyFriendRequest(requestId) {
-  try {
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError) throw sessionError;
-    const accessToken = sessionData.session?.access_token;
-    if (!accessToken) throw new Error("جلسة تسجيل الدخول غير موجودة");
-
-    const { data, error } = await supabase.functions.invoke("send-push", {
-      // The Edge Function expects the request ID as a string.
-      body: { friend_request_id: String(requestId) },
-      headers: { Authorization: `Bearer ${accessToken}` }
-    });
-    if (error) throw error;
-    if (data?.error) throw new Error(data.error);
-    console.log("Friend request push result:", data);
-  } catch (error) {
-    console.warn("Friend request notification could not be sent:", error);
-  }
+  try { const { data:s, error:se } = await supabase.auth.getSession(); if (se) throw se; const token=s.session?.access_token; if(!token) throw new Error("جلسة تسجيل الدخول غير موجودة");
+    const { data, error } = await supabase.functions.invoke("send-push", { body:{friend_request_id:String(requestId)}, headers:{Authorization:`Bearer ${token}`} });
+    if(error) throw error; if(data?.error) throw new Error(data.error); console.log("Friend request push result:",data);
+  } catch(e) { console.warn("Friend request notification could not be sent:",e); }
 }
-
-function sectionHeading(txt) {
-  return el("h3", "", txt);
+function sectionHeading(txt) { return el("h3", "", txt); }
+function setBusy(button,busy,label) { button.disabled=busy; if(busy) button.textContent="جاري التنفيذ..."; else if(label) button.textContent=label; }
+function personButton(p) {
+  const b=el("button","sp-person"); b.type="button";
+  const avatarUrl=safeUrl(p?.avatar_url);
+  let avatarNode; if(avatarUrl){avatarNode=el("img","sp-avatar");avatarNode.alt="";avatarNode.src=avatarUrl;}else{avatarNode=el("span","sp-avatar","👤");}
+  const words=el("span"); words.append(el("span","sp-person-name",displayName(p)),el("span","sp-sub","رقم العضوية: "+shownId(p?.public_id)));
+  b.append(avatarNode,words); b.addEventListener("click",()=>showProfile(p).catch(e=>alert("تعذر فتح الملف الشخصي: "+e.message))); return b;
 }
-function setBusy(button, busy, label) {
-  button.disabled = busy;
-  if (busy) button.textContent = "جاري التنفيذ...";
-  else if (label) button.textContent = label;
-}
-
 async function loadFriends(user) {
-  const { data, error } = await supabase
-    .from("friends")
-    .select("user_id,friend_id")
-    .or(`user_id.eq.${user.id},friend_id.eq.${user.id}`);
-  if (error) throw error;
-  const ids = [...new Set((data || []).map(r => r.user_id === user.id ? r.friend_id : r.user_id))];
-  if (!ids.length) return [];
-  const result = await supabase.from("profiles").select("id,public_id,display_name").in("id", ids);
-  if (result.error) throw result.error;
-  return result.data || [];
+  const {data,error}=await supabase.from("friends").select("user_id,friend_id").or(`user_id.eq.${user.id},friend_id.eq.${user.id}`); if(error) throw error;
+  const ids=[...new Set((data||[]).map(r=>r.user_id===user.id?r.friend_id:r.user_id))]; if(!ids.length)return[];
+  const result=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio").in("id",ids); if(result.error)throw result.error; return result.data||[];
 }
-
-async function loadRequests(user, direction) {
-  const field = direction === "in" ? "receiver_id" : "sender_id";
-  const { data, error } = await supabase.from("friend_requests")
-    .select("id,sender_id,receiver_id,status,created_at")
-    .eq(field, user.id).eq("status", "pending")
-    .order("created_at", { ascending: false });
-  if (error) throw error;
-  const ids = [...new Set((data || []).map(r => direction === "in" ? r.sender_id : r.receiver_id))];
-  let profiles = [];
-  if (ids.length) {
-    const result = await supabase.from("profiles").select("id,public_id,display_name").in("id", ids);
-    if (result.error) throw result.error;
-    profiles = result.data || [];
+async function loadRequests(user,direction) {
+  const field=direction==="in"?"receiver_id":"sender_id";
+  const {data,error}=await supabase.from("friend_requests").select("id,sender_id,receiver_id,status,created_at").eq(field,user.id).eq("status","pending").order("created_at",{ascending:false}); if(error)throw error;
+  const ids=[...new Set((data||[]).map(r=>direction==="in"?r.sender_id:r.receiver_id))]; let profiles=[];
+  if(ids.length){const result=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio").in("id",ids);if(result.error)throw result.error;profiles=result.data||[];}
+  const byId=new Map(profiles.map(p=>[p.id,p])); return(data||[]).map(r=>({...r,person:byId.get(direction==="in"?r.sender_id:r.receiver_id)}));
+}
+async function sendFriendRequest(target,user,button,feedback) {
+  setBusy(button,true);
+  try { const {data,error}=await supabase.from("friend_requests").insert({sender_id:user.id,receiver_id:target.id,status:"pending"}).select("id").single(); if(error)throw error;
+    setBusy(button,false,"تم إرسال الطلب ❤️");button.disabled=true; if(feedback)feedback.append(note("وصل طلب الصداقة للحساب التاني.")); await notifyFriendRequest(data.id);
+  } catch(e){setBusy(button,false,"إرسال طلب صداقة");if(feedback)feedback.append(note("ماقدرناش نبعت الطلب: "+(e.message||"حاول تاني.")));}
+}
+function openPrivateChat(p) {
+  document.dispatchEvent(new CustomEvent("semsema:open-private-chat",{detail:{friend:{id:p.id,public_id:p.public_id,display_name:p.display_name}}}));
+}
+async function showProfile(person) {
+  const user=await currentUser();
+  const {data:profile,error}=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio").eq("id",person.id).maybeSingle(); if(error)throw error;
+  const p=profile||person; const own=p.id===user.id;
+  content.replaceChildren(); title.textContent="👤 الملف الشخصي";
+  const panel=card(); panel.classList.add("sp-profile");
+  const avatar=safeUrl(p.avatar_url); if(avatar){const im=el("img","sp-avatar");im.src=avatar;im.alt="الصورة الشخصية";panel.append(im);}else panel.append(el("div","sp-avatar","👤"));
+  panel.append(sectionHeading(displayName(p)),note("رقم العضوية: "+shownId(p.public_id)));
+  panel.append(el("div","sp-bio",p.bio?.trim()||"لا توجد نبذة شخصية حتى الآن."));
+  const buttons=el("div","sp-actions");
+  if(own){buttons.append(action("✏️ تعديل ملفي الشخصي",()=>editMyProfile(user,p)));}
+  else {
+    const [friends,incoming,outgoing]=await Promise.all([loadFriends(user),loadRequests(user,"in"),loadRequests(user,"out")]);
+    if(friends.some(x=>x.id===p.id)) buttons.append(action("💬 مراسلة",()=>openPrivateChat(p)),action("💜 صديق بالفعل",()=>{}));
+    else if(outgoing.some(x=>x.receiver_id===p.id)) buttons.append(action("⏳ تم إرسال طلب الصداقة",()=>{}));
+    else if(incoming.some(x=>x.sender_id===p.id)) buttons.append(action("📨 عندك طلب صداقة منه",()=>renderMembers()));
+    else {const add=action("➕ إضافة صديق",()=>sendFriendRequest(p,user,add,panel));buttons.append(add);}
   }
-  const byId = new Map(profiles.map(p => [p.id, p]));
-  return (data || []).map(r => ({ ...r, person: byId.get(direction === "in" ? r.sender_id : r.receiver_id) }));
+  buttons.append(action("↩ رجوع",()=>renderMembers())); panel.append(buttons); content.append(panel);
 }
-
+async function editMyProfile(user,profile) {
+  content.replaceChildren(); title.textContent="✏️ تعديل الملف الشخصي";
+  const panel=card(); panel.append(sectionHeading("بيانات ملفك الشخصي"),note("اكتب رابط صورة مباشر يبدأ بـ https://، أو اتركه فارغًا."));
+  const nameLabel=el("label","","الاسم الظاهر"); const name=el("input","sp-field");name.value=profile.display_name||"";name.maxLength=40;name.placeholder="اسمك في SemsemA";
+  const imageLabel=el("label","","رابط الصورة الشخصية");const avatar=el("input","sp-field");avatar.type="url";avatar.value=profile.avatar_url||"";avatar.placeholder="https://example.com/photo.jpg";
+  const bioLabel=el("label","","النبذة الشخصية");const bio=el("textarea","sp-field");bio.value=profile.bio||"";bio.maxLength=250;bio.rows=4;bio.placeholder="اكتب نبذة بسيطة عنك...";
+  const save=action("💾 حفظ التعديلات",async()=>{const image=avatar.value.trim();if(image&&!safeUrl(image)){panel.append(note("رابط الصورة غير صحيح. استخدم رابط http أو https."));return;}
+    setBusy(save,true);try{const {error}=await supabase.from("profiles").update({display_name:name.value.trim()||null,avatar_url:image||null,bio:bio.value.trim()||null}).eq("id",user.id);if(error)throw error;await showProfile({...profile,display_name:name.value.trim(),avatar_url:image,bio:bio.value.trim()});}catch(e){setBusy(save,false,"💾 حفظ التعديلات");panel.append(note("تعذر حفظ البيانات: "+(e.message||"حاول تاني")));}});
+  panel.append(nameLabel,name,imageLabel,avatar,bioLabel,bio,save,action("إلغاء",()=>showProfile(profile)));content.append(panel);
+}
 async function renderMembers() {
-  title.textContent = "👥 الأصدقاء وطلبات الصداقة";
-  content.replaceChildren();
-  const loading = note("جاري تحميل الأصدقاء...");
-  content.append(loading);
-
-  let user;
+  title.textContent="👥 الأصدقاء وطلبات الصداقة";content.replaceChildren(note("جاري تحميل الأصدقاء..."));
+  let user;try{user=await currentUser();}catch(e){content.replaceChildren(sectionHeading("🔐 تسجيل الدخول مطلوب"),note(e.message));return;}
   try {
-    user = await currentUser();
-  } catch (e) {
-    content.replaceChildren(
-      sectionHeading("🔐 تسجيل الدخول مطلوب"),
-      note(e.message || "سجل دخولك من صفحة الحساب ثم ارجع للغرفة.")
-    );
-    return;
-  }
-
-  const searchBox = card();
-  searchBox.append(sectionHeading("🔎 البحث برقم العضوية"));
-  searchBox.append(note("اكتب رقم العضوية فقط من غير DS."));
-  const input = el("input");
-  input.type = "text";
-  input.inputMode = "text";
-  input.autocomplete = "off";
-  input.placeholder = "مثال: 46EDC930";
-  input.maxLength = 32;
-  input.style.cssText = "width:100%;padding:11px;border-radius:10px;border:1px solid #74419a;background:#10071d;color:#fff;margin:5px 0";
-  const resultBox = el("div");
-  const searchButton = action("بحث عن العضو", async () => {
-    const memberNumber = cleanId(input.value);
-    resultBox.replaceChildren();
-    if (!memberNumber || !/^[A-Z0-9]+$/.test(memberNumber)) {
-      resultBox.append(note("اكتب رقم العضوية بشكل صحيح (حروف وأرقام فقط)."));
-      return;
-    }
-    setBusy(searchButton, true);
-    try {
-      // Existing public IDs are stored with the DS prefix; the user enters the suffix only.
-      const { data: profile, error } = await supabase.from("profiles")
-        .select("id,public_id,display_name")
-        .ilike("public_id", "DS" + memberNumber)
-        .maybeSingle();
-      if (error) throw error;
-      if (!profile) {
-        resultBox.append(note("مش لاقيين عضو بالرقم ده. راجع رقم العضوية وجرب تاني."));
-        return;
-      }
-      if (profile.id === user.id) {
-        resultBox.append(note("ده رقم عضويتك أنت 😊"));
-        return;
-      }
-      const [friends, incoming, outgoing] = await Promise.all([
-        loadFriends(user), loadRequests(user, "in"), loadRequests(user, "out")
-      ]);
-      const alreadyFriend = friends.some(p => p.id === profile.id);
-      const alreadySent = outgoing.some(r => r.receiver_id === profile.id);
-      const alreadyReceived = incoming.some(r => r.sender_id === profile.id);
-      const resultCard = card();
-      resultCard.append(el("b", "", "👤 " + displayName(profile)));
-      resultCard.append(note("رقم العضوية: " + shownId(profile.public_id)));
-      if (alreadyFriend) resultCard.append(note("💜 العضو ده موجود في أصدقائك."));
-      else if (alreadySent) resultCard.append(note("⏳ أنت بعت طلب صداقة للعضو ده بالفعل."));
-      else if (alreadyReceived) resultCard.append(note("📨 العضو بعتلك طلب صداقة؛ هتلاقيه في الطلبات الواردة."));
-      else {
-        const send = action("إرسال طلب صداقة", async () => {
-          setBusy(send, true);
-          try {
-            const { data: newRequest, error: insertError } = await supabase.from("friend_requests").insert({
-              sender_id: user.id, receiver_id: profile.id, status: "pending"
-            }).select("id").single();
-            if (insertError) throw insertError;
-            send.textContent = "تم إرسال الطلب ❤️";
-            send.disabled = true;
-            resultBox.append(note("وصل طلب الصداقة للحساب التاني."));
-            await notifyFriendRequest(newRequest.id);
-          } catch (e) {
-            send.disabled = false;
-            send.textContent = "إرسال طلب صداقة";
-            resultBox.append(note("ماقدرناش نبعت الطلب: " + (e.message || "حاول تاني.")));
-          }
-        });
-        resultCard.append(send);
-      }
-      resultBox.append(resultCard);
-    } catch (e) {
-      resultBox.append(note("حصل خطأ أثناء البحث: " + (e.message || "حاول تاني.")));
-    } finally {
-      setBusy(searchButton, false, "بحث عن العضو");
-    }
-  });
-  searchBox.append(input, searchButton, resultBox);
-  content.replaceChildren(searchBox);
-
-  const incomingCard = card();
-  incomingCard.append(sectionHeading("📨 طلبات الصداقة الواردة"));
-  const outgoingCard = card();
-  outgoingCard.append(sectionHeading("📤 الطلبات المرسلة"));
-  const friendsCard = card();
-  friendsCard.append(sectionHeading("💜 أصدقائي"));
-  content.append(incomingCard, outgoingCard, friendsCard);
-
-  try {
-    const [incoming, outgoing, friends] = await Promise.all([
-      loadRequests(user, "in"), loadRequests(user, "out"), loadFriends(user)
-    ]);
-
-    if (!incoming.length) incomingCard.append(note("مفيش طلبات واردة حاليًا."));
-    for (const request of incoming) {
-      const row = el("div", "nav-row");
-      const label = el("span", "", "👤 " + displayName(request.person) + " • " + shownId(request.person?.public_id));
-      const accept = action("قبول", async () => {
-        setBusy(accept, true);
-        try {
-          const { error } = await supabase.from("friend_requests")
-            .update({ status: "accepted" }).eq("id", request.id).eq("status", "pending");
-          if (error) throw error;
-          await renderMembers();
-        } catch (e) {
-          setBusy(accept, false, "قبول");
-          row.append(note("تعذر قبول الطلب: " + (e.message || "حاول تاني.")));
-        }
-      });
-      const reject = action("رفض", async () => {
-        setBusy(reject, true);
-        try {
-          const { error } = await supabase.from("friend_requests")
-            .update({ status: "rejected" }).eq("id", request.id).eq("status", "pending");
-          if (error) throw error;
-          await renderMembers();
-        } catch (e) {
-          setBusy(reject, false, "رفض");
-          row.append(note("تعذر رفض الطلب: " + (e.message || "حاول تاني.")));
-        }
-      });
-      row.append(label, accept, reject);
-      incomingCard.append(row);
-    }
-
-    if (!outgoing.length) outgoingCard.append(note("مفيش طلبات مرسلة."));
-    for (const request of outgoing) {
-      outgoingCard.append(el("div", "nav-row", "⏳ " + displayName(request.person) + " • " + shownId(request.person?.public_id)));
-    }
-
-    if (!friends.length) friendsCard.append(note("لسه مفيش أصدقاء. ابحث برقم العضوية وابدأ بإرسال طلب."));
-    for (const friend of friends) {
-      friendsCard.append(el("div", "nav-row", "💜 " + displayName(friend) + " • " + shownId(friend.public_id)));
-    }
-  } catch (e) {
-    content.append(note("تعذر تحميل بيانات الأصدقاء: " + (e.message || "راجع الاتصال وقواعد قاعدة البيانات.")));
-  }
+    const me=await getMyProfile(user);const mine=card();mine.append(sectionHeading("👤 ملفي الشخصي"),personButton(me),action("✏️ تعديل الملف الشخصي",()=>editMyProfile(user,me)));content.replaceChildren(mine);
+    const searchBox=card();searchBox.append(sectionHeading("🔎 البحث برقم العضوية"),note("اكتب رقم العضوية فقط من غير DS."));
+    const input=el("input","sp-field");input.type="text";input.inputMode="text";input.autocomplete="off";input.placeholder="مثال: 46EDC930";input.maxLength=32;
+    const resultBox=el("div");const searchButton=action("بحث عن العضو",async()=>{const memberNumber=cleanId(input.value);resultBox.replaceChildren();if(!memberNumber||!/^[A-Z0-9]+$/.test(memberNumber)){resultBox.append(note("اكتب رقم العضوية بشكل صحيح (حروف وأرقام فقط)."));return;}
+      setBusy(searchButton,true);try{const {data:p,error}=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio").ilike("public_id","DS"+memberNumber).maybeSingle();if(error)throw error;if(!p){resultBox.append(note("مش لاقيين عضو بالرقم ده. راجع رقم العضوية وجرب تاني."));return;}
+        if(p.id===user.id){resultBox.append(note("ده رقم عضويتك أنت 😊"));return;}const [friends,incoming,outgoing]=await Promise.all([loadFriends(user),loadRequests(user,"in"),loadRequests(user,"out")]);
+        const box=card();box.append(personButton(p),action("👁 عرض الملف الشخصي",()=>showProfile(p)));if(friends.some(x=>x.id===p.id))box.append(note("💜 العضو ده موجود في أصدقائك."));else if(outgoing.some(x=>x.receiver_id===p.id))box.append(note("⏳ أنت بعت طلب صداقة للعضو ده بالفعل."));else if(incoming.some(x=>x.sender_id===p.id))box.append(note("📨 العضو بعتلك طلب صداقة؛ هتلاقيه في الطلبات الواردة."));else{const add=action("إرسال طلب صداقة",()=>sendFriendRequest(p,user,add,box));box.append(add);}resultBox.append(box);
+      }catch(e){resultBox.append(note("حصل خطأ أثناء البحث: "+(e.message||"حاول تاني.")));}finally{setBusy(searchButton,false,"بحث عن العضو");}});
+    searchBox.append(input,searchButton,resultBox);content.append(searchBox);
+    const incomingCard=card(),outgoingCard=card(),friendsCard=card();incomingCard.append(sectionHeading("📨 طلبات الصداقة الواردة"));outgoingCard.append(sectionHeading("📤 الطلبات المرسلة"));friendsCard.append(sectionHeading("💜 أصدقائي"));content.append(incomingCard,outgoingCard,friendsCard);
+    const [incoming,outgoing,friends]=await Promise.all([loadRequests(user,"in"),loadRequests(user,"out"),loadFriends(user)]);
+    if(!incoming.length)incomingCard.append(note("مفيش طلبات واردة حاليًا."));for(const req of incoming){const row=el("div","sp-row");row.append(personButton(req.person));const accept=action("قبول",async()=>{setBusy(accept,true);try{const {error}=await supabase.from("friend_requests").update({status:"accepted"}).eq("id",req.id).eq("status","pending");if(error)throw error;await renderMembers();}catch(e){setBusy(accept,false,"قبول");row.append(note("تعذر قبول الطلب: "+e.message));}});const reject=action("رفض",async()=>{setBusy(reject,true);try{const {error}=await supabase.from("friend_requests").update({status:"rejected"}).eq("id",req.id).eq("status","pending");if(error)throw error;await renderMembers();}catch(e){setBusy(reject,false,"رفض");row.append(note("تعذر رفض الطلب: "+e.message));}});row.append(accept,reject);incomingCard.append(row);}
+    if(!outgoing.length)outgoingCard.append(note("مفيش طلبات مرسلة."));for(const req of outgoing){const row=el("div","sp-row");row.append(personButton(req.person),note("⏳ في انتظار القبول"));outgoingCard.append(row);}
+    if(!friends.length)friendsCard.append(note("لسه مفيش أصدقاء. ابحث برقم العضوية وابدأ بإرسال طلب."));for(const friend of friends){const row=el("div","sp-row");row.append(personButton(friend),action("💬 مراسلة",()=>openPrivateChat(friend)));friendsCard.append(row);}
+  }catch(e){content.append(note("تعذر تحميل بيانات الأصدقاء: "+(e.message||"راجع الاتصال وقواعد قاعدة البيانات.")));}
 }
-
-// Capture the Members tap before room.html's local-only handler runs.
-if (membersButton) {
-  membersButton.addEventListener("click", (event) => {
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    document.querySelectorAll(".bottom button").forEach(b => b.classList.toggle("active", b === membersButton));
-    overlay.classList.add("show");
-    renderMembers();
-  }, true);
-}
+addStyles();
+if(membersButton&&overlay&&content&&title){membersButton.addEventListener("click",event=>{event.preventDefault();event.stopImmediatePropagation();document.querySelectorAll(".bottom button").forEach(b=>b.classList.toggle("active",b===membersButton));overlay.classList.add("show");renderMembers();},true);}
