@@ -190,6 +190,20 @@ async function signOutUser(){
   showMessage('تم تسجيل الخروج');
 }
 function makeMemberId(userId){ return 'DS'+userId.replace(/-/g,'').slice(0,8).toUpperCase(); }
+
+async function syncProfileRow(user, displayName){
+  const publicId=makeMemberId(user.id);
+  const {error}=await supabaseClient
+    .from('profiles')
+    .upsert({
+      id:user.id,
+      public_id:publicId,
+      display_name:displayName || 'عضو سمسم'
+    },{onConflict:'id'});
+  if(error) throw error;
+  return publicId;
+}
+
 async function openProfile(){
   if(!supabaseClient)return;
   const {data:{user},error}=await supabaseClient.auth.getUser();
@@ -200,18 +214,32 @@ async function openProfile(){
   document.getElementById('profileEmail').textContent=user.email||'';
   document.getElementById('profileId').textContent=makeMemberId(user.id);
   document.getElementById('displayName').value=user.user_metadata?.display_name || '';
-  document.getElementById('profileMessage').textContent='رقم العضوية ثابت ومميز لحسابك. العملات والأصدقاء هيتربطوا بالأنظمة الخاصة بيهم في الخطوات الجاية.';
+  document.getElementById('profileMessage').textContent='جاري ربط رقم عضويتك بقاعدة البيانات...';
   document.getElementById('authBox').style.display='none';
   document.getElementById('profileBox').style.display='flex';
+  try{
+    await syncProfileRow(user,name);
+    document.getElementById('profileMessage').textContent='تم ربط رقم عضويتك بقاعدة البيانات بنجاح ❤️';
+  }catch(err){
+    document.getElementById('profileMessage').textContent='تعذر حفظ بيانات الملف: '+err.message;
+  }
 }
 async function saveProfileName(){
+  if(!supabaseClient)return;
   const name=document.getElementById('displayName').value.trim();
   if(name.length<2){document.getElementById('profileMessage').textContent='اكتب اسم من حرفين على الأقل.';return;}
+  const {data:{user},error:userError}=await supabaseClient.auth.getUser();
+  if(userError || !user){document.getElementById('profileMessage').textContent='سجل الدخول الأول.';return;}
   const {data,error}=await supabaseClient.auth.updateUser({data:{display_name:name}});
   if(error){document.getElementById('profileMessage').textContent='حصلت مشكلة في حفظ الاسم: '+error.message;return;}
-  document.getElementById('profileName').textContent=name;
-  document.getElementById('profileAvatar').textContent=name[0].toUpperCase();
-  document.getElementById('profileMessage').textContent='تم حفظ اسمك بنجاح ❤️';
+  try{
+    await syncProfileRow(data.user || user,name);
+    document.getElementById('profileName').textContent=name;
+    document.getElementById('profileAvatar').textContent=name[0].toUpperCase();
+    document.getElementById('profileMessage').textContent='تم حفظ اسمك وربطه بقاعدة البيانات بنجاح ❤️';
+  }catch(err){
+    document.getElementById('profileMessage').textContent='تم حفظ الاسم في الحساب، لكن تعذر تحديث جدول الأعضاء: '+err.message;
+  }
 }
 if(supabaseClient){
   supabaseClient.auth.onAuthStateChange((_event,session)=>{showSessionStatus(session);});
