@@ -47,7 +47,8 @@ async function notifyFriendRequest(requestId) {
     if (!accessToken) throw new Error("جلسة تسجيل الدخول غير موجودة");
 
     const { data, error } = await supabase.functions.invoke("send-push", {
-      body: { friend_request_id: requestId },
+      // The Edge Function expects the request ID as a string.
+      body: { friend_request_id: String(requestId) },
       headers: { Authorization: `Bearer ${accessToken}` }
     });
     if (error) throw error;
