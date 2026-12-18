@@ -38,6 +38,26 @@ async function currentUser() {
   return data.user;
 }
 
+// Send a push notification after the friend request is safely saved.
+async function notifyFriendRequest(requestId) {
+  try {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    const accessToken = sessionData.session?.access_token;
+    if (!accessToken) throw new Error("جلسة تسجيل الدخول غير موجودة");
+
+    const { data, error } = await supabase.functions.invoke("send-push", {
+      body: { friend_request_id: requestId },
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    console.log("Friend request push result:", data);
+  } catch (error) {
+    console.warn("Friend request notification could not be sent:", error);
+  }
+}
+
 function sectionHeading(txt) {
   return el("h3", "", txt);
 }
@@ -145,13 +165,14 @@ async function renderMembers() {
         const send = action("إرسال طلب صداقة", async () => {
           setBusy(send, true);
           try {
-            const { error: insertError } = await supabase.from("friend_requests").insert({
+            const { data: newRequest, error: insertError } = await supabase.from("friend_requests").insert({
               sender_id: user.id, receiver_id: profile.id, status: "pending"
-            });
+            }).select("id").single();
             if (insertError) throw insertError;
             send.textContent = "تم إرسال الطلب ❤️";
             send.disabled = true;
             resultBox.append(note("وصل طلب الصداقة للحساب التاني."));
+            await notifyFriendRequest(newRequest.id);
           } catch (e) {
             send.disabled = false;
             send.textContent = "إرسال طلب صداقة";
