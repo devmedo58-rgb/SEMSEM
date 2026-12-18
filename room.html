@@ -334,6 +334,26 @@ async function joinRoom(){
   const {serverUrl,participantToken}=tokenData||{};
   if(!serverUrl||!participantToken)throw new Error("خادم التوكن لم يرجع بيانات اتصال صالحة.");
   room=new Room({adaptiveStream:true,dynacast:true});
+  // Attach every subscribed remote audio track so members can hear one another.
+  room.on(RoomEvent.TrackSubscribed,(track,publication,participant)=>{
+   if(track.kind!=="audio")return;
+   const audioElement=track.attach();
+   audioElement.autoplay=true;
+   audioElement.setAttribute("playsinline","");
+   audioElement.style.display="none";
+   document.body.appendChild(audioElement);
+   const playAttempt=audioElement.play();
+   if(playAttempt&&typeof playAttempt.catch==="function"){
+    playAttempt.catch(error=>{
+     console.warn("Remote audio playback was blocked:",error);
+     updateStatus("الصوت وصل، اضغط مرة على الشاشة لتفعيل سماع الأعضاء.");
+    });
+   }
+  });
+  room.on(RoomEvent.TrackUnsubscribed,(track)=>{
+   if(track.kind!=="audio")return;
+   track.detach().forEach(element=>element.remove());
+  });
   room.on(RoomEvent.DataReceived,(payload,participant)=>handleRoomData(payload,participant));
   room.on(RoomEvent.ParticipantConnected,p=>{addFeed("💜 انضم "+(p.name||p.identity));drawSeats();if(isRoomOwner)announceHost();publishMyBalance();});
   room.on(RoomEvent.ParticipantDisconnected,p=>{addFeed("غادر "+(p.name||p.identity));leaderboardBalances.delete(p.identity);renderLeaderboard();drawSeats();});
