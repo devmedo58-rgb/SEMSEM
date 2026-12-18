@@ -323,9 +323,10 @@ async function showSeatAdminMenu(person){
  const backdrop=document.createElement("div");backdrop.id="seatAdminBackdrop";backdrop.className="seat-admin-backdrop";
  const card=document.createElement("div");card.className="seat-admin-card";
  const heading=document.createElement("h3");heading.textContent="إدارة مايك "+participantLabel(person);
+ card.append(heading);
  const makeButton=(label,action,className)=>{const button=document.createElement("button");button.type="button";button.textContent=label;if(className)button.className=className;button.addEventListener("click",async()=>{button.disabled=true;try{await callMicControl(action,{targetIdentity:person.identity});backdrop.remove();addFeed(action==="revoke"?"🔇 تم تنزيل "+participantLabel(person)+" من المايك":action==="kick"?"🚪 تم طرد "+participantLabel(person)+" من الغرفة":"🎙️ تم فتح صلاحية المايك لـ "+participantLabel(person));await refreshMicRequests();await refreshMicStatus();drawSeats();}catch(error){updateStatus("تعذر تنفيذ الأمر: "+(error?.message||"حاول مرة أخرى"));button.disabled=false;}});card.append(button);};
  const profile=document.createElement("button");profile.textContent="👤 عرض البروفايل";profile.addEventListener("click",()=>{backdrop.remove();showSeatProfile(person);});
- makeButton("🎙️ فتح المايك لهذا العضو","approve","safe");makeButton("🔇 تنزيله / قفل مايكه","revoke","danger");makeButton("🚪 طرد من الغرفة","kick","danger");card.append(heading,profile);backdrop.append(card);backdrop.addEventListener("click",event=>{if(event.target===backdrop)backdrop.remove();});document.body.append(backdrop);
+ makeButton("🎙️ فتح المايك لهذا العضو","approve","safe");makeButton("🔇 تنزيله / قفل مايكه","revoke","danger");makeButton("🚪 طرد من الغرفة","kick","danger");card.append(profile);backdrop.append(card);backdrop.addEventListener("click",event=>{if(event.target===backdrop)backdrop.remove();});document.body.append(backdrop);
 }
 function updateStatus(text){statusEl.textContent=text;}
 function sendRoomData(message,destinationIdentities){if(!room)return;const bytes=new TextEncoder().encode(JSON.stringify(message));return room.localParticipant.publishData(bytes,{reliable:true,...(destinationIdentities?{destinationIdentities}:{})});}
@@ -426,7 +427,7 @@ async function joinRoom(){
  }catch(err){console.error(err);updateStatus("تعذر الاتصال: "+(err?.message||"خطأ غير معروف"));joinBtn.disabled=false;addFeed("⚠️ فشل دخول الغرفة، راجع الاتصال وحاول مرة أخرى");}
 }
 async function toggleMic(){
- if(!room||!joined)return;if(!isHost&&!micApproved){updateStatus("اطلب المايك وانتظر موافقة الأدمن");return;}
+ if(!room||!joined)return;if(!isHost&&!micApproved&&!micOpenForAll){updateStatus("اطلب المايك وانتظر موافقة الأدمن");return;}
  const opening=!room.localParticipant.isMicrophoneEnabled;micBtn.disabled=true;updateStatus(opening?"جاري تشغيل المايك... وافق على إذن الميكروفون لو ظهر":"جاري قفل المايك...");
  try{
   if(opening){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("المتصفح لا يدعم الميكروفون هنا. افتح الرابط من Chrome وتأكد أنه HTTPS.");const permissionStream=await navigator.mediaDevices.getUserMedia({audio:true});permissionStream.getTracks().forEach(track=>track.stop());await room.localParticipant.setMicrophoneEnabled(true);micOn=true;micBtn.textContent="🔇 قفل المايك";updateStatus("🎙️ المايك مفتوح وتقدر تتكلم");}
