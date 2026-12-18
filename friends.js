@@ -98,7 +98,7 @@ async function showProfile(person) {
 async function editMyProfile(user,profile) {
   content.replaceChildren(); title.textContent="✏️ تعديل الملف الشخصي";
   const panel=card();
-  panel.append(sectionHeading("بيانات ملفك الشخصي"),note("اختار صورة من موبايلك (حتى 2 ميجابايت)، أو استخدم رابط صورة مباشر."));
+  panel.append(sectionHeading("بيانات ملفك الشخصي"),note("اختار صورة من موبايلك (حتى 10 ميجابايت)، أو استخدم رابط صورة مباشر."));
   const nameLabel=el("label","","الاسم الظاهر"); const name=el("input","sp-field");name.value=profile.display_name||"";name.maxLength=40;name.placeholder="اسمك في SemsemA";
   const imageLabel=el("label","","اختيار صورة من الهاتف");
   const fileInput=el("input","sp-field");fileInput.type="file";fileInput.accept="image/jpeg,image/png,image/webp,image/gif";
@@ -110,8 +110,8 @@ async function editMyProfile(user,profile) {
     if(previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
     previewObjectUrl="";
     if(!file){if(currentAvatar){preview.src=currentAvatar;preview.style.display="block";}else preview.style.display="none";return;}
-    if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>2*1024*1024){
-      fileInput.value="";alert("اختار صورة JPG أو PNG أو WEBP أو GIF، وحجمها لا يزيد عن 2 ميجابايت.");
+    if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>10*1024*1024){
+      fileInput.value="";alert("اختار صورة JPG أو PNG أو WEBP أو GIF، وحجمها لا يزيد عن 10 ميجابايت.");
       if(currentAvatar){preview.src=currentAvatar;preview.style.display="block";}else preview.style.display="none";return;
     }
     previewObjectUrl=URL.createObjectURL(file);preview.src=previewObjectUrl;preview.style.display="block";
@@ -121,7 +121,7 @@ async function editMyProfile(user,profile) {
   const save=action("💾 حفظ التعديلات",async()=>{
     const selectedFile=fileInput.files?.[0];const image=avatar.value.trim();
     if(!selectedFile&&image&&!safeUrl(image)){panel.append(note("رابط الصورة غير صحيح. استخدم رابط http أو https."));return;}
-    if(selectedFile&&(!["image/jpeg","image/png","image/webp","image/gif"].includes(selectedFile.type)||selectedFile.size>2*1024*1024)){panel.append(note("الصورة لازم تكون JPG أو PNG أو WEBP أو GIF وحجمها حتى 2 ميجابايت."));return;}
+    if(selectedFile&&(!["image/jpeg","image/png","image/webp","image/gif"].includes(selectedFile.type)||selectedFile.size>10*1024*1024)){panel.append(note("الصورة لازم تكون JPG أو PNG أو WEBP أو GIF وحجمها حتى 10 ميجابايت."));return;}
     setBusy(save,true);
     try{
       let avatarUrl=image||null;
