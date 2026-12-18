@@ -97,13 +97,52 @@ async function showProfile(person) {
 }
 async function editMyProfile(user,profile) {
   content.replaceChildren(); title.textContent="✏️ تعديل الملف الشخصي";
-  const panel=card(); panel.append(sectionHeading("بيانات ملفك الشخصي"),note("اكتب رابط صورة مباشر يبدأ بـ https://، أو اتركه فارغًا."));
+  const panel=card();
+  panel.append(sectionHeading("بيانات ملفك الشخصي"),note("اختار صورة من موبايلك (حتى 2 ميجابايت)، أو استخدم رابط صورة مباشر."));
   const nameLabel=el("label","","الاسم الظاهر"); const name=el("input","sp-field");name.value=profile.display_name||"";name.maxLength=40;name.placeholder="اسمك في SemsemA";
-  const imageLabel=el("label","","رابط الصورة الشخصية");const avatar=el("input","sp-field");avatar.type="url";avatar.value=profile.avatar_url||"";avatar.placeholder="https://example.com/photo.jpg";
+  const imageLabel=el("label","","اختيار صورة من الهاتف");
+  const fileInput=el("input","sp-field");fileInput.type="file";fileInput.accept="image/jpeg,image/png,image/webp,image/gif";
+  const preview=el("img","sp-avatar");preview.alt="معاينة الصورة";preview.style.cssText="width:92px;height:92px;display:block;margin:8px auto;object-fit:cover";
+  const currentAvatar=safeUrl(profile.avatar_url); if(currentAvatar) preview.src=currentAvatar; else preview.style.display="none";
+  let previewObjectUrl="";
+  fileInput.addEventListener("change",()=>{
+    const file=fileInput.files?.[0];
+    if(previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl="";
+    if(!file){if(currentAvatar){preview.src=currentAvatar;preview.style.display="block";}else preview.style.display="none";return;}
+    if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)||file.size>2*1024*1024){
+      fileInput.value="";alert("اختار صورة JPG أو PNG أو WEBP أو GIF، وحجمها لا يزيد عن 2 ميجابايت.");
+      if(currentAvatar){preview.src=currentAvatar;preview.style.display="block";}else preview.style.display="none";return;
+    }
+    previewObjectUrl=URL.createObjectURL(file);preview.src=previewObjectUrl;preview.style.display="block";
+  });
+  const imageLabel2=el("label","","أو رابط الصورة (اختياري)");const avatar=el("input","sp-field");avatar.type="url";avatar.value=profile.avatar_url||"";avatar.placeholder="https://example.com/photo.jpg";
   const bioLabel=el("label","","النبذة الشخصية");const bio=el("textarea","sp-field");bio.value=profile.bio||"";bio.maxLength=250;bio.rows=4;bio.placeholder="اكتب نبذة بسيطة عنك...";
-  const save=action("💾 حفظ التعديلات",async()=>{const image=avatar.value.trim();if(image&&!safeUrl(image)){panel.append(note("رابط الصورة غير صحيح. استخدم رابط http أو https."));return;}
-    setBusy(save,true);try{const {error}=await supabase.from("profiles").update({display_name:name.value.trim()||null,avatar_url:image||null,bio:bio.value.trim()||null}).eq("id",user.id);if(error)throw error;await showProfile({...profile,display_name:name.value.trim(),avatar_url:image,bio:bio.value.trim()});}catch(e){setBusy(save,false,"💾 حفظ التعديلات");panel.append(note("تعذر حفظ البيانات: "+(e.message||"حاول تاني")));}});
-  panel.append(nameLabel,name,imageLabel,avatar,bioLabel,bio,save,action("إلغاء",()=>showProfile(profile)));content.append(panel);
+  const save=action("💾 حفظ التعديلات",async()=>{
+    const selectedFile=fileInput.files?.[0];const image=avatar.value.trim();
+    if(!selectedFile&&image&&!safeUrl(image)){panel.append(note("رابط الصورة غير صحيح. استخدم رابط http أو https."));return;}
+    if(selectedFile&&(!["image/jpeg","image/png","image/webp","image/gif"].includes(selectedFile.type)||selectedFile.size>2*1024*1024)){panel.append(note("الصورة لازم تكون JPG أو PNG أو WEBP أو GIF وحجمها حتى 2 ميجابايت."));return;}
+    setBusy(save,true);
+    try{
+      let avatarUrl=image||null;
+      if(selectedFile){
+        save.textContent="جاري رفع الصورة...";
+        const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"})[selectedFile.type];
+        const path=`${user.id}/${Date.now()}-${Math.random().toString(36).slice(2,10)}.${ext}`;
+        const {error:uploadError}=await supabase.storage.from("avatars").upload(path,selectedFile,{cacheControl:"3600",contentType:selectedFile.type,upsert:false});
+        if(uploadError)throw uploadError;
+        const {data:publicData}=supabase.storage.from("avatars").getPublicUrl(path);
+        avatarUrl=publicData.publicUrl;
+      }
+      save.textContent="جاري حفظ الملف...";
+      const updated={display_name:name.value.trim()||null,avatar_url:avatarUrl,bio:bio.value.trim()||null};
+      const {error}=await supabase.from("profiles").update(updated).eq("id",user.id);if(error)throw error;
+      if(previewObjectUrl)URL.revokeObjectURL(previewObjectUrl);
+      await showProfile({...profile,...updated});
+    }catch(e){setBusy(save,false,"💾 حفظ التعديلات");panel.append(note("تعذر حفظ الصورة أو البيانات: "+(e.message||"حاول تاني")));}
+  });
+  panel.append(nameLabel,name,imageLabel,fileInput,preview,imageLabel2,avatar,bioLabel,bio,save,action("إلغاء",()=>showProfile(profile)));
+  content.append(panel);
 }
 async function renderMembers() {
   title.textContent="👥 الأصدقاء وطلبات الصداقة";content.replaceChildren(note("جاري تحميل الأصدقاء..."));
