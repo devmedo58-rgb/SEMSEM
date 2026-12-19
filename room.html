@@ -200,23 +200,8 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 })();
 </script>
 <script type="module">
-async function loadRoomModule(primaryUrl, fallbackUrl, label){
- try{return await import(primaryUrl);}
- catch(primaryError){
-  console.warn(label+" primary CDN failed; trying fallback",primaryError);
-  try{return await import(fallbackUrl);}
-  catch(fallbackError){
-   const status=document.getElementById("status");
-   if(status)status.textContent="تعذر تحميل مكونات الغرفة ("+label+"). تأكد من الإنترنت ثم حدّث الصفحة.";
-   console.error(label+" CDN fallback failed",fallbackError);
-   throw fallbackError;
-  }
- }
-}
-const livekitModule=await loadRoomModule("https://esm.sh/livekit-client@2.25.0","https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm","LiveKit");
-const supabaseModule=await loadRoomModule("https://esm.sh/@supabase/supabase-js@2","https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm","Supabase");
-const {Room,RoomEvent,Track}=livekitModule;
-const {createClient}=supabaseModule;
+import {Room,RoomEvent,Track} from "https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm";
+import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const SUPABASE_URL="https://phjqluxvybldyfeqekaw.supabase.co";
 const SUPABASE_KEY="sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
