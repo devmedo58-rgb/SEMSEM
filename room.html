@@ -382,7 +382,7 @@ function formatSeatTime(ms){const total=Math.max(0,Math.floor(ms/1000));const h=
 function updateSeatCounterDisplays(){const now=Date.now();document.querySelectorAll(".seat-counter[data-identity]").forEach(el=>{const id=el.dataset.identity,start=seatStartedAt.get(id);const timeEl=el.querySelector(".counter-time"),pointsEl=el.querySelector(".counter-points");if(timeEl&&start)timeEl.textContent="⏱ "+formatSeatTime(now-start);if(pointsEl)pointsEl.textContent="💎 "+(seatGiftPoints.get(id)||0).toLocaleString("en-US");});}
 setInterval(updateSeatCounterDisplays,1000);
 function drawSeats(){
- seatsEl.innerHTML="";const people=participantsOnMic();countEl.textContent=String(people.filter(Boolean).length);
+ seatsEl.innerHTML="";const people=participantsOnMic();const activeIds=new Set(people.filter(Boolean).map(p=>p.identity));for(const id of seatStartedAt.keys())if(!activeIds.has(id))seatStartedAt.delete(id);countEl.textContent=String(people.filter(Boolean).length);
  for(let i=0;i<20;i++){
   const person=people[i],seat=document.createElement("button");seat.type="button";
   const seatMuted=mutedMicSeats.has(i+1);
