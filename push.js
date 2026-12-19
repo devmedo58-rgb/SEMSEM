@@ -1,10 +1,7 @@
 // SemsemA Chat - Enable browser push notifications
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-
 const SUPABASE_URL = "https://phjqluxvybldyfeqekaw.supabase.co";
 const SUPABASE_KEY = "sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK";
 const VAPID_PUBLIC_KEY = "BMTUZqMMBbmYPYWP2NRlKnTBohYOJHh6L8msjoNFD28Rhi62NFU5HMCvfEVz4Gt8aOaZEYunrlVwX1m4H75cLes";
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 function urlBase64ToUint8Array(value) {
   const padding = '='.repeat((4 - value.length % 4) % 4);
@@ -33,7 +30,10 @@ function showStatus(message, isError = false) {
 }
 
 async function enablePush() {
+  showStatus('جاري تفعيل الإشعارات...');
   try {
+    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
       throw new Error('المتصفح لا يدعم الإشعارات على هذا الجهاز');
     }
@@ -80,7 +80,7 @@ function addPushButton() {
   const button = document.getElementById('semsema-enable-push');
   if (!button || button.dataset.pushBound === '1') return;
   button.dataset.pushBound = '1';
-  button.addEventListener('click', enablePush);
+  button.addEventListener('click', () => { enablePush(); });
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addPushButton);
