@@ -111,7 +111,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="controls"><button class="main-btn" id="joinBtn">🚪 دخول الغرفة</button><button class="main-btn secondary" id="micBtn" disabled>🎙️ فتح المايك</button></div>
 <div class="wallet"><span>💎 رصيدك من الكوينز</span><b><span id="coinBalance">500</span> كوين</b></div>
 <section class="coin-transfer"><h3>💸 تحويل كوينز لعضو</h3><select id="transferRecipient"><option value="">اختار العضو المستلم</option></select><input id="transferAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="اكتب عدد الكوينز"><button type="button" id="transferBtn">تحويل الكوينز 💎</button><small>التحويل التجريبي يعمل بين أعضاء متصلين بنفس الغرفة فقط.</small></section>
-<section class="coin-store" id="coinStore" style="display:none"><h3>💎 متجر الكوينز التجريبي</h3><p>رصيد البداية 500 كوين لكل حساب. شحن الباقات متوقف حاليًا لحد ما نضيف وسيلة شحن آمنة.</p><div class="coin-packs"><div class="coin-pack"><b>1,000 💎</b><button type="button" disabled>غير متاح حاليًا</button></div><div class="coin-pack"><b>5,000 💎</b><button type="button" disabled>غير متاح حاليًا</button></div><div class="coin-pack"><b>10,000 💎</b><button type="button" disabled>غير متاح حاليًا</button></div><div class="coin-pack"><b>25,000 💎</b><button type="button" disabled>غير متاح حاليًا</button></div></div><div class="coin-history" id="coinHistory"><h4>📜 سجل الكوينز</h4><p>لا توجد عمليات بعد.</p></div></section>
+<section class="coin-store" id="coinStore" style="display:none"><h3>💎 متجر الكوينز التجريبي</h3><p>اختار باقة مجانية للتجربة. مسموح باقة واحدة لكل حساب كل يوم.</p><div class="coin-packs"><div class="coin-pack"><b>1,000 💎</b><button type="button" data-coins="1000">استلام الباقة</button></div><div class="coin-pack"><b>5,000 💎</b><button type="button" data-coins="5000">استلام الباقة</button></div><div class="coin-pack"><b>10,000 💎</b><button type="button" data-coins="10000">استلام الباقة</button></div><div class="coin-pack"><b>25,000 💎</b><button type="button" data-coins="25000">استلام الباقة</button></div></div><div class="coin-history" id="coinHistory"><h4>📜 سجل الكوينز</h4><p>لا توجد عمليات بعد.</p></div></section>
 
 <section class="cannon-panel" id="cannonPanel">
 <h3>💥 مدافع الغرفة Salute</h3>
@@ -239,13 +239,24 @@ function renderCoinHistory(items=[]){
  if(!items.length){box.insertAdjacentHTML("beforeend","<p>لا توجد عمليات بعد.</p>");return;}
  items.forEach(item=>{
   const p=document.createElement("p"),amount=Math.abs(Number(item.amount)||0).toLocaleString("en-US");
-  const label=item.kind==="gift"?"🎁 إرسال هدية":item.kind==="transfer_in"?"📥 استلام تحويل":"📤 تحويل كوينز";
+  const label=item.kind==="gift"?"🎁 إرسال هدية":item.kind==="transfer_in"?"📥 استلام تحويل":item.kind==="demo_topup"?"🎉 شحن باقة تجريبية":"📤 تحويل كوينز";
   const date=item.created_at?new Date(item.created_at).toLocaleString("ar-EG"):"";
   p.textContent=label+" – "+amount+" كوين "+date;box.append(p);
  });
 }
 function updateWallet(){document.getElementById("coinBalance").textContent=String(balance);document.getElementById("coinTop").textContent=String(balance);}
 function saveWallet(){updateWallet();publishMyBalance();}
+async function claimCoins(amount){
+ if(!joined||!room){updateStatus("ادخل الغرفة الأول عشان تستلم الباقة");return;}
+ const buttons=[...document.querySelectorAll("[data-coins]")];buttons.forEach(b=>b.disabled=true);
+ try{
+  const result=await callWallet("claim",{amount:Number(amount)});
+  balance=Number(result.balance)||0;saveWallet();await loadWalletHistory();
+  addFeed("🎉 استلمت باقة تجريبية "+Number(result.claimed).toLocaleString("en-US")+" كوين");
+  updateStatus("تم إضافة الباقة لرصيدك. تقدر تستلم باقة واحدة كل يوم 💎");
+ }catch(error){updateStatus(error?.message||"تعذر استلام الباقة");}
+ finally{buttons.forEach(b=>b.disabled=false);}
+}
 async function loadCannonState(){
  if(!joined)return;
  try{const data=await callWallet("state");renderCannonState(data.cannons||[]);}
@@ -708,7 +719,7 @@ async function sendGift(){
 joinBtn.addEventListener("click",joinRoom);micBtn.addEventListener("click",toggleMic);document.getElementById("toggleMicAllBtn").addEventListener("click",toggleAllMics);document.getElementById("managerSeatUpBtn").addEventListener("click",()=>manageSelectedMember("approve"));document.getElementById("managerKickBtn").addEventListener("click",()=>manageSelectedMember("kick"));
 document.getElementById("sendGiftBtn").addEventListener("click",sendGift);
 document.getElementById("transferBtn").addEventListener("click",transferCoins);
-// Demo coin packs stay disabled until a secure top-up method is added.
+document.querySelectorAll("[data-coins]").forEach(btn=>btn.addEventListener("click",()=>claimCoins(Number(btn.dataset.coins))));
 document.querySelectorAll(".gift").forEach(btn=>btn.addEventListener("click",()=>{selectedGift={name:btn.dataset.gift,cost:Number(btn.dataset.cost)};document.querySelectorAll(".gift").forEach(b=>b.style.outline="none");btn.style.outline="2px solid #ffc94a";updateStatus("اخترت هدية "+selectedGift.name+" – "+selectedGift.cost+" كوين");}));
 async function sendChatMessage(){
  const input=document.getElementById("chatText"),value=input.value.trim();if(!value)return;if(!room||!joined){updateStatus("ادخل الغرفة الأول عشان تبعت رسالة");return;}
