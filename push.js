@@ -77,16 +77,10 @@ async function enablePush() {
 }
 
 function addPushButton() {
-  if (document.getElementById('semsema-enable-push')) return;
-  const grid = document.getElementById('roomToolsGrid');
-  if (!grid) return;
-  const button = document.createElement('button');
-  button.id = 'semsema-enable-push';
-  button.type = 'button';
-  button.className = 'tool-tile';
-  button.innerHTML = '<b>🔔</b><span>تفعيل الإشعارات</span>';
+  const button = document.getElementById('semsema-enable-push');
+  if (!button || button.dataset.pushBound === '1') return;
+  button.dataset.pushBound = '1';
   button.addEventListener('click', enablePush);
-  grid.appendChild(button);
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addPushButton);
