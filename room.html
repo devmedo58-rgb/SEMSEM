@@ -44,7 +44,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .gift-send{display:flex;gap:7px;margin:8px 0}
 .gift-send select{flex:1;min-width:0;border-radius:18px;border:1px solid #8d36d4;background:#10071d;color:white;padding:10px}
 .gift-send button{border-radius:18px;padding:0 14px;background:linear-gradient(135deg,#a020ff,#6412a5);font-weight:bold}
-.chat-input{display:flex;gap:7px;margin:10px 0}
+.chat-reply-preview{display:none;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 0;padding:8px 10px;border:1px solid #a45bd1;border-right:3px solid #ffc94a;border-radius:10px;background:#1b0c2b;font-size:11px;color:#ead8ff}.chat-reply-preview.show{display:flex}.chat-reply-preview span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chat-reply-preview button{flex:0 0 auto;border-radius:50%;width:25px;height:25px;background:#43205d}.feed p.chat-message{padding:7px 8px;border-radius:9px;background:#1b0c2b;border:1px solid #402054;cursor:pointer;overflow-wrap:anywhere}.feed p.chat-message:active{background:#32134b}.chat-quote{display:block;margin:0 0 5px;padding:4px 7px;border-right:2px solid #ffc94a;background:#ffffff0b;color:#cdb3e7;border-radius:5px;font-size:10px}.chat-input{display:flex;gap:7px;margin:10px 0}
 .chat-input input{flex:1;min-width:0;border-radius:20px;border:1px solid #6e2aa5;background:#10071d;color:white;padding:11px}
 .chat-input button{border-radius:20px;padding:0 16px;background:#7920c5}
 .bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(520px,100%);display:flex;justify-content:space-around;align-items:center;background:#0c0418f5;border-top:1px solid #6e2aa5;padding:9px 4px calc(9px + env(safe-area-inset-bottom));z-index:5}
@@ -173,6 +173,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <div class="gift-send"><select id="giftRecipient"><option value="">اختار العضو اللي هتبعتله الهدية</option></select><button id="sendGiftBtn">إرسال الهدية 🎁</button></div>
 <button id="testCannonGiftBtn" class="main-btn secondary" style="width:100%;margin:5px 0;border:1px solid #ffc94a;color:#ffd36a">🎁 هدية اختبار المدفع المجانية — 500 ألف (مرة واحدة)</button>
 <section class="gift-inventory" id="giftInventory"><h3>🎒 شنطة هدايا المدفع</h3><div class="inventory-items" id="giftInventoryItems">ادخل الغرفة لعرض هداياك.</div><div class="inventory-send-row"><button id="sendInventoryGiftBtn" type="button">إرسال الهدية المختارة للعضو المحدد 🎁</button></div></section></section></div>
+ <div class="chat-reply-preview" id="chatReplyPreview"><span id="chatReplyLabel"></span><button type="button" id="cancelChatReply" aria-label="إلغاء الرد">×</button></div>
  <div class="chat-input"><input id="chatText" placeholder="اكتب رسالة..." maxlength="180"><button id="sendBtn">إرسال</button></div>
 </div>
 <div class="nav-overlay" id="navOverlay"><div class="nav-sheet"><div class="nav-head"><span id="navTitle">المتجر</span><button class="nav-close" id="navClose" aria-label="إغلاق">×</button></div><div class="nav-content" id="navContent"></div></div></div>
@@ -754,7 +755,7 @@ function renderRequests(){
 function handleRoomData(payload,participant){
  try{
   const msg=JSON.parse(new TextDecoder().decode(payload));
-  if(msg.type==="CHAT_MESSAGE"){const mappedName=participant?.identity?participantDisplayNames.get(participant.identity):"";const incomingName=String(msg.name||"").trim();const incomingLooksLikeId=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(incomingName);const sender=mappedName||(!incomingLooksLikeId&&incomingName)||participantLabel(participant)||"عضو";const inbox=readLocal(messagesKey());inbox.push({name:sender,text:String(msg.text||"").slice(0,180),date:new Date().toLocaleString("ar-EG")});localStorage.setItem(messagesKey(),JSON.stringify(inbox.slice(-100)));const p=document.createElement("p");p.textContent="💬 "+sender+": "+String(msg.text||"").slice(0,180);feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
+  if(msg.type==="CHAT_MESSAGE"){const mappedName=participant?.identity?participantDisplayNames.get(participant.identity):"";const incomingName=String(msg.name||"").trim();const incomingLooksLikeId=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(incomingName);const sender=mappedName||(!incomingLooksLikeId&&incomingName)||participantLabel(participant)||"عضو";const text=String(msg.text||"").slice(0,180);const replyTo=msg.replyTo&&typeof msg.replyTo==="object"?{name:String(msg.replyTo.name||"عضو").slice(0,50),text:String(msg.replyTo.text||"").slice(0,180)}:null;const inbox=readLocal(messagesKey());inbox.push({name:sender,text,replyTo,date:new Date().toLocaleString("ar-EG")});localStorage.setItem(messagesKey(),JSON.stringify(inbox.slice(-100)));renderChatMessage(sender,text,replyTo);}
   else if(msg.type==="HOST_INFO"&&msg.identity){hostIdentity=msg.identity;}
   else if(msg.type==="CLEAR_ROOM_TEXT"&&participant?.identity===hostIdentity){
    feedEl.innerHTML="<p>🧹 تم مسح شات الغرفة بواسطة الإدارة.</p>";
@@ -937,10 +938,14 @@ document.getElementById("testCannonGiftBtn").addEventListener("click",sendFreeCa
 document.getElementById("transferBtn").addEventListener("click",transferCoins);
 document.querySelectorAll("[data-coins]").forEach(btn=>btn.addEventListener("click",()=>claimCoins(Number(btn.dataset.coins))));
 document.querySelectorAll(".gift").forEach(btn=>btn.addEventListener("click",()=>{selectedGift={name:btn.dataset.gift,cost:Number(btn.dataset.cost)};document.querySelectorAll(".gift").forEach(b=>b.style.outline="none");btn.style.outline="2px solid #ffc94a";updateStatus("اخترت هدية "+selectedGift.name+" – "+selectedGift.cost+" كوين");}));
+let chatReplyTarget=null;
+function renderChatMessage(sender,text,replyTo=null){const p=document.createElement("p");p.className="chat-message";const name=document.createElement("b");name.textContent="💬 "+sender+": ";p.append(name);if(replyTo){const quote=document.createElement("span");quote.className="chat-quote";quote.textContent="↪ رد على "+replyTo.name+": "+replyTo.text;p.append(quote);}p.append(document.createTextNode(text));p.addEventListener("click",()=>{chatReplyTarget={name:sender,text};document.getElementById("chatReplyLabel").textContent="↩️ بترد على "+sender+": "+text;document.getElementById("chatReplyPreview").classList.add("show");document.getElementById("chatText").focus();});feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
+function clearChatReply(){chatReplyTarget=null;document.getElementById("chatReplyPreview").classList.remove("show");document.getElementById("chatReplyLabel").textContent="";}
+document.getElementById("cancelChatReply").addEventListener("click",clearChatReply);
 async function sendChatMessage(){
  const input=document.getElementById("chatText"),value=input.value.trim();if(!value)return;if(!room||!joined){updateStatus("ادخل الغرفة الأول عشان تبعت رسالة");return;}
- const message={type:"CHAT_MESSAGE",name:participantLabel(room.localParticipant),text:value.slice(0,180)};
- try{await sendRoomData(message);const p=document.createElement("p");p.textContent="💬 أنت: "+message.text;feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();input.value="";}
+ const message={type:"CHAT_MESSAGE",name:participantLabel(room.localParticipant),text:value.slice(0,180),replyTo:chatReplyTarget?{name:chatReplyTarget.name,text:chatReplyTarget.text}:null};
+ try{await sendRoomData(message);renderChatMessage(message.name,message.text,message.replyTo);input.value="";clearChatReply();}
  catch(err){updateStatus("تعذر إرسال الرسالة، حاول مرة تانية");console.error("Chat send error:",err);}
 }
 document.getElementById("sendBtn").addEventListener("click",sendChatMessage);
