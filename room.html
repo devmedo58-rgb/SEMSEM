@@ -830,6 +830,7 @@ function handleRoomData(payload,participant){
   }
   else if(msg.type==="ROOM_MUSIC_PLAYLIST"&&Array.isArray(msg.tracks)){applyRoomMusicPlaylist(msg.tracks,Number(msg.index)||0,true);}
   else if(msg.type==="ROOM_MUSIC_SELECT"){selectRoomMusicTrack(Number(msg.index),true);}
+  else if(msg.type==="ROOM_MUSIC_VOLUME"&&Number.isFinite(Number(msg.volume))){setRoomMusicVolume(Number(msg.volume),true);}
   else if(msg.type==="ROOM_MUSIC_STOP"){stopRoomMusic(true);}
   else if(msg.type==="ROOM_MUSIC_PLAY"&&typeof msg.url==="string"){
    const player=document.getElementById("roomMusicAudio");
@@ -1108,7 +1109,7 @@ const roomMusicFile=document.getElementById("roomMusicFile");
 let roomMusicTracks=[],roomMusicIndex=0,roomMusicSyncing=false;
 const roomMusicPlayer=document.getElementById("roomMusicAudio");
 let roomMusicVolume=0.7;
-function setRoomMusicVolume(value){roomMusicVolume=Math.max(0,Math.min(1,Number(value)));if(roomMusicPlayer)roomMusicPlayer.volume=roomMusicVolume;const slider=document.getElementById("roomMusicVolume"),label=document.getElementById("roomMusicVolumeLabel");if(slider)slider.value=String(Math.round(roomMusicVolume*100));if(label)label.textContent=Math.round(roomMusicVolume*100)+"%";}
+function setRoomMusicVolume(value,fromRemote=false){roomMusicVolume=Math.max(0,Math.min(1,Number(value)));if(roomMusicPlayer)roomMusicPlayer.volume=roomMusicVolume;const slider=document.getElementById("roomMusicVolume"),label=document.getElementById("roomMusicVolumeLabel");if(slider)slider.value=String(Math.round(roomMusicVolume*100));if(label)label.textContent=Math.round(roomMusicVolume*100)+"%";if(!fromRemote&&room&&joined)sendRoomData({type:"ROOM_MUSIC_VOLUME",volume:roomMusicVolume});}
 setRoomMusicVolume(0.7);
 function renderRoomMusic(){const box=document.getElementById("roomMusicMini"),list=document.getElementById("roomMusicList");if(!box||!list)return;box.hidden=!roomMusicTracks.length;document.getElementById("roomMusicTitle").textContent=roomMusicTracks[roomMusicIndex]?.title||"لا توجد موسيقى";document.getElementById("roomMusicPosition").textContent=roomMusicTracks.length?"الأغنية "+(roomMusicIndex+1)+" من "+roomMusicTracks.length:"Playlist";list.innerHTML="";roomMusicTracks.forEach((track,i)=>{const b=document.createElement("button");b.type="button";b.className="room-music-track"+(i===roomMusicIndex?" active":"");const num=document.createElement("b");num.textContent=(i+1)+". ";const title=document.createElement("span");title.textContent=track.title;b.append(num,title);b.addEventListener("click",()=>selectRoomMusicTrack(i,false));list.append(b);});}
 async function selectRoomMusicTrack(index,fromRemote){if(!roomMusicTracks.length)return;roomMusicIndex=(index+roomMusicTracks.length)%roomMusicTracks.length;const track=roomMusicTracks[roomMusicIndex];renderRoomMusic();if(roomMusicPlayer){roomMusicPlayer.src=track.url;try{await roomMusicPlayer.play();document.getElementById("roomMusicPlayPause").textContent="⏸️";}catch(error){console.warn("Music playback needs a user tap",error);document.getElementById("roomMusicPlayPause").textContent="▶️";updateStatus("🎵 اضغط تشغيل الموسيقى عشان تسمعها");}}if(!fromRemote)await sendRoomData({type:"ROOM_MUSIC_SELECT",index:roomMusicIndex});}
