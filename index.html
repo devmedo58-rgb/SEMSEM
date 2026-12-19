@@ -41,6 +41,9 @@ header{display:flex;align-items:center;justify-content:space-between;padding:8px
 .room-owner span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .live{display:inline-flex;align-items:center;gap:5px;color:#a9f0c3;font-size:10px;margin-top:7px}
 .dot{width:6px;height:6px;border-radius:50%;background:#58df91;box-shadow:0 0 8px #58df91}
+.room-actions{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+.follow-btn{border:1px solid #8c55ad;border-radius:10px;padding:8px 7px;background:#28143a;color:#ead5fa;font-size:10px;font-weight:bold;white-space:nowrap}
+.follow-btn.following{border-color:#579b79;background:#153324;color:#b9f4d0}
 .enter{border:1px solid #a34bdd;border-radius:12px;padding:10px 11px;background:linear-gradient(135deg,#9d35e9,#64239b);color:#fff;font-weight:bold;font-size:11px;white-space:nowrap}
 .create{width:100%;margin-top:14px;padding:14px;border-radius:16px;border:1px dashed #bb79e8;background:#1a0b29;color:#f4dcff;font-weight:bold;font-size:13px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}
@@ -226,6 +229,8 @@ async function openProfileFromMe(){
 function openRoom(roomName){ location.href='room.html?room='+encodeURIComponent(roomName); }
 let homeRoomsCache=[];
 let homeFriendsCache=new Set();
+let homeFollowingCache=new Set();
+let homeCurrentUserId=null;
 let activeRoomFilter="recent";
 function renderHomeRooms(){
  const list=document.getElementById("roomList");
@@ -234,17 +239,13 @@ function renderHomeRooms(){
  const term=(document.getElementById("roomSearch")?.value||"").trim().toLocaleLowerCase();
  let visible=homeRoomsCache;
  if(activeRoomFilter==="friends")visible=visible.filter(r=>homeFriendsCache.has(r.owner_id));
- if(activeRoomFilter==="following"){
-  list.innerHTML='<p class="room-loading">قائمة المتابعة هتظهر هنا بعد إضافة نظام متابعة الأعضاء 💜</p>';
-  if(meta)meta.textContent="Following";
-  return;
- }
+ if(activeRoomFilter==="following")visible=visible.filter(r=>homeFollowingCache.has(r.owner_id));
  if(term)visible=visible.filter(r=>(r.title||"").toLocaleLowerCase().includes(term)||(r.description||"").toLocaleLowerCase().includes(term)||(r.ownerName||"").toLocaleLowerCase().includes(term));
- if(meta)meta.textContent=activeRoomFilter==="friends"?"غرف أصدقائك": "أحدث الغرف";
+ if(meta)meta.textContent=activeRoomFilter==="friends"?"غرف أصدقائك":activeRoomFilter==="following"?"غرف الأعضاء اللي بتتابعهم":"أحدث الغرف";
  list.innerHTML="";
  if(!visible.length){
   const p=document.createElement("p");p.className="room-loading";
-  p.textContent=activeRoomFilter==="friends"&&!term?"لسه مفيش غرف لأصدقائك. أضف أصدقاء وارجع هنا 💜": "مفيش غرف مطابقة للبحث دلوقتي.";
+  p.textContent=activeRoomFilter==="friends"&&!term?"لسه مفيش غرف لأصدقائك. أضف أصدقاء وارجع هنا 💜":activeRoomFilter==="following"&&!term?"لسه مش بتتابع أي عضو عنده غرفة. تابع مالك غرفة عشان تظهر هنا 💜":"مفيش غرف مطابقة للبحث دلوقتي.";
   list.append(p);return;
  }
  visible.forEach(item=>{
@@ -262,24 +263,34 @@ function renderHomeRooms(){
   const dot=document.createElement("i");dot.className="dot";
   live.append(dot,document.createTextNode(item.mic_open_for_all?"المايك مفتوح للجميع":"دخول بموافقة الإدارة"));
   info.append(heading,desc,owner,live);
+  const actions=document.createElement("div");actions.className="room-actions";
+  if(homeCurrentUserId&&item.owner_id!==homeCurrentUserId){
+   const follow=document.createElement("button");follow.className="follow-btn"+(homeFollowingCache.has(item.owner_id)?" following":"");
+   follow.textContent=homeFollowingCache.has(item.owner_id)?"متابَع ✓":"＋ متابعة";
+   follow.addEventListener("click",()=>toggleFollow(item.owner_id,follow));actions.append(follow);
+  }
   const btn=document.createElement("button");btn.className="enter";btn.textContent="دخول";btn.addEventListener("click",()=>openRoom(item.room_id));
-  card.append(icon,info,btn);list.append(card);
+  actions.append(btn);card.append(icon,info,actions);list.append(card);
  });
 }
 async function loadPublicRooms(){
  const list=document.getElementById("roomList");
  if(!list||!supabaseClient)return;
  const {data:{user},error:authError}=await supabaseClient.auth.getUser();
- if(authError||!user){homeRoomsCache=[];homeFriendsCache.clear();list.innerHTML='<p class="room-loading">سجل دخولك لعرض الغرف الصوتية والدخول إليها 💜</p>';return;}
+ if(authError||!user){homeRoomsCache=[];homeFriendsCache.clear();homeFollowingCache.clear();homeCurrentUserId=null;list.innerHTML='<p class="room-loading">سجل دخولك لعرض الغرف الصوتية والدخول إليها 💜</p>';return;}
+ homeCurrentUserId=user.id;
  const {data:rooms,error}=await supabaseClient.from("rooms").select("room_id,title,description,mic_open_for_all,created_at,owner_id").order("created_at",{ascending:false}).limit(100);
  if(error){list.innerHTML='<p class="room-loading">تعذر تحميل الغرف: '+String(error.message||"حاول تحديث الصفحة")+'</p>';return;}
  const ownerIds=[...new Set((rooms||[]).map(r=>r.owner_id).filter(Boolean))];
- const [profilesResult,friendsResult]=await Promise.all([
+ const [profilesResult,friendsResult,followsResult]=await Promise.all([
   ownerIds.length?supabaseClient.from("profiles").select("id,display_name,avatar_url").in("id",ownerIds):Promise.resolve({data:[],error:null}),
-  supabaseClient.from("friends").select("user_id,friend_id").or("user_id.eq."+user.id+",friend_id.eq."+user.id)
+  supabaseClient.from("friends").select("user_id,friend_id").or("user_id.eq."+user.id+",friend_id.eq."+user.id),
+  supabaseClient.from("user_follows").select("followed_id").eq("follower_id",user.id)
  ]);
+ if(followsResult.error){console.error("Load follows failed:",followsResult.error);}
  const profiles=new Map((profilesResult.data||[]).map(p=>[p.id,p]));
  homeFriendsCache=new Set((friendsResult.data||[]).map(f=>f.user_id===user.id?f.friend_id:f.user_id));
+ homeFollowingCache=new Set((followsResult.data||[]).map(f=>f.followed_id));
  homeRoomsCache=(rooms||[]).map(r=>{const p=profiles.get(r.owner_id)||{};return {...r,ownerName:p.display_name||"عضو SemsemA",ownerAvatar:p.avatar_url||""};});
  renderHomeRooms();
 }
@@ -290,6 +301,28 @@ document.querySelectorAll("[data-room-filter]").forEach(button=>button.addEventL
 }));
 document.getElementById("roomSearch")?.addEventListener("input",renderHomeRooms);
 
+async function toggleFollow(targetId,button){
+ if(!supabaseClient||!homeCurrentUserId)return;
+ if(targetId===homeCurrentUserId)return;
+ const wasFollowing=homeFollowingCache.has(targetId);
+ button.disabled=true;
+ try{
+  if(wasFollowing){
+   const {error}=await supabaseClient.from("user_follows").delete().eq("follower_id",homeCurrentUserId).eq("followed_id",targetId);
+   if(error)throw error;
+   homeFollowingCache.delete(targetId);
+  }else{
+   const {error}=await supabaseClient.from("user_follows").insert({follower_id:homeCurrentUserId,followed_id:targetId});
+   if(error)throw error;
+   homeFollowingCache.add(targetId);
+  }
+  renderHomeRooms();
+ }catch(error){
+  console.error("Follow action failed:",error);
+  alert("تعذر تحديث المتابعة: "+(error.message||"حاول مرة أخرى"));
+  button.disabled=false;
+ }
+}
 function openAuth(){
   document.getElementById('authBox').style.display='flex';
   updateAuthStatus();
