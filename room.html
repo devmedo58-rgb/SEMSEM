@@ -425,25 +425,28 @@ async function showSeatAdminMenu(person,seatNumber){
   moveButton.addEventListener("click",async()=>{moveButton.disabled=true;try{if(!room.localParticipant.isMicrophoneEnabled){await toggleMic();}if(room.localParticipant.isMicrophoneEnabled){const moved=await moveToMicSeat(seatNumber);if(moved)backdrop.remove();else moveButton.disabled=false;}else{updateStatus("افتح المايك الأول عشان تنتقل للمقعد");moveButton.disabled=false;}}catch(error){updateStatus("تعذر الانتقال: "+(error?.message||"حاول مرة أخرى"));moveButton.disabled=false;}});
   card.append(moveButton);
  }
- const seatMuteButton=document.createElement("button");seatMuteButton.type="button";seatMuteButton.className=mutedMicSeats.has(seatNumber)?"safe":"danger";seatMuteButton.textContent=mutedMicSeats.has(seatNumber)?"🔊 فك ميوت المايك":"🔇 ميوت المايك نهائيًا";
- seatMuteButton.addEventListener("click",async()=>{seatMuteButton.disabled=true;try{
-  const muted=!mutedMicSeats.has(seatNumber);
-  await callMicControl("set_seat_mute",{seatNumber,muted,targetIdentity:person?.identity||""});
-  if(muted){mutedMicSeats.add(seatNumber);openMicSeats.delete(seatNumber);}else mutedMicSeats.delete(seatNumber);
-  drawSeats();backdrop.remove();addFeed(muted?"🔇 تم قفل المايك رقم "+seatNumber:"🔊 تم فك الميوت عن المايك رقم "+seatNumber);
- }catch(error){updateStatus("تعذر تغيير ميوت المايك: "+(error?.message||"حاول مرة أخرى"));seatMuteButton.disabled=false;}});
- card.append(seatMuteButton);
+ const protectedPerson=!!person&&(person.identity===hostIdentity||roomAdminIds.has(person.identity));
+ if(!person||!protectedPerson||isRoomOwner){
+  const seatMuteButton=document.createElement("button");seatMuteButton.type="button";seatMuteButton.className=mutedMicSeats.has(seatNumber)?"safe":"danger";seatMuteButton.textContent=mutedMicSeats.has(seatNumber)?"🔊 فك ميوت المايك":"🔇 ميوت المايك نهائيًا";
+  seatMuteButton.addEventListener("click",async()=>{seatMuteButton.disabled=true;try{
+   const muted=!mutedMicSeats.has(seatNumber);
+   await callMicControl("set_seat_mute",{seatNumber,muted,targetIdentity:person?.identity||""});
+   if(muted){mutedMicSeats.add(seatNumber);openMicSeats.delete(seatNumber);}else mutedMicSeats.delete(seatNumber);
+   drawSeats();backdrop.remove();addFeed(muted?"🔇 تم قفل المايك رقم "+seatNumber:"🔊 تم فك الميوت عن المايك رقم "+seatNumber);
+  }catch(error){updateStatus("تعذر تغيير ميوت المايك: "+(error?.message||"حاول مرة أخرى"));seatMuteButton.disabled=false;}});
+  card.append(seatMuteButton);
+ }
  if(person){
   const makeButton=(label,action,className)=>{const button=document.createElement("button");button.type="button";button.textContent=label;if(className)button.className=className;button.addEventListener("click",async()=>{button.disabled=true;try{await callMicControl(action,{targetIdentity:person.identity});backdrop.remove();addFeed(action==="revoke"?"🔇 تم قفل مايك "+participantLabel(person):action==="kick"?"🚪 تم طرد "+participantLabel(person)+" من الغرفة":"🎙️ تم فتح مايك "+participantLabel(person));await refreshMicRequests();await refreshMicStatus();drawSeats();}catch(error){updateStatus("تعذر تنفيذ الأمر: "+(error?.message||"حاول مرة أخرى"));button.disabled=false;}});card.append(button);};
   const profile=document.createElement("button");profile.textContent="👤 عرض البروفايل";profile.addEventListener("click",()=>{backdrop.remove();showSeatProfile(person);});
-  if(!roomAdminIds.has(person.identity))makeButton(person.isMicrophoneEnabled?"🔇 قفل المايك للعضو":"🎙️ فتح المايك للعضو",person.isMicrophoneEnabled?"revoke":"approve",person.isMicrophoneEnabled?"danger":"safe");
+  if(!protectedPerson||isRoomOwner)makeButton(person.isMicrophoneEnabled?"🔇 قفل المايك للعضو":"🎙️ فتح المايك للعضو",person.isMicrophoneEnabled?"revoke":"approve",person.isMicrophoneEnabled?"danger":"safe");
   if(isRoomOwner){
    const alreadyAdmin=roomAdminIds.has(person.identity);
    const adminButton=document.createElement("button");adminButton.type="button";adminButton.className=alreadyAdmin?"danger":"safe";adminButton.textContent=alreadyAdmin?"👑 سحب رتبة الأدمن":"👑 تعيين العضو كأدمن";
    adminButton.addEventListener("click",async()=>{adminButton.disabled=true;try{await callMicControl("set_admin",{targetIdentity:person.identity,enabled:!alreadyAdmin});await refreshRoomAdmins();backdrop.remove();addFeed(alreadyAdmin?"تم سحب رتبة الأدمن من "+participantLabel(person):"👑 تم تعيين "+participantLabel(person)+" أدمن");drawSeats();}catch(error){updateStatus("تعذر تغيير رتبة الأدمن: "+(error?.message||"حاول مرة أخرى"));adminButton.disabled=false;}});
    card.append(adminButton);
   }
-  makeButton("🚪 طرد من الغرفة","kick","danger");card.append(profile);
+  if(!protectedPerson||isRoomOwner)makeButton("🚪 طرد من الغرفة","kick","danger");card.append(profile);
  }
  backdrop.append(card);backdrop.addEventListener("click",event=>{if(event.target===backdrop)backdrop.remove();});document.body.append(backdrop);
 }
