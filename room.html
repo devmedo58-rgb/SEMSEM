@@ -126,6 +126,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <button class="gift" data-gift="ماسة" data-cost="200"><strong>💎</strong>ماسة<small>200 💎</small></button>
 </div>
 <div class="gift-send"><select id="giftRecipient"><option value="">اختار العضو اللي هتبعتله الهدية</option></select><button id="sendGiftBtn">إرسال الهدية 🎁</button></div>
+<button id="testCannonGiftBtn" class="main-btn secondary" style="width:100%;margin:5px 0;border:1px solid #ffc94a;color:#ffd36a">🎁 هدية اختبار المدفع المجانية — 500 ألف (مرة واحدة)</button>
 <section class="gift-inventory" id="giftInventory"><h3>🎒 شنطة هدايا المدفع</h3><div class="inventory-items" id="giftInventoryItems">ادخل الغرفة لعرض هداياك.</div></section>
 <div class="chat-input"><input id="chatText" placeholder="اكتب رسالة..." maxlength="180"><button id="sendBtn">إرسال</button></div>
 </div>
@@ -681,6 +682,27 @@ async function toggleMic(){
  }catch(err){micOn=false;micBtn.textContent="🎙️ فتح المايك";const reason=err?.name==="NotAllowedError"?"اسمح لـ Chrome باستخدام الميكروفون من إعدادات الموقع.":err?.name==="NotFoundError"?"مش لاقي ميكروفون متصل بالجهاز.":(err?.message||"تحقق من إذن الميكروفون واتصال الإنترنت.");updateStatus("تعذر تشغيل المايك: "+reason);console.error("Microphone error:",err);}
  finally{micBtn.disabled=!isHost&&!micApproved&&!micOpenForAll&&!seatMicAccess;}
 }
+async function sendFreeCannonTestGift(){
+ if(!room||!joined){updateStatus("ادخل الغرفة الأول");return;}
+ if(!room.localParticipant.isMicrophoneEnabled){updateStatus("افتح المايك الأول عشان تستخدم هدية الاختبار 🎙️");return;}
+ const btn=document.getElementById("testCannonGiftBtn");btn.disabled=true;
+ try{
+  const giftId="free-cannon-test-"+myIdentity()+"-"+Date.now()+"-"+Math.random().toString(36).slice(2);
+  const result=await callWallet("test_cannon_gift",{giftId});
+  balance=Number(result.balance)||balance;saveWallet();await loadWallet();await loadCannonState();await loadGiftInventory();
+  addFeed("🎁 استخدمت هدية اختبار المدفع المجانية — 500,000 كوين بدون خصم من رصيدك!");
+  (result.fires||[]).forEach(f=>{
+   const rewardEmoji=["🌹","💗","⭐","🎈"][Math.floor(Math.random()*4)];
+   addFeed("💥 مدفع 500 ألف ضرب تلقائيًا! 🎁");
+   addFeed("🎁 المدفع وزّع هدايا خفيفة على الموجودين: "+rewardEmoji);
+   sendRoomData({type:"CANNON_FIRE",level:Number(f.level),round:Number(f.round),threshold:Number(f.threshold)||500000,winners:[],rewardEmoji}).catch(error=>console.warn("Test cannon announcement failed",error));
+  });
+  updateStatus("تم إطلاق مدفع 500 ألف بالهدية المجانية! 💥");
+ }catch(err){
+  updateStatus("تعذر استخدام الهدية المجانية: "+(err?.message||"حاول مرة تانية"));
+  console.error("Free cannon test gift error:",err);
+ }finally{btn.disabled=false;}
+}
 async function sendGift(){
  if(!room||!joined){updateStatus("ادخل الغرفة الأول عشان تبعت هدية");return;}
  const recipientId=document.getElementById("giftRecipient").value;
@@ -719,6 +741,7 @@ async function sendGift(){
 
 joinBtn.addEventListener("click",joinRoom);micBtn.addEventListener("click",toggleMic);document.getElementById("toggleMicAllBtn").addEventListener("click",toggleAllMics);document.getElementById("managerSeatUpBtn").addEventListener("click",()=>manageSelectedMember("approve"));document.getElementById("managerKickBtn").addEventListener("click",()=>manageSelectedMember("kick"));
 document.getElementById("sendGiftBtn").addEventListener("click",sendGift);
+document.getElementById("testCannonGiftBtn").addEventListener("click",sendFreeCannonTestGift);
 document.getElementById("transferBtn").addEventListener("click",transferCoins);
 document.querySelectorAll("[data-coins]").forEach(btn=>btn.addEventListener("click",()=>claimCoins(Number(btn.dataset.coins))));
 document.querySelectorAll(".gift").forEach(btn=>btn.addEventListener("click",()=>{selectedGift={name:btn.dataset.gift,cost:Number(btn.dataset.cost)};document.querySelectorAll(".gift").forEach(b=>b.style.outline="none");btn.style.outline="2px solid #ffc94a";updateStatus("اخترت هدية "+selectedGift.name+" – "+selectedGift.cost+" كوين");}));
