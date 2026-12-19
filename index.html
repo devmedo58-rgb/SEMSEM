@@ -228,14 +228,33 @@ function makeMemberId(userId){ return 'DS'+userId.replace(/-/g,'').slice(0,8).to
 
 async function syncProfileRow(user, displayName){
   const publicId=makeMemberId(user.id);
-  const {error}=await supabaseClient
+  const safeName=displayName || 'عضو سمسم';
+
+  // Existing members may update only their display name.
+  // The public_id is written only when creating a new profile row.
+  const {data:existing,error:readError}=await supabaseClient
     .from('profiles')
-    .upsert({
-      id:user.id,
-      public_id:publicId,
-      display_name:displayName || 'عضو سمسم'
-    },{onConflict:'id'});
-  if(error) throw error;
+    .select('id')
+    .eq('id',user.id)
+    .maybeSingle();
+  if(readError) throw readError;
+
+  if(existing){
+    const {error:updateError}=await supabaseClient
+      .from('profiles')
+      .update({display_name:safeName})
+      .eq('id',user.id);
+    if(updateError) throw updateError;
+  }else{
+    const {error:insertError}=await supabaseClient
+      .from('profiles')
+      .insert({
+        id:user.id,
+        public_id:publicId,
+        display_name:safeName
+      });
+    if(insertError) throw insertError;
+  }
   return publicId;
 }
 
