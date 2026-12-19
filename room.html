@@ -366,18 +366,20 @@ function drawSeats(){
  seatsEl.innerHTML="";const people=participantsOnMic();countEl.textContent=String(people.filter(Boolean).length);
  for(let i=0;i<20;i++){
   const person=people[i],seat=document.createElement("button");seat.type="button";
-  const seatLocked=mutedMicSeats.has(i+1)||(!micOpenForAll&&!person&&!openMicSeats.has(i+1));
-   seat.className="seat"+(person?" occupied":"")+(pendingRequests.has(person?.identity)?" requested":"")+(seatLocked?" locked":"");
+  const seatMuted=mutedMicSeats.has(i+1);
+   const seatLocked=seatMuted||(!micOpenForAll&&!person&&!openMicSeats.has(i+1));
+   seat.className="seat"+(person?" occupied":"")+(pendingRequests.has(person?.identity)?" requested":"")+(seatLocked?" locked":"")+(seatMuted?" muted-seat":"");
   seat.disabled=!joined;seat.setAttribute("aria-label",person?"عرض بروفايل "+participantLabel(person):"الصعود إلى المايك – المقعد "+(i+1));
   seat.addEventListener("click",()=>person?(isHost?showSeatAdminMenu(person,i+1):showSeatProfile(person)):((isHost)?showSeatAdminMenu(null,i+1):handleEmptySeat(i+1)));
   const avatar=document.createElement("div");avatar.className="avatar";
    const savedProfile=person?participantProfiles.get(person.identity):null;
    if(person&&savedProfile?.avatar_url){const photo=document.createElement("img");photo.src=savedProfile.avatar_url;photo.alt="";photo.loading="lazy";photo.onerror=()=>{photo.remove();avatar.textContent=person.isLocal?"👑":"👤";};avatar.append(photo);}
-   else avatar.textContent=person?(person.isLocal?"👑":"👤"):(seatLocked?"🔒🪑":(openMicSeats.has(i+1)?"🔓🎙️":"🪑"));
+   else avatar.textContent=person?(person.isLocal?"👑":"👤"):(seatMuted?"🔇":(seatLocked?"🔒🪑":(openMicSeats.has(i+1)?"🔓🎙️":"🪑")));
   const num=document.createElement("span");num.className="seat-num";num.textContent=String(i+1);
-  const name=document.createElement("span");name.className="seat-name";name.textContent=person?participantLabel(person):(seatLocked?"الميكروفون مقفول 🔒":(openMicSeats.has(i+1)?"مايك مفتوح 🎙️":"اضغط للصعود"));
+  const name=document.createElement("span");name.className="seat-name";name.textContent=person?participantLabel(person):(seatMuted?"المايك عليه ميوت 🔇":(seatLocked?"الميكروفون مقفول 🔒":(openMicSeats.has(i+1)?"مايك مفتوح 🎙️":"اضغط للصعود")));
   seat.append(avatar,num,name);
-  if(seatLocked&&person){const lock=document.createElement("span");lock.className="mic-state";lock.textContent="🔒";seat.append(lock);}
+  if(seatMuted){const mute=document.createElement("span");mute.className="mic-state";mute.textContent="🔇";mute.title="المايك عليه ميوت من الإدارة";seat.append(mute);}
+   else if(seatLocked&&person){const lock=document.createElement("span");lock.className="mic-state";lock.textContent="🔒";seat.append(lock);}
   else if(person){const mic=document.createElement("span");mic.className="mic-state";mic.textContent="🎙️";seat.append(mic);}
   seatsEl.append(seat);
  }
