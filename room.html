@@ -419,6 +419,7 @@ const openMicSeats=new Set();
 const roomAdminIds=new Set();
 let seatMicAccess=false;
 let seatMicAccessSeat=0;
+let selfMicMuted=false;
 async function refreshSeatMutes(){
  if(!joined)return;
  try{
@@ -442,7 +443,7 @@ async function syncLocalSeatMute(seatNumber){
   const publication=room.localParticipant.getTrackPublication(Track.Source.Microphone);
   const track=publication?.track;
   if(track){
-   if(state.muted){if(!track.isMuted)await track.mute();}
+   if(state.muted||selfMicMuted){if(!track.isMuted)await track.mute();}
    else if(track.isMuted){await track.unmute();}
   }
   micOn=!!room.localParticipant.isMicrophoneEnabled;
@@ -786,11 +787,11 @@ async function toggleMic(){
     const permissionStream=await navigator.mediaDevices.getUserMedia({audio:true});permissionStream.getTracks().forEach(track=>track.stop());
     await room.localParticipant.setMicrophoneEnabled(true);
    }
-   micOn=true;micBtn.textContent="🔇 قفل المايك";updateStatus("🎙️ المايك مفتوح وتقدر تتكلم");
+   selfMicMuted=false;micOn=true;micBtn.textContent="🔇 قفل المايك";updateStatus("🎙️ المايك مفتوح وتقدر تتكلم");
   }else{
    if(localTrack){await localTrack.mute();}
    else{await room.localParticipant.setMicrophoneEnabled(false);}
-   micOn=false;micBtn.textContent="🎙️ فتح المايك";updateStatus("تم قفل المايك — أنت لسه قاعد على الكرسي 🔇");
+   selfMicMuted=true;micOn=false;micBtn.textContent="🎙️ فتح المايك";updateStatus("تم قفل المايك — أنت لسه قاعد على الكرسي 🔇");
   }
   drawSeats();
  }catch(err){micOn=!!room.localParticipant.isMicrophoneEnabled;micBtn.textContent=micOn?"🔇 قفل المايك":"🎙️ فتح المايك";const reason=err?.name==="NotAllowedError"?"اسمح لـ Chrome باستخدام الميكروفون من إعدادات الموقع.":err?.name==="NotFoundError"?"مش لاقي ميكروفون متصل بالجهاز.":(err?.message||"تحقق من إذن الميكروفون واتصال الإنترنت.");updateStatus("تعذر تشغيل المايك: "+reason);console.error("Microphone error:",err);}
