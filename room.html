@@ -240,8 +240,24 @@ async function refreshSeatMutes(){
    if(room?.localParticipant?.isMicrophoneEnabled){await room.localParticipant.setMicrophoneEnabled(false);micOn=false;micBtn.textContent="🎙️ فتح المايك";updateStatus("الإدارة قفلت المايك على الكرسي ده 🔒");}
   }
   micBtn.disabled=!isHost&&!micApproved&&!micOpenForAll&&!seatMicAccess;
+  const mySeat=micSeatPreferences.get(myIdentity());
+  if(mySeat)await syncLocalSeatMute(mySeat);
   drawSeats();
  }catch(error){console.warn("Could not refresh microphone seat settings",error);}
+}
+async function syncLocalSeatMute(seatNumber){
+ if(!joined||!room||!Number.isInteger(Number(seatNumber)))return;
+ try{
+  const state=await callMicControl("apply_seat_mute",{seatNumber:Number(seatNumber)});
+  const publication=room.localParticipant.getTrackPublication(Track.Source.Microphone);
+  const track=publication?.track;
+  if(track){
+   if(state.muted){if(!track.isMuted)await track.mute();}
+   else if(track.isMuted){await track.unmute();}
+  }
+  micOn=!!room.localParticipant.isMicrophoneEnabled;
+  micBtn.textContent=micOn?"🔇 قفل المايك":"🎙️ فتح المايك";
+ }catch(error){console.warn("Could not sync local microphone mute state",error);}
 }
 async function refreshRoomAdmins(){
  if(!joined)return;
@@ -265,10 +281,8 @@ async function moveToMicSeat(seatNumber){
  try{
   const permission=await callMicControl("apply_seat_mute",{seatNumber});
   if(permission.muted||!permission.microphoneAllowed){
-   mutedMicSeats.add(seatNumber);
-   await room.localParticipant.setMicrophoneEnabled(false);
-   micOn=false;micBtn.textContent="🎙️ فتح المايك";drawSeats();
-   updateStatus("المقعد ده مقفول 🔒 مش هتقدر تنتقل عليه");
+   mutedMicSeats.add(seatNumber);drawSeats();
+   updateStatus("المقعد ده عليه ميوت 🔇 مش هتقدر تنتقل عليه");
    return false;
   }
   seatMicAccess=!!permission.seatOpen&&!micOpenForAll&&!micApproved&&!isHost;
@@ -391,6 +405,7 @@ async function handleEmptySeat(seatNumber){
  if(!isHost&&!micOpenForAll&&!micApproved){
   try{
    const permission=await callMicControl("apply_seat_mute",{seatNumber});
+   if(permission.muted){mutedMicSeats.add(seatNumber);drawSeats();updateStatus("الكرسي ده عليه ميوت 🔇 مش متاح للصعود");return;}
    if(!permission.microphoneAllowed){updateStatus("الميكروفونات مقفولة من الإدارة 🔒 الكرسي ده مش مفتوح للصعود");return;}
    seatMicAccess=!!permission.seatOpen;
    seatMicAccessSeat=seatMicAccess?seatNumber:0;
@@ -489,6 +504,10 @@ function handleRoomData(payload,participant){
   if(msg.type==="CHAT_MESSAGE"){const sender=msg.name||participant?.name||participant?.identity||"عضو";const inbox=readLocal(messagesKey());inbox.push({name:sender,text:String(msg.text||"").slice(0,180),date:new Date().toLocaleString("ar-EG")});localStorage.setItem(messagesKey(),JSON.stringify(inbox.slice(-100)));const p=document.createElement("p");p.textContent="💬 "+sender+": "+String(msg.text||"").slice(0,180);feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
   else if(msg.type==="HOST_INFO"&&msg.identity){hostIdentity=msg.identity;}
   else if(msg.type==="MIC_SEAT_POSITION"&&participant?.identity===msg.identity&&Number.isInteger(Number(msg.seatNumber))&&Number(msg.seatNumber)>=1&&Number(msg.seatNumber)<=20){micSeatPreferences.set(msg.identity,Number(msg.seatNumber));drawSeats();}
+  else if(msg.type==="MIC_MUTE_SYNC"&&Number.isInteger(Number(msg.seatNumber))&&Number(msg.seatNumber)>=1&&Number(msg.seatNumber)<=20){
+   const mySeat=micSeatPreferences.get(myIdentity());
+   if(mySeat===Number(msg.seatNumber))syncLocalSeatMute(mySeat).then(()=>drawSeats()).catch(error=>console.warn("Mute sync failed",error));
+  }
   else if(msg.type==="MIC_SEAT_POSITION_REQUEST"){const seatNumber=micSeatPreferences.get(myIdentity());if(room?.localParticipant?.isMicrophoneEnabled&&seatNumber)sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber},participant?.identity?[participant.identity]:undefined).catch(()=>{});}
   else if(msg.type==="COIN_STATUS"&&participant?.identity===msg.identity){const coins=Number(msg.coins);if(Number.isSafeInteger(coins)&&coins>=0&&coins<=1000000000){leaderboardBalances.set(msg.identity,{name:String(msg.name||participant.name||msg.identity).slice(0,40),coins});renderLeaderboard();}}
   else if(msg.type==="COIN_STATUS_REQUEST"){publishMyBalance();}
@@ -554,7 +573,10 @@ async function joinRoom(){
 }
 async function toggleMic(){
  if(!room||!joined)return;if(!isHost&&!micApproved&&!micOpenForAll&&!seatMicAccess){updateStatus("اطلب المايك أو اختار كرسي مفتوح من الإدارة");return;}
- const opening=!room.localParticipant.isMicrophoneEnabled;micBtn.disabled=true;updateStatus(opening?"جاري تشغيل المايك... وافق على إذن الميكروفون لو ظهر":"جاري قفل المايك...");
+ const opening=!room.localParticipant.isMicrophoneEnabled;
+ const currentSeat=micSeatPreferences.get(myIdentity());
+ if(opening&&currentSeat&&mutedMicSeats.has(currentSeat)){updateStatus("المايك عليه ميوت من الإدارة 🔇 استنى لما يتفك الميوت");return;}
+ micBtn.disabled=true;updateStatus(opening?"جاري تشغيل المايك... وافق على إذن الميكروفون لو ظهر":"جاري قفل المايك...");
  try{
   if(opening){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("المتصفح لا يدعم الميكروفون هنا. افتح الرابط من Chrome وتأكد أنه HTTPS.");const permissionStream=await navigator.mediaDevices.getUserMedia({audio:true});permissionStream.getTracks().forEach(track=>track.stop());await room.localParticipant.setMicrophoneEnabled(true);micOn=true;micBtn.textContent="🔇 قفل المايك";updateStatus("🎙️ المايك مفتوح وتقدر تتكلم");}
   else{await room.localParticipant.setMicrophoneEnabled(false);micOn=false;micBtn.textContent="🎙️ فتح المايك";if(!isHost&&!micOpenForAll){try{await callMicControl("leave_mic");micApproved=false;seatMicAccess=false;seatMicAccessSeat=0;}catch(permissionError){console.warn("Could not release microphone permission after leaving the seat",permissionError);}}updateStatus("تم قفل المايك");}
