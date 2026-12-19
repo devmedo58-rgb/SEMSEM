@@ -594,6 +594,23 @@ function renderGiftRecipients(){
  if([...select.options].some(o=>o.value===old))select.value=old;
 }
 
+function showMemberAdminProfile(person){
+ if(!person||!person.identity)return;
+ if(!isHost){showSeatProfile(person);return;}
+ const old=document.getElementById("seatAdminBackdrop");if(old)old.remove();
+ const backdrop=document.createElement("div");backdrop.id="seatAdminBackdrop";backdrop.className="seat-admin-backdrop";
+ const card=document.createElement("div");card.className="seat-admin-card";
+ const heading=document.createElement("h3");heading.textContent="👤 إدارة العضو – "+participantLabel(person);card.append(heading);
+ const profile=document.createElement("button");profile.type="button";profile.className="safe";profile.textContent="👤 عرض البروفايل";profile.addEventListener("click",()=>{backdrop.remove();showSeatProfile(person);});card.append(profile);
+ const action=(label,run,kind="safe")=>{const b=document.createElement("button");b.type="button";b.className=kind;b.textContent=label;b.addEventListener("click",async()=>{b.disabled=true;try{await run();backdrop.remove();drawSeats();await refreshMicStatus();}catch(error){updateStatus("تعذر تنفيذ الأمر: "+(error?.message||"حاول مرة أخرى"));b.disabled=false;}});card.append(b);};
+ const protectedPerson=person.identity===hostIdentity||roomAdminIds.has(person.identity);
+ if(!protectedPerson||isRoomOwner){
+  action("🎙️ دعوة للصعود إلى المايك",()=>callMicControl("approve",{targetIdentity:person.identity}));
+  action("🔇 قفل مايك العضو",()=>callMicControl("revoke",{targetIdentity:person.identity}),"danger");
+  action("🚪 طرد من الغرفة",()=>callMicControl("kick",{targetIdentity:person.identity}),"danger");
+ }
+ backdrop.append(card);backdrop.addEventListener("click",e=>{if(e.target===backdrop)backdrop.remove();});document.body.append(backdrop);
+}
 async function showSeatProfile(person){
  if(!person||!person.identity)return;
  const old=document.getElementById("seatProfileBackdrop");if(old)old.remove();
@@ -647,7 +664,7 @@ function openPeopleList(type){
  title.textContent=onMic?"🎙️ الأعضاء على المايك":"👥 الموجودين في الروم";
  list.innerHTML="";
  if(!joined||!people.length){const empty=document.createElement("div");empty.className="people-empty";empty.textContent=joined?"مفيش أعضاء حاليًا":"ادخل الغرفة الأول عشان تشوف الأعضاء";list.append(empty);}
- people.forEach((person,index)=>{const row=document.createElement("div");row.className="people-row";const number=document.createElement("span");number.className="people-number";number.textContent=onMic?String(index+1)+".":"👤";const name=document.createElement("span");name.textContent=participantLabel(person)+(person.isLocal?" (أنت)":"");row.append(number,name);list.append(row);});
+ people.forEach((person,index)=>{const row=document.createElement("button");row.type="button";row.className="people-row";row.style.cssText="width:100%;text-align:right;cursor:pointer;border:0;background:transparent;color:inherit;font:inherit";const number=document.createElement("span");number.className="people-number";number.textContent=onMic?String(index+1)+".":"👤";const name=document.createElement("span");name.textContent=participantLabel(person)+(person.isLocal?" (أنت)":"");const arrow=document.createElement("span");arrow.textContent="›";arrow.style.cssText="margin-inline-start:auto;opacity:.65";row.append(number,name,arrow);row.addEventListener("click",()=>{closePeopleList();if(person.isLocal){showSeatProfile(person);}else if(isHost){showMemberAdminProfile(person);}else{showSeatProfile(person);}});list.append(row);});
  overlay.classList.add("show");overlay.setAttribute("aria-hidden","false");
 }
 function closePeopleList(){const overlay=document.getElementById("peopleOverlay");overlay?.classList.remove("show");overlay?.setAttribute("aria-hidden","true");}
