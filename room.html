@@ -118,6 +118,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 
 body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite alternate}
 @keyframes semsemaGlow{from{filter:drop-shadow(0 0 0 #a020ff)}to{filter:drop-shadow(0 0 13px #a020ff)}}
+
+.mic-mode-picker{display:none;margin:12px 0 4px;padding:11px;border:1px solid #ffc94a;border-radius:14px;background:#170a27}.mic-mode-picker.show{display:block}.mic-mode-picker h4{margin:0 0 5px;color:#ffd36a;font-size:13px}.mic-mode-picker p{margin:0 0 9px;color:#d9c1ef;font-size:11px}.mic-mode-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.mic-mode-options button{padding:10px 3px;border-radius:9px;border:1px solid #75449b;background:#241035;color:#fff;font-weight:bold;font-size:12px}.mic-mode-options button.selected{background:#ffc94a;color:#241035;border-color:#fff}.mic-mode-options button:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -143,8 +145,8 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <button type="button" class="tool-tile" data-room-tool="sound"><b>🔊</b><span id="roomSoundLabel">Sound On</span></button>
 <button type="button" class="tool-tile" data-room-tool="scoreboard"><b>🏆</b>Scoreboard</button>
 <button type="button" class="tool-tile" id="semsema-enable-push"><b>🔔</b><span>تفعيل الإشعارات</span></button>
-</div><p class="tool-hint">كل أدوات الروم مجمعة هنا.</p></section></div>
-<div class="stats"><div class="pill">👥 <span id="count">1</span>/20</div><div class="pill gold">👑 غرفة مميزة</div><div class="pill">💎 <span id="coinTop">500</span></div></div>
+</div><section class="mic-mode-picker" id="micModePicker"><h4>🎙️ اختار عدد المايكات</h4><p id="micModeCurrent">العدد الحالي: 20 مايك</p><div class="mic-mode-options" id="micModeOptions"></div></section><p class="tool-hint">كل أدوات الروم مجمعة هنا.</p></section></div>
+<div class="stats"><div class="pill">👥 <span id="count">1</span>/<span id="micSeatLimit">20</span></div><div class="pill gold">👑 غرفة مميزة</div><div class="pill">💎 <span id="coinTop">500</span></div></div>
 <div class="notice">🎁 أهلاً بيكم في غرفة <b>SemsemA Chat – DS</b> 💜</div>
 <section class="admin-panel" id="adminPanel"><div class="admin-title">👑 إدارة المايكات وطلبات الأعضاء</div><button type="button" id="toggleMicAllBtn">فتح المايك للجميع</button><div class="manager-member-controls"><label for="managerMemberSelect">اختار عضو من الغرفة</label><select id="managerMemberSelect"><option value="">اختار العضو</option></select><div class="manager-member-actions"><button type="button" id="managerSeatUpBtn" class="approve">صعود إلى المايك</button><button type="button" id="managerKickBtn" class="reject">طرد من الغرفة</button></div></div><div id="requestsList"><small>لا توجد طلبات حالياً</small></div></section>
 <section class="host"><div class="host-crown">♛</div><div class="host-ring">👑</div><div class="host-name">𓆩 DARK 𓆪</div><div class="host-meta">مضيف الغرفة • DS</div><div class="host-gift-total">🎁 إجمالي الهدايا <b id="hostGiftCoins">0</b> 💎</div></section>
@@ -187,7 +189,7 @@ const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
 const params=new URLSearchParams(location.search);
 const roomName=params.get("room")||"semsema-lobby";
 const seatsEl=document.getElementById("seats"),statusEl=document.getElementById("status"),countEl=document.getElementById("count"),feedEl=document.getElementById("feed"),joinBtn=document.getElementById("joinBtn"),micBtn=document.getElementById("micBtn");
-let room=null,joined=false,micOn=false,isHost=false,isRoomOwner=false,micApproved=false,micOpenForAll=false,micRefreshTimer=null,balance=500,selectedGift=null,selectedInventoryGift=null,hostIdentity=null,hostGiftCoins=0,currentUser=null,globalCannonChannel=null,cannonBlastTimer=null,globalBannerTimer=null;
+let room=null,joined=false,micOn=false,isHost=false,isRoomOwner=false,micApproved=false,micOpenForAll=false,micSeatCount=20,micRefreshTimer=null,balance=500,selectedGift=null,selectedInventoryGift=null,hostIdentity=null,hostGiftCoins=0,currentUser=null,globalCannonChannel=null,cannonBlastTimer=null,globalBannerTimer=null;
 const leaderboardBalances=new Map();
 const seatStartedAt=new Map();const seatGiftPoints=new Map();const seenGiftEvents=new Set();
 const hostGiftKey=()=>`semsema-host-gifts:${roomName}`;
@@ -206,7 +208,7 @@ async function refreshMicStatus(){
  try{
   const data=await callMicControl("my_status");
   const previousManagerState=isHost,previousMicOpenState=micOpenForAll;isHost=!!data.isManager;
-  micApproved=!!data.microphoneAllowed;micOpenForAll=!!data.micOpenForAll;
+  micApproved=!!data.microphoneAllowed;micOpenForAll=!!data.micOpenForAll;micSeatCount=Math.max(2,Math.min(30,Number(data.micSeatCount)||20));document.getElementById("micSeatLimit").textContent=String(micSeatCount);
   if(previousManagerState!==isHost){renderRequests();if(isHost)refreshMicRequests();}
   if(previousManagerState!==isHost||previousMicOpenState!==micOpenForAll)drawSeats();
   micBtn.disabled=!isHost&&!micApproved&&!micOpenForAll&&!seatMicAccess;
@@ -484,10 +486,10 @@ async function refreshRoomAdmins(){
 }
 function participantsOnMic(){
  const active=participants().filter(person=>!!person.getTrackPublication(Track.Source.Microphone));
- const seats=Array(20).fill(null),unplaced=[];
+ const seats=Array(micSeatCount).fill(null),unplaced=[];
  active.forEach(person=>{
   const preferred=micSeatPreferences.get(person.identity);
-  if(Number.isInteger(preferred)&&preferred>=1&&preferred<=20&&!seats[preferred-1])seats[preferred-1]=person;
+  if(Number.isInteger(preferred)&&preferred>=1&&preferred<=micSeatCount&&!seats[preferred-1])seats[preferred-1]=person;
   else unplaced.push(person);
  });
  unplaced.forEach(person=>{const empty=seats.indexOf(null);if(empty>=0)seats[empty]=person;});
@@ -604,7 +606,7 @@ function updateSeatCounterDisplays(){const now=Date.now();document.querySelector
 setInterval(updateSeatCounterDisplays,1000);
 function drawSeats(){
  seatsEl.innerHTML="";const people=participantsOnMic();const activeIds=new Set(people.filter(Boolean).map(p=>p.identity));for(const id of seatStartedAt.keys())if(!activeIds.has(id))seatStartedAt.delete(id);countEl.textContent=String(people.filter(Boolean).length);
- for(let i=0;i<20;i++){
+ for(let i=0;i<micSeatCount;i++){
   const person=people[i],seat=document.createElement("button");seat.type="button";
   const seatMuted=mutedMicSeats.has(i+1);
    const seatLocked=seatMuted||(!micOpenForAll&&!person&&!openMicSeats.has(i+1));
@@ -735,9 +737,9 @@ function handleRoomData(payload,participant){
  try{
   const msg=JSON.parse(new TextDecoder().decode(payload));
   if(msg.type==="CHAT_MESSAGE"){const sender=msg.name||participant?.name||participant?.identity||"عضو";const inbox=readLocal(messagesKey());inbox.push({name:sender,text:String(msg.text||"").slice(0,180),date:new Date().toLocaleString("ar-EG")});localStorage.setItem(messagesKey(),JSON.stringify(inbox.slice(-100)));const p=document.createElement("p");p.textContent="💬 "+sender+": "+String(msg.text||"").slice(0,180);feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
-  else if(msg.type==="HOST_INFO"&&msg.identity){hostIdentity=msg.identity;}
-  else if(msg.type==="MIC_SEAT_POSITION"&&participant?.identity===msg.identity&&Number.isInteger(Number(msg.seatNumber))&&Number(msg.seatNumber)>=1&&Number(msg.seatNumber)<=20){micSeatPreferences.set(msg.identity,Number(msg.seatNumber));drawSeats();}
-  else if(msg.type==="MIC_MUTE_SYNC"&&Number.isInteger(Number(msg.seatNumber))&&Number(msg.seatNumber)>=1&&Number(msg.seatNumber)<=20){
+  else if(msg.type==="HOST_INFO"&&msg.identity){hostIdentity=msg.identity;}\n  else if(msg.type==="MIC_SEAT_COUNT"&&participant?.identity===hostIdentity){const next=Math.max(2,Math.min(30,Number(msg.micSeatCount)||20));micSeatCount=next;document.getElementById("micSeatLimit").textContent=String(next);drawSeats();}
+  else if(msg.type==="MIC_SEAT_POSITION"&&participant?.identity===msg.identity&&Number.isInteger(Number(msg.seatNumber))&&Number(msg.seatNumber)>=1&&Number(msg.seatNumber)<=30){micSeatPreferences.set(msg.identity,Number(msg.seatNumber));drawSeats();}
+  else if(msg.type==="MIC_MUTE_SYNC"&&Number.isInteger(Number(msg.seatNumber))&&Number(msg.seatNumber)>=1&&Number(msg.seatNumber)<=30){
    const mySeat=micSeatPreferences.get(myIdentity());
    if(mySeat===Number(msg.seatNumber))syncLocalSeatMute(mySeat).then(()=>drawSeats()).catch(error=>console.warn("Mute sync failed",error));
   }
@@ -974,19 +976,19 @@ const roomToolsOverlay=document.getElementById("roomToolsOverlay");
 const roomToolsNames={pk:"PK", "red-envelope":"Red Envelope",games:"Game Center",lottery:"Lottery","clean-text":"Clean Text",music:"Music","voice-effect":"Voice Effect","lock-room":"Lock Room","mic-mode":"Mic Mode",background:"Background","kick-record":"Kick Record","visual-effect":"Visual Effect",share:"Share",sound:"Sound",scoreboard:"Scoreboard"};
 function closeRoomTools(){roomToolsOverlay?.classList.remove("show");roomToolsOverlay?.setAttribute("aria-hidden","true");}
 document.getElementById("openRoomTools")?.addEventListener("click",()=>{roomToolsOverlay.classList.add("show");roomToolsOverlay.setAttribute("aria-hidden","false");});
-document.getElementById("closeRoomTools")?.addEventListener("click",closeRoomTools);
+document.getElementById("closeRoomTools")?.addEventListener("click",()=>{micModePicker?.classList.remove("show");closeRoomTools();});
 roomToolsOverlay?.addEventListener("click",e=>{if(e.target===roomToolsOverlay)closeRoomTools();});
 document.getElementById("roomToolsGrid")?.addEventListener("click",async e=>{const btn=e.target.closest("[data-room-tool]");if(!btn)return;const tool=btn.dataset.roomTool;
  if(tool==="share"){const url=location.href;try{if(navigator.share)await navigator.share({title:"SemsemA Chat",text:"تعالى ادخل الروم معانا 💜",url});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);updateStatus("تم نسخ رابط الغرفة");}else updateStatus("رابط الغرفة: "+url);}catch(err){if(err?.name!=="AbortError")updateStatus("تعذر مشاركة الرابط");}return;}
  if(tool==="sound"){const muted=btn.dataset.muted==="1";const next=!muted;btn.dataset.muted=next?"1":"0";document.getElementById("roomSoundLabel").textContent=next?"Sound Off":"Sound On";if(room){participants().forEach(person=>{if(person===room.localParticipant)return;person.getTrackPublications().forEach(pub=>{if(pub.kind==="audio"&&pub.track?.setVolume)pub.track.setVolume(next?0:1);});});}updateStatus(next?"تم كتم صوت الغرفة على جهازك":"تم تشغيل صوت الغرفة على جهازك");return;}
  if(tool==="scoreboard"){closeRoomTools();openNav("rank");return;}
  if(tool==="clean-text"){if(!joined){updateStatus("ادخل الغرفة الأول");return;}if(!confirm("تمسح سجل الرسائل الظاهر على جهازك فقط؟"))return;feedEl.innerHTML="<p>🧹 تم تنظيف سجل الرسائل على جهازك.</p>";updateStatus("تم تنظيف سجل الرسائل على جهازك فقط؛ لم يتم حذف رسائل الأعضاء الآخرين.");closeRoomTools();return;}
- if(tool==="mic-mode"){closeRoomTools();if(!joined){updateStatus("ادخل الغرفة الأول");return;}if(!isHost){updateStatus("تغيير وضع المايك متاح لصاحب الغرفة فقط 👑");return;}await toggleAllMics();return;}
+ if(tool==="mic-mode"){if(!joined){updateStatus("ادخل الغرفة الأول");return;}if(!isRoomOwner){updateStatus("تغيير عدد المايكات متاح لصاحب الغرفة فقط 👑");return;}micModePicker.classList.add("show");document.getElementById("micModeCurrent").textContent="العدد الحالي: "+micSeatCount+" مايك";micModeOptions.querySelectorAll("button").forEach(b=>b.classList.toggle("selected",Number(b.dataset.micCount)===micSeatCount));return;}
  if(tool==="background"){const themes=[["#080414","#35105f","#05020c"],["#071522","#123e58","#030b14"],["#1b0710","#64203d","#090208"],["#10130a","#3b4b1d","#050802"]];let index=Number(localStorage.getItem("semsema-room-bg")||0);index=(index+1)%themes.length;localStorage.setItem("semsema-room-bg",String(index));const t=themes[index];document.querySelector(".app").style.background="linear-gradient(180deg,#10051bdc,#080311f2),radial-gradient(ellipse at 50% 32%,"+t[1]+" 0,"+t[0]+" 48%,"+t[2]+" 100%)";document.body.style.background="radial-gradient(ellipse at 50% 32%,"+t[1]+" 0,"+t[0]+" 48%,"+t[2]+" 100%)";updateStatus("تم تغيير خلفية الغرفة على جهازك 🖼️");return;}
  if(tool==="visual-effect"){const active=document.body.classList.toggle("semsema-visual-effect");btn.dataset.active=active?"1":"0";updateStatus(active?"تم تشغيل اللمعة البصرية على جهازك ✨":"تم إيقاف اللمعة البصرية");return;}
  updateStatus("أداة "+(roomToolsNames[tool]||tool)+" لسه محتاجة تنفيذ وربط.");
 });
-const walletOverlay=document.getElementById("walletOverlay");
+const micModePicker=document.getElementById("micModePicker"),micModeOptions=document.getElementById("micModeOptions");for(let n=2;n<=30;n++){const option=document.createElement("button");option.type="button";option.textContent=String(n);option.dataset.micCount=String(n);option.addEventListener("click",async()=>{if(!joined||!isRoomOwner)return;const next=Number(option.dataset.micCount);micModeOptions.querySelectorAll("button").forEach(b=>b.disabled=true);try{const result=await callMicControl("set_mic_seat_count",{micSeatCount:next});micSeatCount=Number(result.micSeatCount)||next;document.getElementById("micSeatLimit").textContent=String(micSeatCount);document.getElementById("micModeCurrent").textContent="العدد الحالي: "+micSeatCount+" مايك";micModeOptions.querySelectorAll("button").forEach(b=>b.classList.toggle("selected",Number(b.dataset.micCount)===micSeatCount));drawSeats();await sendRoomData({type:"MIC_SEAT_COUNT",micSeatCount});updateStatus("تم تغيير عدد المايكات إلى "+micSeatCount+" 🎙️");micModePicker.classList.remove("show");closeRoomTools();}catch(error){updateStatus("تعذر تغيير عدد المايكات: "+(error?.message||"حاول مرة تانية"));}finally{micModeOptions.querySelectorAll("button").forEach(b=>b.disabled=false);}});micModeOptions.append(option);}const walletOverlay=document.getElementById("walletOverlay");
 document.getElementById("openWalletBox")?.addEventListener("click",()=>{walletOverlay?.classList.add("show");walletOverlay?.setAttribute("aria-hidden","false");});
 document.getElementById("closeWalletBox")?.addEventListener("click",()=>{walletOverlay?.classList.remove("show");walletOverlay?.setAttribute("aria-hidden","true");});
 walletOverlay?.addEventListener("click",event=>{if(event.target===walletOverlay){walletOverlay.classList.remove("show");walletOverlay.setAttribute("aria-hidden","true");}});
