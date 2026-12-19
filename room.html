@@ -82,6 +82,18 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .seat-profile-badge strong{display:block;font-size:22px}
 .seat-profile-muted{color:#cbb5dc;font-size:12px}
 
+
+.cannon-panel{margin:14px 0;padding:13px;border:1px solid #9d63d6;border-radius:16px;background:linear-gradient(145deg,#21103a,#120820);box-shadow:0 8px 24px #0005}
+.cannon-panel h3{margin:0 0 5px;color:#ffd36a;font-size:16px}
+.cannon-note{display:block;color:#d8c1ed;font-size:11px;line-height:1.6;margin-bottom:10px}
+.cannon-row{padding:9px 0;border-top:1px solid #ffffff18}
+.cannon-row:first-child{border-top:0}
+.cannon-row-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:6px}
+.cannon-row-head b{color:#fff}.cannon-row-head span{color:#ffd36a;white-space:nowrap}
+.cannon-track{height:9px;border-radius:20px;background:#ffffff20;overflow:hidden}
+.cannon-fill{height:100%;width:0;border-radius:20px;background:linear-gradient(90deg,#a020ff,#ffcf59);transition:width .35s}
+.cannon-meta{display:flex;justify-content:space-between;color:#cdb5e6;font-size:10px;margin-top:4px}
+.coin-store button:disabled{opacity:.45;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -99,8 +111,13 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div class="controls"><button class="main-btn" id="joinBtn">🚪 دخول الغرفة</button><button class="main-btn secondary" id="micBtn" disabled>🎙️ فتح المايك</button></div>
 <div class="wallet"><span>💎 رصيدك من الكوينز</span><b><span id="coinBalance">500</span> كوين</b></div>
 <section class="coin-transfer"><h3>💸 تحويل كوينز لعضو</h3><select id="transferRecipient"><option value="">اختار العضو المستلم</option></select><input id="transferAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="اكتب عدد الكوينز"><button type="button" id="transferBtn">تحويل الكوينز 💎</button><small>التحويل التجريبي يعمل بين أعضاء متصلين بنفس الغرفة فقط.</small></section>
-<section class="coin-store" id="coinStore" style="display:none"><h3>💎 متجر الكوينز التجريبي</h3><p>اختار باقة واضغط استلام لإضافة الكوينز لرصيدك على هذا الجهاز.</p><div class="coin-packs"><div class="coin-pack"><b>1,000 💎</b><button type="button" data-coins="1000">استلام الباقة</button></div><div class="coin-pack"><b>5,000 💎</b><button type="button" data-coins="5000">استلام الباقة</button></div><div class="coin-pack"><b>10,000 💎</b><button type="button" data-coins="10000">استلام الباقة</button></div><div class="coin-pack"><b>25,000 💎</b><button type="button" data-coins="25000">استلام الباقة</button></div></div><div class="coin-history" id="coinHistory"><h4>📜 سجل الشحن</h4><p>لا توجد عمليات شحن بعد.</p></div></section>
+<section class="coin-store" id="coinStore" style="display:none"><h3>💎 متجر الكوينز التجريبي</h3><p>رصيد البداية 500 كوين لكل حساب. شحن الباقات متوقف حاليًا لحد ما نضيف وسيلة شحن آمنة.</p><div class="coin-packs"><div class="coin-pack"><b>1,000 💎</b><button type="button" disabled>غير متاح حاليًا</button></div><div class="coin-pack"><b>5,000 💎</b><button type="button" disabled>غير متاح حاليًا</button></div><div class="coin-pack"><b>10,000 💎</b><button type="button" disabled>غير متاح حاليًا</button></div><div class="coin-pack"><b>25,000 💎</b><button type="button" disabled>غير متاح حاليًا</button></div></div><div class="coin-history" id="coinHistory"><h4>📜 سجل الكوينز</h4><p>لا توجد عمليات بعد.</p></div></section>
 
+<section class="cannon-panel" id="cannonPanel">
+<h3>💥 مدافع الغرفة Salute</h3>
+<small class="cannon-note">كل هدية بتزوّد عدادات المدافع الأربعة مع بعض. أول ما أي مدفع يكمل هدفه بيضرب تلقائيًا 🎁</small>
+<div id="cannonList"><small>ادخل الغرفة لعرض تقدم المدافع.</small></div>
+</section>
 <div class="gifts" id="giftButtons">
 <button class="gift" data-gift="وردة" data-cost="10"><strong>🌹</strong>وردة<small>10 💎</small></button>
 <button class="gift" data-gift="قلب" data-cost="20"><strong>💗</strong>قلب<small>20 💎</small></button>
@@ -192,13 +209,69 @@ async function toggleAllMics(){
  finally{if(button)button.disabled=false;}
 }
 const myIdentity=()=>room?.localParticipant?.identity||"";
-const walletKey=()=>`semsema-coins:${roomName}:${myIdentity()}`;
-function loadWallet(){const saved=localStorage.getItem(walletKey());balance=saved===null?500:Math.max(0,Number(saved)||0);updateWallet();renderCoinHistory();publishMyBalance();}
-const historyKey=()=>`semsema-coin-history:${roomName}:${myIdentity()}`;
-function renderCoinHistory(){const box=document.getElementById("coinHistory");if(!box)return;let items=[];try{items=JSON.parse(localStorage.getItem(historyKey())||"[]");}catch(e){}box.innerHTML="<h4>📜 سجل الشحن</h4>";if(!items.length){box.insertAdjacentHTML("beforeend","<p>لا توجد عمليات شحن بعد.</p>");return;}items.slice(0,8).forEach(item=>{const p=document.createElement("p");const amount=Number(item.amount).toLocaleString("en-US");p.textContent=item.kind==="transfer-in"?`📥 استلمت ${amount} كوين من ${item.name||"عضو"} – ${item.date}`:item.kind==="transfer-out"?`📤 حولت ${amount} كوين إلى ${item.name||"عضو"} – ${item.date}`:`✅ استلام ${amount} كوين – ${item.date}`;box.append(p);});}
-function claimCoins(amount){if(!joined||!room){updateStatus("ادخل الغرفة الأول وبعدها استلم الباقة");return;}if(!Number.isFinite(amount)||amount<=0)return;balance+=amount;saveWallet();let items=[];try{items=JSON.parse(localStorage.getItem(historyKey())||"[]");}catch(e){}items.unshift({amount,date:new Date().toLocaleString("ar-EG")});localStorage.setItem(historyKey(),JSON.stringify(items.slice(0,30)));renderCoinHistory();updateStatus(`🎉 تم إضافة ${amount.toLocaleString("en-US")} كوين لرصيدك`);addFeed(`💎 تم شحن ${amount.toLocaleString("en-US")} كوين تجريبياً`); }
+async function callWallet(action,extra={}) {
+ const {data,error}=await supabase.functions.invoke("room-wallet",{body:{action,roomName,...extra}});
+ if(error)throw error;
+ if(data?.error)throw new Error(data.error);
+ return data||{};
+}
+async function loadWallet(){
+ try{
+  const data=await callWallet("balance");
+  balance=Math.max(0,Number(data.balance)||0);
+  updateWallet();
+  await loadWalletHistory();
+  publishMyBalance();
+ }catch(error){
+  console.error("Wallet load failed",error);
+  updateStatus("تعذر تحميل رصيد الكوينز من السيرفر: "+(error?.message||"حاول تاني"));
+ }
+}
+async function loadWalletHistory(){
+ try{
+  const data=await callWallet("history");
+  renderCoinHistory(data.items||[]);
+ }catch(error){console.warn("Wallet history unavailable",error);}
+}
+function renderCoinHistory(items=[]){
+ const box=document.getElementById("coinHistory");if(!box)return;
+ box.innerHTML="<h4>📜 سجل الكوينز</h4>";
+ if(!items.length){box.insertAdjacentHTML("beforeend","<p>لا توجد عمليات بعد.</p>");return;}
+ items.forEach(item=>{
+  const p=document.createElement("p"),amount=Math.abs(Number(item.amount)||0).toLocaleString("en-US");
+  const label=item.kind==="gift"?"🎁 إرسال هدية":item.kind==="transfer_in"?"📥 استلام تحويل":"📤 تحويل كوينز";
+  const date=item.created_at?new Date(item.created_at).toLocaleString("ar-EG"):"";
+  p.textContent=label+" – "+amount+" كوين "+date;box.append(p);
+ });
+}
 function updateWallet(){document.getElementById("coinBalance").textContent=String(balance);document.getElementById("coinTop").textContent=String(balance);}
-function saveWallet(){localStorage.setItem(walletKey(),String(balance));updateWallet();publishMyBalance();}
+function saveWallet(){updateWallet();publishMyBalance();}
+async function loadCannonState(){
+ if(!joined)return;
+ try{const data=await callWallet("state");renderCannonState(data.cannons||[]);}
+ catch(error){console.warn("Cannon state refresh failed",error);}
+}
+function renderCannonState(cannons){
+ const box=document.getElementById("cannonList");if(!box)return;
+ const labels={1:"مدفع 500 ألف",2:"مدفع المليون",3:"مدفع المليون ونص",4:"مدفع 4 مليون"};
+ box.innerHTML="";
+ if(!cannons.length){box.textContent="المدافع هتظهر هنا بعد الاتصال بالغرفة.";return;}
+ cannons.forEach(c=>{
+  const threshold=Math.max(1,Number(c.threshold)||1),progress=Math.max(0,Number(c.progress)||0);
+  const pct=Math.min(100,(progress/threshold)*100);
+  const row=document.createElement("div");row.className="cannon-row";
+  const head=document.createElement("div");head.className="cannon-row-head";
+  const name=document.createElement("b");name.textContent=labels[c.level]||("مدفع "+c.level);
+  const amount=document.createElement("span");amount.textContent=progress.toLocaleString("en-US")+" / "+threshold.toLocaleString("en-US");
+  head.append(name,amount);
+  const track=document.createElement("div");track.className="cannon-track";
+  const fill=document.createElement("div");fill.className="cannon-fill";fill.style.width=pct+"%";track.append(fill);
+  const meta=document.createElement("div");meta.className="cannon-meta";
+  const round=document.createElement("span");round.textContent="الجولة "+(Number(c.round)||1);
+  const fired=document.createElement("span");fired.textContent="ضرب "+(Number(c.firedCount)||0)+" مرة";
+  meta.append(round,fired);row.append(head,track,meta);box.append(row);
+ });
+}
 function addFeed(message){const p=document.createElement("p");p.textContent=message;feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
 function addCoinHistory(item){let items=[];try{items=JSON.parse(localStorage.getItem(historyKey())||"[]");}catch(e){}items.unshift({...item,date:new Date().toLocaleString("ar-EG")});localStorage.setItem(historyKey(),JSON.stringify(items.slice(0,30)));renderCoinHistory();}
 function renderTransferRecipients(){const select=document.getElementById("transferRecipient");if(!select)return;const old=select.value;select.innerHTML='<option value="">اختار العضو المستلم</option>';participants().filter(p=>!p.isLocal).forEach(p=>{const o=document.createElement("option");o.value=p.identity;o.textContent=p.name||p.identity;select.append(o);});if([...select.options].some(o=>o.value===old))select.value=old;}
@@ -208,15 +281,20 @@ async function transferCoins(){
  const amount=Number(document.getElementById("transferAmount").value);
  if(!recipientId){updateStatus("اختار العضو اللي هتحول له الأول");return;}
  if(!Number.isSafeInteger(amount)||amount<=0){updateStatus("اكتب عدد كوينز صحيح أكبر من صفر");return;}
- if(amount>balance){updateStatus("رصيدك مش كافي للتحويل 💎");return;}
  const recipient=participants().find(p=>p.identity===recipientId);
  if(!recipient||recipient.isLocal){updateStatus("العضو مش متصل بالغرفة دلوقتي");renderTransferRecipients();return;}
- const message={type:"COIN_TRANSFER",transferId:myIdentity()+"-"+Date.now()+"-"+Math.random().toString(36).slice(2),senderIdentity:myIdentity(),senderName:room.localParticipant.name||myIdentity(),recipientIdentity:recipient.identity,recipientName:recipient.name||recipient.identity,amount};
+ const transferId=myIdentity()+"-"+Date.now()+"-"+Math.random().toString(36).slice(2);
  const btn=document.getElementById("transferBtn");btn.disabled=true;
- try{await sendRoomData(message,[recipient.identity]);balance-=amount;saveWallet();addCoinHistory({kind:"transfer-out",amount,name:message.recipientName});addFeed(`📤 حولت ${amount.toLocaleString("en-US")} كوين إلى ${message.recipientName}`);updateStatus("تم إرسال التحويل التجريبي 💜");document.getElementById("transferAmount").value="";}
- catch(err){updateStatus("فشل إرسال التحويل، حاول مرة تانية");console.error("Coin transfer error:",err);}
+ try{
+  const result=await callWallet("transfer",{transferId,recipientIdentity:recipient.identity,amount});
+  balance=Number(result.senderBalance)||0;saveWallet();await loadWalletHistory();
+  sendRoomData({type:"COIN_TRANSFER_NOTICE",transferId,senderIdentity:myIdentity(),senderName:participantLabel(room.localParticipant),recipientIdentity:recipient.identity,amount},[recipient.identity]).catch(()=>{});
+  addFeed("📤 حولت "+amount.toLocaleString("en-US")+" كوين إلى "+participantLabel(recipient));
+  updateStatus("تم التحويل وحفظه في السيرفر 💜");document.getElementById("transferAmount").value="";
+ }catch(err){updateStatus("تعذر تحويل الكوينز: "+(err?.message||"حاول مرة تانية"));console.error("Coin transfer error:",err);}
  finally{btn.disabled=false;}
 }
+
 function renderLeaderboard(){
  const box=document.getElementById("leaderboardList");if(!box)return;
  const rows=[...leaderboardBalances.values()].sort((a,b)=>b.coins-a.coins).slice(0,10);box.innerHTML="";
@@ -519,7 +597,8 @@ function handleRoomData(payload,participant){
   else if(msg.type==="COIN_STATUS"&&participant?.identity===msg.identity){const coins=Number(msg.coins);if(Number.isSafeInteger(coins)&&coins>=0&&coins<=1000000000){leaderboardBalances.set(msg.identity,{name:String(msg.name||participant.name||msg.identity).slice(0,40),coins});renderLeaderboard();}}
   else if(msg.type==="COIN_STATUS_REQUEST"){publishMyBalance();}
   else if(msg.type==="GIFT_SENT"){const eventId=String(msg.giftId||"");if(!eventId||!seenGiftEvents.has(eventId)){if(eventId){seenGiftEvents.add(eventId);if(seenGiftEvents.size>500)seenGiftEvents.delete(seenGiftEvents.values().next().value);}const cost=Number(msg.cost);if(msg.recipientIdentity&&Number.isFinite(cost)&&cost>0)seatGiftPoints.set(msg.recipientIdentity,(seatGiftPoints.get(msg.recipientIdentity)||0)+cost);updateSeatCounterDisplays();}addFeed("🎁 "+(msg.senderName||"عضو")+" أرسل "+msg.gift+" إلى "+(msg.recipientName||"عضو")+" 💎");if(hostIdentity&&msg.recipientIdentity===hostIdentity&&participant?.identity!==myIdentity()){addHostGiftCoins(msg.cost);}}
-  else if(msg.type==="COIN_TRANSFER"&&msg.recipientIdentity===myIdentity()&&participant?.identity===msg.senderIdentity){const amount=Number(msg.amount);if(Number.isSafeInteger(amount)&&amount>0&&amount<=100000000){balance+=amount;saveWallet();addCoinHistory({kind:"transfer-in",amount,name:msg.senderName||participant?.name||"عضو"});addFeed(`📥 استلمت ${amount.toLocaleString("en-US")} كوين من ${msg.senderName||"عضو"} 💎`);updateStatus("وصلك تحويل كوينز جديد 🎉");}}
+  else if(msg.type==="COIN_TRANSFER_NOTICE"&&msg.recipientIdentity===myIdentity()&&participant?.identity===msg.senderIdentity){const amount=Number(msg.amount);if(Number.isSafeInteger(amount)&&amount>0){addFeed(`📥 استلمت ${amount.toLocaleString("en-US")} كوين من ${msg.senderName||"عضو"} 💎`);loadWallet();updateStatus("وصلك تحويل كوينز جديد 🎉");}}
+  else if(msg.type==="CANNON_FIRE"){const level=Number(msg.level);addFeed("💥 مدفع الغرفة رقم "+level+" ضرب تلقائيًا! 🎁");addFeed("🎁 اتوزعت هدايا خفيفة على الموجودين");if(level===4&&(msg.winners||[]).length){msg.winners.forEach(w=>addFeed((Number(w.place)===1?"🏆 المركز الأول":"🎖️ المركز "+w.place)+" في مدفع 4 مليون"));}loadCannonState();}
  }catch(e){console.warn("Invalid room message",e);}
 }
 async function joinRoom(){
@@ -572,10 +651,10 @@ async function joinRoom(){
   room.on(RoomEvent.ParticipantDisconnected,p=>{addFeed("غادر "+(p.name||"عضو"));participantDisplayNames.delete(p.identity);participantProfiles.delete(p.identity);micSeatPreferences.delete(p.identity);leaderboardBalances.delete(p.identity);renderLeaderboard();drawSeats();});
   room.on(RoomEvent.TrackMuted,drawSeats);room.on(RoomEvent.TrackUnmuted,drawSeats);room.on(RoomEvent.LocalTrackPublished,drawSeats);room.on(RoomEvent.LocalTrackUnpublished,drawSeats);
   room.on(RoomEvent.Disconnected,()=>{joined=false;participantDisplayNames.clear();micOn=false;if(micRefreshTimer){clearInterval(micRefreshTimer);micRefreshTimer=null;}micBtn.disabled=true;micBtn.textContent="🎙️ فتح المايك";joinBtn.disabled=false;joinBtn.textContent="🚪 دخول الغرفة";updateStatus("انقطع الاتصال بالغرفة");drawSeats();});
-  await room.connect(serverUrl,participantToken);joined=true;await refreshSeatMutes();await refreshRoomAdmins();for(const person of room.remoteParticipants.values())sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[person.identity]).catch(()=>{});await refreshParticipantDisplayNames();try{await callMicControl("sync_permissions");}catch(syncError){console.warn("Initial microphone permission sync failed",syncError);}loadWallet();if(isRoomOwner){hostGiftCoins=Number(localStorage.getItem(hostGiftKey())||0)||0;updateHostGiftTotal();announceHost();}joinBtn.textContent="✅ أنت داخل الغرفة";micApproved=!!tokenData.microphoneAllowed;micOpenForAll=!!tokenData.micOpenForAll;micBtn.disabled=!isHost&&!micApproved;
+  await room.connect(serverUrl,participantToken);joined=true;await refreshSeatMutes();await refreshRoomAdmins();for(const person of room.remoteParticipants.values())sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[person.identity]).catch(()=>{});await refreshParticipantDisplayNames();try{await callMicControl("sync_permissions");}catch(syncError){console.warn("Initial microphone permission sync failed",syncError);}await loadWallet();await loadCannonState();if(isRoomOwner){hostGiftCoins=Number(localStorage.getItem(hostGiftKey())||0)||0;updateHostGiftTotal();announceHost();}joinBtn.textContent="✅ أنت داخل الغرفة";micApproved=!!tokenData.microphoneAllowed;micOpenForAll=!!tokenData.micOpenForAll;micBtn.disabled=!isHost&&!micApproved;
   document.getElementById("requestHint").textContent=isRoomOwner?"أنت مالك الغرفة 👑":isHost?"أنت أدمن معين من مالك الغرفة 👑":micApproved?"اضغط على مقعد فاضي للصعود للمايك 🎙️":"اضغط على مقعد فاضي لطلب المايك 🎙️";
   const toggle=document.getElementById("toggleMicAllBtn");if(toggle)toggle.textContent=micOpenForAll?"🔒 قفل المايك للجميع":"🎙️ فتح المايك للجميع";
-  updateStatus("متصل بالغرفة: "+roomName);addFeed("👑 دخلت الغرفة بنجاح");publishMyBalance();sendRoomData({type:"COIN_STATUS_REQUEST"});drawSeats();renderRequests();await refreshMicStatus();await refreshSeatMutes();if(isHost)await refreshMicRequests();if(!micRefreshTimer)micRefreshTimer=setInterval(()=>{refreshMicStatus();refreshSeatMutes();refreshRoomAdmins();if(isHost)refreshMicRequests();},4000);
+  updateStatus("متصل بالغرفة: "+roomName);addFeed("👑 دخلت الغرفة بنجاح");publishMyBalance();sendRoomData({type:"COIN_STATUS_REQUEST"});drawSeats();renderRequests();await refreshMicStatus();await refreshSeatMutes();if(isHost)await refreshMicRequests();if(!micRefreshTimer)micRefreshTimer=setInterval(()=>{refreshMicStatus();refreshSeatMutes();refreshRoomAdmins();if(isHost)refreshMicRequests();loadCannonState();},5000);
  }catch(err){console.error(err);updateStatus("تعذر الاتصال: "+(err?.message||"خطأ غير معروف"));joinBtn.disabled=false;addFeed("⚠️ فشل دخول الغرفة، راجع الاتصال وحاول مرة أخرى");}
 }
 async function toggleMic(){
@@ -596,16 +675,40 @@ async function sendGift(){
  const recipientId=document.getElementById("giftRecipient").value;
  if(!recipientId){updateStatus("اختار العضو اللي هتبعتله الهدية الأول");return;}
  if(!selectedGift){updateStatus("اختار هدية من الهدايا الأول 🎁");return;}
- const recipient=participants().find(p=>p.identity===recipientId);if(!recipient){updateStatus("العضو خرج من الغرفة، اختار عضو تاني");drawSeats();return;}
- if(balance<selectedGift.cost){updateStatus("رصيدك مش كافي للهدية دي 💎");return;}
- const message={type:"GIFT_SENT",giftId:myIdentity()+"-"+Date.now()+"-"+Math.random().toString(36).slice(2),senderName:room.localParticipant.name||myIdentity(),recipientName:recipient.name||recipient.identity,recipientIdentity:recipient.identity,gift:selectedGift.name,cost:selectedGift.cost};
- try{await sendRoomData(message);seenGiftEvents.add(message.giftId);seatGiftPoints.set(recipient.identity,(seatGiftPoints.get(recipient.identity)||0)+selectedGift.cost);updateSeatCounterDisplays();if(recipient.identity===hostIdentity)addHostGiftCoins(selectedGift.cost);balance-=selectedGift.cost;saveWallet();addFeed(recipient.isLocal?"🎁 أرسلت "+selectedGift.name+" لنفسك – "+selectedGift.cost+" كوين":"🎁 أنت أرسلت "+selectedGift.name+" إلى "+message.recipientName+" – "+selectedGift.cost+" كوين");updateStatus(recipient.isLocal?"وصلتلك الهدية لنفسك 💜":"تم إرسال الهدية بنجاح 💜");}
- catch(err){updateStatus("تعذر إرسال الهدية، حاول مرة تانية");console.error("Gift send error:",err);}
+ const recipient=participants().find(p=>p.identity===recipientId);
+ if(!recipient){updateStatus("العضو خرج من الغرفة، اختار عضو تاني");drawSeats();return;}
+ const giftId=myIdentity()+"-"+Date.now()+"-"+Math.random().toString(36).slice(2);
+ const btn=document.getElementById("sendGiftBtn");btn.disabled=true;
+ try{
+  const result=await callWallet("gift",{giftId,giftName:selectedGift.name,recipientIdentity:recipient.identity});
+  if(result.duplicate){await loadWallet();updateStatus("الهدية دي اتسجلت قبل كده");return;}
+  balance=Number(result.balance)||0;saveWallet();await loadWalletHistory();
+  seatGiftPoints.set(recipient.identity,(seatGiftPoints.get(recipient.identity)||0)+Number(result.cost||selectedGift.cost));
+  updateSeatCounterDisplays();
+  const giftMessage={type:"GIFT_SENT",giftId,senderName:participantLabel(room.localParticipant),recipientName:participantLabel(recipient),recipientIdentity:recipient.identity,gift:selectedGift.name,cost:Number(result.cost||selectedGift.cost)};
+  sendRoomData(giftMessage).catch(error=>console.warn("Gift announcement failed",error));
+  addFeed(recipient.isLocal?"🎁 أرسلت "+selectedGift.name+" لنفسك – "+giftMessage.cost+" كوين":"🎁 أنت أرسلت "+selectedGift.name+" إلى "+giftMessage.recipientName+" – "+giftMessage.cost+" كوين");
+  const uniqueFires=new Map();
+  (result.fires||[]).forEach(f=>uniqueFires.set(String(f.level)+":"+String(f.round),f));
+  for(const fire of uniqueFires.values()){
+   const cannonMessage={type:"CANNON_FIRE",level:Number(fire.level),round:Number(fire.round),threshold:Number(fire.threshold)||0,winners:fire.winners||[]};
+   addFeed("💥 مدفع "+({1:"500 ألف",2:"المليون",3:"المليون ونص",4:"4 مليون"}[fire.level]||fire.level)+" ضرب تلقائيًا! 🎁");
+   addFeed("🎁 اتوزعت هدايا خفيفة على الموجودين في الروم");
+   if(fire.level===4&&cannonMessage.winners.length){
+    cannonMessage.winners.forEach(w=>addFeed((w.place===1?"🏆 المركز الأول":"🎖️ المركز "+w.place)+" في مدفع 4 مليون"));
+   }
+   sendRoomData(cannonMessage).catch(error=>console.warn("Cannon announcement failed",error));
+  }
+  await loadCannonState();
+  updateStatus(recipient.isLocal?"وصلتلك الهدية لنفسك 💜":"تم إرسال الهدية بنجاح 💜");
+ }catch(err){updateStatus("تعذر إرسال الهدية: "+(err?.message||"حاول مرة تانية"));console.error("Gift send error:",err);}
+ finally{btn.disabled=false;}
 }
+
 joinBtn.addEventListener("click",joinRoom);micBtn.addEventListener("click",toggleMic);document.getElementById("toggleMicAllBtn").addEventListener("click",toggleAllMics);document.getElementById("managerSeatUpBtn").addEventListener("click",()=>manageSelectedMember("approve"));document.getElementById("managerKickBtn").addEventListener("click",()=>manageSelectedMember("kick"));
 document.getElementById("sendGiftBtn").addEventListener("click",sendGift);
 document.getElementById("transferBtn").addEventListener("click",transferCoins);
-document.querySelectorAll("[data-coins]").forEach(btn=>btn.addEventListener("click",()=>claimCoins(Number(btn.dataset.coins))));
+// Demo coin packs stay disabled until a secure top-up method is added.
 document.querySelectorAll(".gift").forEach(btn=>btn.addEventListener("click",()=>{selectedGift={name:btn.dataset.gift,cost:Number(btn.dataset.cost)};document.querySelectorAll(".gift").forEach(b=>b.style.outline="none");btn.style.outline="2px solid #ffc94a";updateStatus("اخترت هدية "+selectedGift.name+" – "+selectedGift.cost+" كوين");}));
 async function sendChatMessage(){
  const input=document.getElementById("chatText"),value=input.value.trim();if(!value)return;if(!room||!joined){updateStatus("ادخل الغرفة الأول عشان تبعت رسالة");return;}
