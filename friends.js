@@ -59,6 +59,35 @@ async function loadFriends(user) {
   const ids=[...new Set((data||[]).map(r=>r.user_id===user.id?r.friend_id:r.user_id))]; if(!ids.length)return[];
   const result=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio").in("id",ids); if(result.error)throw result.error; return result.data||[];
 }
+async function getFollowStats(userId, viewerId) {
+  const [{count:followers,error:e1},{count:following,error:e2},{data:relation,error:e3}] = await Promise.all([
+    supabase.from("user_follows").select("*",{count:"exact",head:true}).eq("followed_id",userId),
+    supabase.from("user_follows").select("*",{count:"exact",head:true}).eq("follower_id",userId),
+    viewerId&&viewerId!==userId ? supabase.from("user_follows").select("follower_id").eq("follower_id",viewerId).eq("followed_id",userId).maybeSingle() : Promise.resolve({data:null,error:null})
+  ]);
+  if(e1||e2||e3) throw (e1||e2||e3);
+  return {followers:followers||0,following:following||0,isFollowing:!!relation};
+}
+async function loadFollowPeople(userId, mode) {
+  const column=mode==="followers"?"followed_id":"follower_id";
+  const other=mode==="followers"?"follower_id":"followed_id";
+  const {data,error}=await supabase.from("user_follows").select(other).eq(column,userId).order("created_at",{ascending:false});
+  if(error) throw error;
+  const ids=[...new Set((data||[]).map(r=>r[other]))];
+  if(!ids.length)return[];
+  const result=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio").in("id",ids);
+  if(result.error)throw result.error;
+  const byId=new Map((result.data||[]).map(p=>[p.id,p]));
+  return ids.map(id=>byId.get(id)).filter(Boolean);
+}
+async function showFollowList(person,mode) {
+  content.replaceChildren(); title.textContent=mode==="followers"?"👥 المتابعون":"💜 يتابعهم";
+  const panel=card(); panel.append(sectionHeading(mode==="followers"?"👥 الناس اللي بتتابع العضو":"💜 الأعضاء اللي بيتابعهم"));
+  try { const people=await loadFollowPeople(person.id,mode); if(!people.length)panel.append(note("القائمة لسه فاضية."));
+    for(const p of people)panel.append(personButton(p));
+  } catch(e){panel.append(note("تعذر تحميل القائمة: "+e.message));}
+  panel.append(action("↩ رجوع للملف الشخصي",()=>showProfile(person)));content.append(panel);
+}
 async function loadRequests(user,direction) {
   const field=direction==="in"?"receiver_id":"sender_id";
   const {data,error}=await supabase.from("friend_requests").select("id,sender_id,receiver_id,status,created_at").eq(field,user.id).eq("status","pending").order("created_at",{ascending:false}); if(error)throw error;
@@ -78,15 +107,17 @@ function openPrivateChat(p) {
 async function showProfile(person) {
   const user=await currentUser();
   const {data:profile,error}=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio").eq("id",person.id).maybeSingle(); if(error)throw error;
-  const p=profile||person; const own=p.id===user.id;
+  const p=profile||person; const own=p.id===user.id; const followStats=await getFollowStats(p.id,user.id);
   content.replaceChildren(); title.textContent="👤 الملف الشخصي";
   const panel=card(); panel.classList.add("sp-profile");
   const avatar=safeUrl(p.avatar_url); if(avatar){const im=el("img","sp-avatar");im.src=avatar;im.alt="الصورة الشخصية";panel.append(im);}else panel.append(el("div","sp-avatar","👤"));
   panel.append(sectionHeading(displayName(p)),note("رقم العضوية: "+shownId(p.public_id)));
   panel.append(el("div","sp-bio",p.bio?.trim()||"لا توجد نبذة شخصية حتى الآن."));
+  const stats=el("div","sp-actions"); stats.append(action("👥 المتابعون: "+followStats.followers,()=>showFollowList(p,"followers")),action("💜 يتابع: "+followStats.following,()=>showFollowList(p,"following"))); panel.append(stats);
   const buttons=el("div","sp-actions");
   if(own){buttons.append(action("✏️ تعديل ملفي الشخصي",()=>editMyProfile(user,p)));}
   else {
+    const followButton=action(followStats.isFollowing?"💜 إلغاء المتابعة":"➕ متابعة",async()=>{setBusy(followButton,true);try{if(followStats.isFollowing){const {error}=await supabase.from("user_follows").delete().eq("follower_id",user.id).eq("followed_id",p.id);if(error)throw error;}else{const {error}=await supabase.from("user_follows").insert({follower_id:user.id,followed_id:p.id});if(error)throw error;}await showProfile(p);}catch(e){setBusy(followButton,false,followStats.isFollowing?"💜 إلغاء المتابعة":"➕ متابعة");panel.append(note("تعذر تحديث المتابعة: "+e.message));}});buttons.append(followButton);
     const [friends,incoming,outgoing]=await Promise.all([loadFriends(user),loadRequests(user,"in"),loadRequests(user,"out")]);
     if(friends.some(x=>x.id===p.id)) buttons.append(action("💬 مراسلة",()=>openPrivateChat(p)),action("💜 صديق بالفعل",()=>{}));
     else if(outgoing.some(x=>x.receiver_id===p.id)) buttons.append(action("⏳ تم إرسال طلب الصداقة",()=>{}));
