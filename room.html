@@ -965,7 +965,7 @@ document.getElementById("roomToolsGrid")?.addEventListener("click",async e=>{con
  if(tool==="sound"){const muted=btn.dataset.muted==="1";const next=!muted;btn.dataset.muted=next?"1":"0";document.getElementById("roomSoundLabel").textContent=next?"Sound Off":"Sound On";if(room){participants().forEach(person=>{if(person===room.localParticipant)return;person.getTrackPublications().forEach(pub=>{if(pub.kind==="audio"&&pub.track?.setVolume)pub.track.setVolume(next?0:1);});});}updateStatus(next?"تم كتم صوت الغرفة على جهازك":"تم تشغيل صوت الغرفة على جهازك");return;}
  updateStatus("أداة "+(roomToolsNames[tool]||tool)+" هنبني وظيفتها في الخطوة التالية.");
 });
-\ndrawSeats();updateStatus("اضغط دخول الغرفة للاتصال");
+drawSeats();updateStatus("اضغط دخول الغرفة للاتصال");
 if(params.get("autojoin")==="1")setTimeout(()=>joinRoom(),350);
 </script>
 <script type="module" src="./friends.js"></script>
