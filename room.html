@@ -31,6 +31,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .seat.occupied .avatar{border-color:var(--gold);box-shadow:0 0 15px #ffbf4566}
 .seat-num{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);background:#08030f;border:1px solid #8d36d4;border-radius:12px;padding:1px 8px;font-size:11px;z-index:2}
 .seat-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:8px auto 0;max-width:100%;font-size:10px;background:#10051c;border:1px solid #6825a0;border-radius:13px;padding:4px 3px;color:#f2ddff}
+.seat-counter{display:block;margin:4px auto 0;padding:3px 4px;max-width:100%;border-radius:9px;background:#21102f;border:1px solid #8b5ab0;color:#ffd36a;font-size:9px;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums}.seat-counter .counter-time{color:#e8d7fa}.seat-counter .counter-points{color:#ffd36a;font-weight:bold}
 .mic-state{position:absolute;top:2px;right:calc(50% - 31px);font-size:9px;background:#170728;border:1px solid #8e36d0;border-radius:50%;width:16px;height:16px;display:grid;place-items:center}
 .feed{border:1px solid #6825a0;background:#10071d;border-radius:13px;padding:8px;margin:12px 0;font-size:11px;color:#e9d8ff;min-height:44px}
 .feed p{margin:4px 0}
@@ -123,6 +124,7 @@ const roomName=params.get("room")||"semsema-lobby";
 const seatsEl=document.getElementById("seats"),statusEl=document.getElementById("status"),countEl=document.getElementById("count"),feedEl=document.getElementById("feed"),joinBtn=document.getElementById("joinBtn"),micBtn=document.getElementById("micBtn");
 let room=null,joined=false,micOn=false,isHost=false,isRoomOwner=false,micApproved=false,micOpenForAll=false,micRefreshTimer=null,balance=500,selectedGift=null,hostIdentity=null,hostGiftCoins=0,currentUser=null;
 const leaderboardBalances=new Map();
+const seatStartedAt=new Map();const seatGiftPoints=new Map();const seenGiftEvents=new Set();
 const hostGiftKey=()=>`semsema-host-gifts:${roomName}`;
 function updateHostGiftTotal(){const el=document.getElementById("hostGiftCoins");if(el)el.textContent=hostGiftCoins.toLocaleString("en-US");}
 function announceHost(){if(isRoomOwner&&joined){hostIdentity=myIdentity();sendRoomData({type:"HOST_INFO",identity:hostIdentity});}}
@@ -376,6 +378,9 @@ async function showSeatProfile(person){
   if(backdrop.isConnected){idLine.textContent="ID: "+person.identity;const msg=document.createElement("div");msg.className="seat-profile-muted";msg.textContent="تعذر تحميل بعض بيانات البروفايل";badges.append(msg);console.warn("Seat profile load failed",error);}
  }
 }
+function formatSeatTime(ms){const total=Math.max(0,Math.floor(ms/1000));const h=Math.floor(total/3600),m=Math.floor((total%3600)/60),sec=total%60;return h?String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"):String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");}
+function updateSeatCounterDisplays(){const now=Date.now();document.querySelectorAll(".seat-counter[data-identity]").forEach(el=>{const id=el.dataset.identity,start=seatStartedAt.get(id);const timeEl=el.querySelector(".counter-time"),pointsEl=el.querySelector(".counter-points");if(timeEl&&start)timeEl.textContent="⏱ "+formatSeatTime(now-start);if(pointsEl)pointsEl.textContent="💎 "+(seatGiftPoints.get(id)||0).toLocaleString("en-US");});}
+setInterval(updateSeatCounterDisplays,1000);
 function drawSeats(){
  seatsEl.innerHTML="";const people=participantsOnMic();countEl.textContent=String(people.filter(Boolean).length);
  for(let i=0;i<20;i++){
@@ -392,6 +397,8 @@ function drawSeats(){
   const num=document.createElement("span");num.className="seat-num";num.textContent=String(i+1);
   const name=document.createElement("span");name.className="seat-name";name.textContent=person?participantLabel(person):(seatMuted?"المايك عليه ميوت 🔇":(seatLocked?"الميكروفون مقفول 🔒":(openMicSeats.has(i+1)?"مايك مفتوح 🎙️":"اضغط للصعود")));
   seat.append(avatar,num,name);
+  if(person){if(!seatStartedAt.has(person.identity))seatStartedAt.set(person.identity,Date.now());const counter=document.createElement("span");counter.className="seat-counter";counter.dataset.identity=person.identity;counter.innerHTML='<span class="counter-time"></span> · <span class="counter-points"></span>';seat.append(counter);}
+
   if(seatMuted){const mute=document.createElement("span");mute.className="mic-state";mute.textContent="🔇";mute.title="المايك عليه ميوت من الإدارة";seat.append(mute);}
    else if(seatLocked&&person){const lock=document.createElement("span");lock.className="mic-state";lock.textContent="🔒";seat.append(lock);}
   else if(person){const mic=document.createElement("span");mic.className="mic-state";mic.textContent="🎙️";seat.append(mic);}
@@ -511,7 +518,7 @@ function handleRoomData(payload,participant){
   else if(msg.type==="MIC_SEAT_POSITION_REQUEST"){const seatNumber=micSeatPreferences.get(myIdentity());if(room?.localParticipant?.isMicrophoneEnabled&&seatNumber)sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber},participant?.identity?[participant.identity]:undefined).catch(()=>{});}
   else if(msg.type==="COIN_STATUS"&&participant?.identity===msg.identity){const coins=Number(msg.coins);if(Number.isSafeInteger(coins)&&coins>=0&&coins<=1000000000){leaderboardBalances.set(msg.identity,{name:String(msg.name||participant.name||msg.identity).slice(0,40),coins});renderLeaderboard();}}
   else if(msg.type==="COIN_STATUS_REQUEST"){publishMyBalance();}
-  else if(msg.type==="GIFT_SENT"){addFeed("🎁 "+(msg.senderName||"عضو")+" أرسل "+msg.gift+" إلى "+(msg.recipientName||"عضو")+" 💎");if(hostIdentity&&msg.recipientIdentity===hostIdentity&&participant?.identity!==myIdentity()){addHostGiftCoins(msg.cost);}}
+  else if(msg.type==="GIFT_SENT"){const eventId=String(msg.giftId||"");if(!eventId||!seenGiftEvents.has(eventId)){if(eventId){seenGiftEvents.add(eventId);if(seenGiftEvents.size>500)seenGiftEvents.delete(seenGiftEvents.values().next().value);}const cost=Number(msg.cost);if(msg.recipientIdentity&&Number.isFinite(cost)&&cost>0)seatGiftPoints.set(msg.recipientIdentity,(seatGiftPoints.get(msg.recipientIdentity)||0)+cost);updateSeatCounterDisplays();}addFeed("🎁 "+(msg.senderName||"عضو")+" أرسل "+msg.gift+" إلى "+(msg.recipientName||"عضو")+" 💎");if(hostIdentity&&msg.recipientIdentity===hostIdentity&&participant?.identity!==myIdentity()){addHostGiftCoins(msg.cost);}}
   else if(msg.type==="COIN_TRANSFER"&&msg.recipientIdentity===myIdentity()&&participant?.identity===msg.senderIdentity){const amount=Number(msg.amount);if(Number.isSafeInteger(amount)&&amount>0&&amount<=100000000){balance+=amount;saveWallet();addCoinHistory({kind:"transfer-in",amount,name:msg.senderName||participant?.name||"عضو"});addFeed(`📥 استلمت ${amount.toLocaleString("en-US")} كوين من ${msg.senderName||"عضو"} 💎`);updateStatus("وصلك تحويل كوينز جديد 🎉");}}
  }catch(e){console.warn("Invalid room message",e);}
 }
@@ -591,8 +598,8 @@ async function sendGift(){
  if(!selectedGift){updateStatus("اختار هدية من الهدايا الأول 🎁");return;}
  const recipient=participants().find(p=>p.identity===recipientId);if(!recipient){updateStatus("العضو خرج من الغرفة، اختار عضو تاني");drawSeats();return;}
  if(balance<selectedGift.cost){updateStatus("رصيدك مش كافي للهدية دي 💎");return;}
- const message={type:"GIFT_SENT",senderName:room.localParticipant.name||myIdentity(),recipientName:recipient.name||recipient.identity,recipientIdentity:recipient.identity,gift:selectedGift.name,cost:selectedGift.cost};
- try{await sendRoomData(message);if(recipient.identity===hostIdentity)addHostGiftCoins(selectedGift.cost);balance-=selectedGift.cost;saveWallet();addFeed(recipient.isLocal?"🎁 أرسلت "+selectedGift.name+" لنفسك – "+selectedGift.cost+" كوين":"🎁 أنت أرسلت "+selectedGift.name+" إلى "+message.recipientName+" – "+selectedGift.cost+" كوين");updateStatus(recipient.isLocal?"وصلتلك الهدية لنفسك 💜":"تم إرسال الهدية بنجاح 💜");}
+ const message={type:"GIFT_SENT",giftId:myIdentity()+"-"+Date.now()+"-"+Math.random().toString(36).slice(2),senderName:room.localParticipant.name||myIdentity(),recipientName:recipient.name||recipient.identity,recipientIdentity:recipient.identity,gift:selectedGift.name,cost:selectedGift.cost};
+ try{await sendRoomData(message);seenGiftEvents.add(message.giftId);seatGiftPoints.set(recipient.identity,(seatGiftPoints.get(recipient.identity)||0)+selectedGift.cost);updateSeatCounterDisplays();if(recipient.identity===hostIdentity)addHostGiftCoins(selectedGift.cost);balance-=selectedGift.cost;saveWallet();addFeed(recipient.isLocal?"🎁 أرسلت "+selectedGift.name+" لنفسك – "+selectedGift.cost+" كوين":"🎁 أنت أرسلت "+selectedGift.name+" إلى "+message.recipientName+" – "+selectedGift.cost+" كوين");updateStatus(recipient.isLocal?"وصلتلك الهدية لنفسك 💜":"تم إرسال الهدية بنجاح 💜");}
  catch(err){updateStatus("تعذر إرسال الهدية، حاول مرة تانية");console.error("Gift send error:",err);}
 }
 joinBtn.addEventListener("click",joinRoom);micBtn.addEventListener("click",toggleMic);document.getElementById("toggleMicAllBtn").addEventListener("click",toggleAllMics);document.getElementById("managerSeatUpBtn").addEventListener("click",()=>manageSelectedMember("approve"));document.getElementById("managerKickBtn").addEventListener("click",()=>manageSelectedMember("kick"));
