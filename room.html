@@ -117,6 +117,8 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 @keyframes semsemaGlow{from{filter:drop-shadow(0 0 0 #a020ff)}to{filter:drop-shadow(0 0 13px #a020ff)}}
 
 .mic-mode-picker{display:none;margin:12px 0 4px;padding:11px;border:1px solid #ffc94a;border-radius:14px;background:#170a27}.mic-mode-picker.show{display:block}.mic-mode-picker h4{margin:0 0 5px;color:#ffd36a;font-size:13px}.mic-mode-picker p{margin:0 0 9px;color:#d9c1ef;font-size:11px}.mic-mode-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.mic-mode-options button{padding:10px 3px;border-radius:9px;border:1px solid #75449b;background:#241035;color:#fff;font-weight:bold;font-size:12px}.mic-mode-options button.selected{background:#ffc94a;color:#241035;border-color:#fff}.mic-mode-options button:disabled{opacity:.45}
+/* دخول تلقائي بمجرد فتح الغرفة */
+#joinBtn{display:none!important}
 </style>
 </head>
 <body>
@@ -1024,8 +1026,8 @@ const micModePicker=document.getElementById("micModePicker"),micModeOptions=docu
 document.getElementById("openWalletBox")?.addEventListener("click",()=>{walletOverlay?.classList.add("show");walletOverlay?.setAttribute("aria-hidden","false");});
 document.getElementById("closeWalletBox")?.addEventListener("click",()=>{walletOverlay?.classList.remove("show");walletOverlay?.setAttribute("aria-hidden","true");});
 walletOverlay?.addEventListener("click",event=>{if(event.target===walletOverlay){walletOverlay.classList.remove("show");walletOverlay.setAttribute("aria-hidden","true");}});
-drawSeats();updateStatus("اضغط دخول الغرفة للاتصال");
-if(params.get("autojoin")==="1")setTimeout(()=>joinRoom(),350);
+drawSeats();updateStatus("جاري الاتصال بالغرفة...");
+setTimeout(()=>joinRoom(),350);
 </script>
 <script type="module" src="./friends.js"></script>
 <script type="module" src="./messages.js"></script>
