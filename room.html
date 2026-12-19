@@ -94,9 +94,28 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .cannon-fill{height:100%;width:0;border-radius:20px;background:linear-gradient(90deg,#a020ff,#ffcf59);transition:width .35s}
 .cannon-meta{display:flex;justify-content:space-between;color:#cdb5e6;font-size:10px;margin-top:4px}
 .coin-store button:disabled{opacity:.45;cursor:not-allowed}
+
+.global-cannon-banner{display:none;position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 18px));z-index:10003;padding:12px 14px;border:1px solid #ffd36a;border-radius:15px;background:linear-gradient(110deg,#3b145b,#170923 70%);box-shadow:0 8px 30px #000b,0 0 20px #ffc94a66;color:#fff;text-align:center;font-weight:bold;font-size:13px}
+.global-cannon-banner.show{display:block;animation:cannonBannerIn .35s ease-out}
+@keyframes cannonBannerIn{from{opacity:0;transform:translate(-50%,-18px)}to{opacity:1;transform:translate(-50%,0)}}
+.cannon-blast{display:none;position:fixed;inset:0;z-index:10002;align-items:center;justify-content:center;background:#090014b8;pointer-events:none}
+.cannon-blast.show{display:flex;animation:cannonFlash .9s ease-out}
+.cannon-blast-card{min-width:230px;max-width:85%;padding:22px 25px;border:2px solid #ffd36a;border-radius:22px;background:radial-gradient(circle at 50% 0,#62228b,#170923 72%);box-shadow:0 0 45px #ffc94a99;text-align:center;animation:cannonPop .85s cubic-bezier(.2,.8,.2,1)}
+.cannon-blast-icon{font-size:58px;line-height:1.2;filter:drop-shadow(0 0 15px #ffca4a);animation:cannonShake .5s ease-in-out}
+.cannon-blast-card b{display:block;color:#ffd36a;font-size:20px;margin:8px 0}
+.cannon-blast-card span{font-size:12px;color:#f2ddff}
+@keyframes cannonPop{0%{transform:scale(.25) rotate(-12deg);opacity:0}55%{transform:scale(1.12) rotate(3deg);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes cannonShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg) scale(1.1)}75%{transform:rotate(12deg) scale(1.1)}}
+@keyframes cannonFlash{0%{background:#fff9}25%{background:#ffc94a33}100%{background:#090014b8}}
+.gift-inventory{margin:12px 0;padding:12px;border:1px solid #8d5bb4;border-radius:14px;background:#160a25}
+.gift-inventory h3{margin:0 0 9px;color:#ffd36a;font-size:14px}
+.inventory-items{display:flex;flex-wrap:wrap;gap:7px}
+.inventory-item{padding:8px 10px;border:1px solid #77449a;border-radius:12px;background:#241035;font-size:12px;color:#fff}
 </style>
 </head>
 <body>
+<button id="globalCannonBanner" class="global-cannon-banner" type="button" aria-live="polite"></button>
+<div id="cannonBlast" class="cannon-blast" aria-hidden="true"><div class="cannon-blast-card"><div class="cannon-blast-icon">💥🎆</div><b id="cannonBlastTitle">المدفع ضرب!</b><span>هدايا خفيفة لكل الموجودين 🎁</span></div></div>
 <div class="app">
 <header class="top"><div class="brand"><div class="logo">DS</div><div><b>SemsemA Chat – DS</b><small>غرفة صوتية عالمية 🌐</small></div></div><div class="top-actions"><button class="round" aria-label="الإعدادات">⚙</button><button class="round" aria-label="المزيد">⋮</button></div></header>
 <div class="stats"><div class="pill">👥 <span id="count">1</span>/20</div><div class="pill gold">👑 غرفة مميزة</div><div class="pill">💎 <span id="coinTop">500</span></div></div>
@@ -141,7 +160,7 @@ const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
 const params=new URLSearchParams(location.search);
 const roomName=params.get("room")||"semsema-lobby";
 const seatsEl=document.getElementById("seats"),statusEl=document.getElementById("status"),countEl=document.getElementById("count"),feedEl=document.getElementById("feed"),joinBtn=document.getElementById("joinBtn"),micBtn=document.getElementById("micBtn");
-let room=null,joined=false,micOn=false,isHost=false,isRoomOwner=false,micApproved=false,micOpenForAll=false,micRefreshTimer=null,balance=500,selectedGift=null,hostIdentity=null,hostGiftCoins=0,currentUser=null;
+let room=null,joined=false,micOn=false,isHost=false,isRoomOwner=false,micApproved=false,micOpenForAll=false,micRefreshTimer=null,balance=500,selectedGift=null,hostIdentity=null,hostGiftCoins=0,currentUser=null,globalCannonChannel=null,cannonBlastTimer=null,globalBannerTimer=null;
 const leaderboardBalances=new Map();
 const seatStartedAt=new Map();const seatGiftPoints=new Map();const seenGiftEvents=new Set();
 const hostGiftKey=()=>`semsema-host-gifts:${roomName}`;
@@ -264,6 +283,21 @@ async function loadCannonState(){
  try{const data=await callWallet("state");renderCannonState(data.cannons||[]);}
  catch(error){console.warn("Cannon state refresh failed",error);}
 }
+async function loadGiftInventory(){
+ try{
+  const data=await callWallet("inventory");
+  const box=document.getElementById("giftInventoryItems");if(!box)return;
+  const labels={rose:"🌹 وردة",heart:"💗 قلب",star:"⭐ نجمة",balloon:"🎈 بالون"};
+  box.innerHTML="";
+  const items=Array.isArray(data.items)?data.items:[];
+  if(!items.length){box.textContent="لسه مفيش هدايا في شنطتك.";return;}
+  items.forEach(item=>{
+   const chip=document.createElement("div");chip.className="inventory-item";
+   chip.textContent=(labels[item.gift_code]||"🎁 هدية")+" × "+(Number(item.quantity)||0);
+   box.append(chip);
+  });
+ }catch(error){console.warn("Gift inventory refresh failed",error);}
+}
 function renderCannonState(cannons){
  const box=document.getElementById("cannonList");if(!box)return;
  const labels={1:"مدفع 500 ألف",2:"مدفع المليون",3:"مدفع المليون ونص",4:"مدفع 4 مليون"};
@@ -286,6 +320,36 @@ function renderCannonState(cannons){
  });
 }
 function addFeed(message){const p=document.createElement("p");p.textContent=message;feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
+function cannonLevelLabel(level){return ({1:"500 ألف",2:"المليون",3:"المليون ونص",4:"4 مليون"})[Number(level)]||String(level||"الغرفة");}
+function showCannonBlast(level){
+ const overlay=document.getElementById("cannonBlast"),title=document.getElementById("cannonBlastTitle");
+ if(!overlay||!title)return;
+ title.textContent="💥 مدفع "+cannonLevelLabel(level)+" ضرب!";
+ overlay.classList.remove("show");void overlay.offsetWidth;overlay.classList.add("show");
+ if(cannonBlastTimer)clearTimeout(cannonBlastTimer);
+ cannonBlastTimer=setTimeout(()=>overlay.classList.remove("show"),2600);
+}
+function showGlobalCannonBanner(event){
+ const data=event?.payload||event||{},roomId=String(data.roomId||"");
+ if(!/^[a-zA-Z0-9_-]{1,120}$/.test(roomId))return;
+ const banner=document.getElementById("globalCannonBanner");
+ if(!banner)return;
+ banner.textContent="💥 مدفع "+cannonLevelLabel(data.level)+" ضرب في "+String(data.roomTitle||"غرفة صوتية")+" — دوس هنا وادخل الروم 🎙️";
+ banner.classList.add("show");
+ banner.onclick=()=>{location.href="room.html?room="+encodeURIComponent(roomId);};
+ if(globalBannerTimer)clearTimeout(globalBannerTimer);
+ globalBannerTimer=setTimeout(()=>banner.classList.remove("show"),15000);
+}
+async function connectGlobalCannonFeed(){
+ try{
+  const {data:{session}}=await supabase.auth.getSession();
+  if(session?.access_token)await supabase.realtime.setAuth(session.access_token);
+  if(globalCannonChannel)return;
+  globalCannonChannel=supabase.channel("global-cannon-announcements",{config:{private:true}})
+   .on("broadcast",{event:"cannon_fire"},showGlobalCannonBanner)
+   .subscribe(status=>{if(status==="CHANNEL_ERROR")console.warn("Global cannon feed subscription failed");});
+ }catch(error){console.warn("Global cannon feed unavailable",error);}
+}
 function renderTransferRecipients(){const select=document.getElementById("transferRecipient");if(!select)return;const old=select.value;select.innerHTML='<option value="">اختار العضو المستلم</option>';participants().filter(p=>!p.isLocal).forEach(p=>{const o=document.createElement("option");o.value=p.identity;o.textContent=p.name||p.identity;select.append(o);});if([...select.options].some(o=>o.value===old))select.value=old;}
 async function transferCoins(){
  if(!joined||!room){updateStatus("ادخل الغرفة الأول قبل التحويل");return;}
@@ -610,7 +674,7 @@ function handleRoomData(payload,participant){
   else if(msg.type==="COIN_STATUS_REQUEST"){publishMyBalance();}
   else if(msg.type==="GIFT_SENT"){const eventId=String(msg.giftId||"");if(!eventId||!seenGiftEvents.has(eventId)){if(eventId){seenGiftEvents.add(eventId);if(seenGiftEvents.size>500)seenGiftEvents.delete(seenGiftEvents.values().next().value);}const cost=Number(msg.cost);if(msg.recipientIdentity&&Number.isFinite(cost)&&cost>0)seatGiftPoints.set(msg.recipientIdentity,(seatGiftPoints.get(msg.recipientIdentity)||0)+cost);updateSeatCounterDisplays();}addFeed("🎁 "+(msg.senderName||"عضو")+" أرسل "+msg.gift+" إلى "+(msg.recipientName||"عضو")+" 💎");if(hostIdentity&&msg.recipientIdentity===hostIdentity&&participant?.identity!==myIdentity()){addHostGiftCoins(msg.cost);}}
   else if(msg.type==="COIN_TRANSFER_NOTICE"&&msg.recipientIdentity===myIdentity()&&participant?.identity===msg.senderIdentity){const amount=Number(msg.amount);if(Number.isSafeInteger(amount)&&amount>0){addFeed(`📥 استلمت ${amount.toLocaleString("en-US")} كوين من ${msg.senderName||"عضو"} 💎`);loadWallet();updateStatus("وصلك تحويل كوينز جديد 🎉");}}
-  else if(msg.type==="CANNON_FIRE"){const level=Number(msg.level);addFeed("💥 مدفع الغرفة رقم "+level+" ضرب تلقائيًا! 🎁");addFeed("🎁 المدفع بعتلك هدية خفيفة "+(msg.rewardEmoji||"🎁"));if(level===4&&(msg.winners||[]).length){msg.winners.forEach(w=>addFeed((Number(w.place)===1?"🏆 المركز الأول":"🎖️ المركز "+w.place)+" في مدفع 4 مليون"));}loadCannonState();loadGiftInventory();}
+  else if(msg.type==="CANNON_FIRE"){const level=Number(msg.level);showCannonBlast(level);addFeed("💥 مدفع الغرفة رقم "+level+" ضرب تلقائيًا! 🎁");addFeed("🎁 المدفع بعتلك هدية خفيفة "+(msg.rewardEmoji||"🎁"));if(level===4&&(msg.winners||[]).length){msg.winners.forEach(w=>addFeed((Number(w.place)===1?"🏆 المركز الأول":"🎖️ المركز "+w.place)+" في مدفع 4 مليون"));}loadCannonState();loadGiftInventory();}
  }catch(e){console.warn("Invalid room message",e);}
 }
 async function joinRoom(){
@@ -620,6 +684,8 @@ async function joinRoom(){
   if(sessionError)throw sessionError;
   if(!sessionData?.session?.user)throw new Error("لازم تسجل دخولك الأول من صفحة الحساب.");
   currentUser=sessionData.session.user;
+  await supabase.realtime.setAuth(sessionData.session.access_token);
+  connectGlobalCannonFeed();
 
   const {data:roomRow,error:roomError}=await supabase.from("rooms")
     .select("room_id,owner_id").eq("room_id",roomName).maybeSingle();
@@ -692,9 +758,11 @@ async function sendFreeCannonTestGift(){
   balance=Number(result.balance)||balance;saveWallet();await loadWallet();await loadCannonState();await loadGiftInventory();
   addFeed("🎁 استخدمت هدية اختبار المدفع المجانية — 500,000 كوين بدون خصم من رصيدك!");
   (result.fires||[]).forEach(f=>{
-   const rewardEmoji=["🌹","💗","⭐","🎈"][Math.floor(Math.random()*4)];
+   const reward=(result.rewards||[]).find(r=>Number(r.level)===Number(f.level)&&Number(r.round)===Number(f.round));
+   const rewardEmoji=({rose:"🌹",heart:"💗",star:"⭐",balloon:"🎈"})[reward?.giftCode]||"🎁";
+   showCannonBlast(f.level);
    addFeed("💥 مدفع 500 ألف ضرب تلقائيًا! 🎁");
-   addFeed("🎁 المدفع وزّع هدايا خفيفة على الموجودين: "+rewardEmoji);
+   addFeed(reward?.error?"⚠️ حصلت مشكلة في توزيع الهدايا، هنراجعها.":"🎁 تم توزيع "+(Number(reward?.awarded)||0)+" هدية خفيفة على الموجودين: "+rewardEmoji);
    sendRoomData({type:"CANNON_FIRE",level:Number(f.level),round:Number(f.round),threshold:Number(f.threshold)||500000,winners:[],rewardEmoji}).catch(error=>console.warn("Test cannon announcement failed",error));
   });
   updateStatus("تم إطلاق مدفع 500 ألف بالهدية المجانية! 💥");
@@ -726,8 +794,10 @@ async function sendGift(){
   for(const fire of uniqueFires.values()){
    const rewardEmoji=["🌹","💗","⭐","🎈"][Math.floor(Math.random()*4)];
    const cannonMessage={type:"CANNON_FIRE",level:Number(fire.level),round:Number(fire.round),threshold:Number(fire.threshold)||0,winners:fire.winners||[],rewardEmoji};
+   showCannonBlast(fire.level);
    addFeed("💥 مدفع "+({1:"500 ألف",2:"المليون",3:"المليون ونص",4:"4 مليون"}[fire.level]||fire.level)+" ضرب تلقائيًا! 🎁");
-   addFeed("🎁 المدفع بعتلك هدية خفيفة "+rewardEmoji);
+   const reward=(result.rewards||[]).find(r=>Number(r.level)===Number(fire.level)&&Number(r.round)===Number(fire.round));
+   addFeed(reward?.error?"⚠️ حصلت مشكلة في توزيع هدايا المدفع.":"🎁 المدفع وزّع "+(Number(reward?.awarded)||0)+" هدية خفيفة "+rewardEmoji);
    if(fire.level===4&&cannonMessage.winners.length){
     cannonMessage.winners.forEach(w=>addFeed((w.place===1?"🏆 المركز الأول":"🎖️ المركز "+w.place)+" في مدفع 4 مليون"));
    }
