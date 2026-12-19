@@ -273,7 +273,6 @@ function renderCannonState(cannons){
  });
 }
 function addFeed(message){const p=document.createElement("p");p.textContent=message;feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
-function addCoinHistory(item){let items=[];try{items=JSON.parse(localStorage.getItem(historyKey())||"[]");}catch(e){}items.unshift({...item,date:new Date().toLocaleString("ar-EG")});localStorage.setItem(historyKey(),JSON.stringify(items.slice(0,30)));renderCoinHistory();}
 function renderTransferRecipients(){const select=document.getElementById("transferRecipient");if(!select)return;const old=select.value;select.innerHTML='<option value="">اختار العضو المستلم</option>';participants().filter(p=>!p.isLocal).forEach(p=>{const o=document.createElement("option");o.value=p.identity;o.textContent=p.name||p.identity;select.append(o);});if([...select.options].some(o=>o.value===old))select.value=old;}
 async function transferCoins(){
  if(!joined||!room){updateStatus("ادخل الغرفة الأول قبل التحويل");return;}
@@ -598,7 +597,7 @@ function handleRoomData(payload,participant){
   else if(msg.type==="COIN_STATUS_REQUEST"){publishMyBalance();}
   else if(msg.type==="GIFT_SENT"){const eventId=String(msg.giftId||"");if(!eventId||!seenGiftEvents.has(eventId)){if(eventId){seenGiftEvents.add(eventId);if(seenGiftEvents.size>500)seenGiftEvents.delete(seenGiftEvents.values().next().value);}const cost=Number(msg.cost);if(msg.recipientIdentity&&Number.isFinite(cost)&&cost>0)seatGiftPoints.set(msg.recipientIdentity,(seatGiftPoints.get(msg.recipientIdentity)||0)+cost);updateSeatCounterDisplays();}addFeed("🎁 "+(msg.senderName||"عضو")+" أرسل "+msg.gift+" إلى "+(msg.recipientName||"عضو")+" 💎");if(hostIdentity&&msg.recipientIdentity===hostIdentity&&participant?.identity!==myIdentity()){addHostGiftCoins(msg.cost);}}
   else if(msg.type==="COIN_TRANSFER_NOTICE"&&msg.recipientIdentity===myIdentity()&&participant?.identity===msg.senderIdentity){const amount=Number(msg.amount);if(Number.isSafeInteger(amount)&&amount>0){addFeed(`📥 استلمت ${amount.toLocaleString("en-US")} كوين من ${msg.senderName||"عضو"} 💎`);loadWallet();updateStatus("وصلك تحويل كوينز جديد 🎉");}}
-  else if(msg.type==="CANNON_FIRE"){const level=Number(msg.level);addFeed("💥 مدفع الغرفة رقم "+level+" ضرب تلقائيًا! 🎁");addFeed("🎁 اتوزعت هدايا خفيفة على الموجودين");if(level===4&&(msg.winners||[]).length){msg.winners.forEach(w=>addFeed((Number(w.place)===1?"🏆 المركز الأول":"🎖️ المركز "+w.place)+" في مدفع 4 مليون"));}loadCannonState();}
+  else if(msg.type==="CANNON_FIRE"){const level=Number(msg.level);addFeed("💥 مدفع الغرفة رقم "+level+" ضرب تلقائيًا! 🎁");addFeed("🎁 المدفع بعتلك هدية خفيفة "+(msg.rewardEmoji||"🎁"));if(level===4&&(msg.winners||[]).length){msg.winners.forEach(w=>addFeed((Number(w.place)===1?"🏆 المركز الأول":"🎖️ المركز "+w.place)+" في مدفع 4 مليون"));}loadCannonState();}
  }catch(e){console.warn("Invalid room message",e);}
 }
 async function joinRoom(){
@@ -691,9 +690,10 @@ async function sendGift(){
   const uniqueFires=new Map();
   (result.fires||[]).forEach(f=>uniqueFires.set(String(f.level)+":"+String(f.round),f));
   for(const fire of uniqueFires.values()){
-   const cannonMessage={type:"CANNON_FIRE",level:Number(fire.level),round:Number(fire.round),threshold:Number(fire.threshold)||0,winners:fire.winners||[]};
+   const rewardEmoji=["🌹","💗","⭐","🎈"][Math.floor(Math.random()*4)];
+   const cannonMessage={type:"CANNON_FIRE",level:Number(fire.level),round:Number(fire.round),threshold:Number(fire.threshold)||0,winners:fire.winners||[],rewardEmoji};
    addFeed("💥 مدفع "+({1:"500 ألف",2:"المليون",3:"المليون ونص",4:"4 مليون"}[fire.level]||fire.level)+" ضرب تلقائيًا! 🎁");
-   addFeed("🎁 اتوزعت هدايا خفيفة على الموجودين في الروم");
+   addFeed("🎁 المدفع بعتلك هدية خفيفة "+rewardEmoji);
    if(fire.level===4&&cannonMessage.winners.length){
     cannonMessage.winners.forEach(w=>addFeed((w.place===1?"🏆 المركز الأول":"🎖️ المركز "+w.place)+" في مدفع 4 مليون"));
    }
