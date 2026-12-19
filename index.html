@@ -37,6 +37,11 @@ header{display:flex;align-items:center;justify-content:space-between;padding:8px
 .room-icon img{width:100%;height:100%;object-fit:cover;display:block}
 .room-info{min-width:0;flex:1}.room-info h4{font-size:14px;margin:0 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.room-info p{font-size:11px;color:var(--muted);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .room-owner{display:flex;align-items:center;gap:5px;margin-top:7px;font-size:10px;color:#d9c2eb;min-width:0}
+.room-presence{display:flex;align-items:center;gap:7px;margin-top:7px;min-height:20px}
+.presence-faces{display:flex;align-items:center;direction:rtl;padding-right:2px}
+.presence-face{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;overflow:hidden;margin-right:-5px;border:1px solid #d9a7ff;background:#3b1b55;color:#fff;font-size:9px;font-weight:bold}
+.presence-face img{width:100%;height:100%;object-fit:cover}
+.presence-count{font-size:10px;color:#bfe8cf;white-space:nowrap}
 .room-owner img{width:19px;height:19px;border-radius:50%;object-fit:cover;border:1px solid #d39bff}
 .room-owner span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .live{display:inline-flex;align-items:center;gap:5px;color:#a9f0c3;font-size:10px;margin-top:7px}
@@ -230,6 +235,7 @@ function openRoom(roomName){ location.href='room.html?room='+encodeURIComponent(
 let homeRoomsCache=[];
 let homeFriendsCache=new Set();
 let homeFollowingCache=new Set();
+let homePresenceCache={};
 let homeCurrentUserId=null;
 let activeRoomFilter="recent";
 function renderHomeRooms(){
@@ -263,6 +269,17 @@ function renderHomeRooms(){
   const dot=document.createElement("i");dot.className="dot";
   live.append(dot,document.createTextNode(item.mic_open_for_all?"المايك مفتوح للجميع":"دخول بموافقة الإدارة"));
   info.append(heading,desc,owner,live);
+  const presence=item.presence||homePresenceCache[item.room_id]||{count:0,members:[]};
+  const presenceRow=document.createElement("div");presenceRow.className="room-presence";
+  const faces=document.createElement("div");faces.className="presence-faces";
+  (presence.members||[]).slice(0,4).forEach(member=>{
+   const face=document.createElement("span");face.className="presence-face";
+   if(member.avatar){const image=document.createElement("img");image.src=member.avatar;image.alt="";image.loading="lazy";image.onerror=()=>{image.remove();face.textContent=(member.name||"S").trim().slice(0,1);};face.append(image);}
+   else face.textContent=(member.name||"S").trim().slice(0,1);
+   face.title=member.name||"عضو";faces.append(face);
+  });
+  const online=document.createElement("span");online.className="presence-count";online.textContent="👥 "+(Number(presence.count)||0)+" موجود";
+  presenceRow.append(faces,online);info.append(presenceRow);
   const actions=document.createElement("div");actions.className="room-actions";
   if(homeCurrentUserId&&item.owner_id!==homeCurrentUserId){
    const follow=document.createElement("button");follow.className="follow-btn"+(homeFollowingCache.has(item.owner_id)?" following":"");
@@ -292,6 +309,9 @@ async function loadPublicRooms(){
  homeFriendsCache=new Set((friendsResult.data||[]).map(f=>f.user_id===user.id?f.friend_id:f.user_id));
  homeFollowingCache=new Set((followsResult.data||[]).map(f=>f.followed_id));
  homeRoomsCache=(rooms||[]).map(r=>{const p=profiles.get(r.owner_id)||{};return {...r,ownerName:p.display_name||"عضو SemsemA",ownerAvatar:p.avatar_url||""};});
+ const {data:presenceData,error:presenceError}=await supabaseClient.functions.invoke("room-presence",{body:{roomIds:(rooms||[]).map(r=>r.room_id)}});
+ if(presenceError){console.error("Room presence unavailable:",presenceError);}
+ homePresenceCache=presenceData?.presence||{};
  renderHomeRooms();
 }
 document.querySelectorAll("[data-room-filter]").forEach(button=>button.addEventListener("click",()=>{
