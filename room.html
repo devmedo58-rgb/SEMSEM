@@ -468,6 +468,10 @@ function participantsOnMic(){
 }
 async function moveToMicSeat(seatNumber){
  if(!room||!joined||!room.localParticipant.isMicrophoneEnabled)return false;
+ if(!micOpenForAll&&!openMicSeats.has(seatNumber)){
+  updateStatus("الكرسي ده مقفول 🔒 هتفضل على المايك الحالي بتاعك");
+  return false;
+ }
  if(micSeatPreferences.get(myIdentity())===seatNumber){updateStatus("أنت بالفعل قاعد على المايك ده 🎙️");return true;}
  try{
   const permission=await callMicControl("apply_seat_mute",{seatNumber});
@@ -598,6 +602,10 @@ function drawSeats(){
 async function handleEmptySeat(seatNumber){
  if(!room||!joined)return;
  if(mutedMicSeats.has(seatNumber)){updateStatus("الكرسي ده مقفول من الإدارة 🔒 مش متاح للصعود");return;}
+ if(!micOpenForAll&&!openMicSeats.has(seatNumber)){
+  updateStatus("الكرسي ده مقفول 🔒 هتفضل على المايك الحالي بتاعك");
+  return;
+ }
  if(!isHost&&!micOpenForAll&&!micApproved){
   try{
    const permission=await callMicControl("apply_seat_mute",{seatNumber});
