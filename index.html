@@ -429,7 +429,8 @@ async function syncProfileRow(user, displayName, bioValue){
   const safeName=displayName || 'عضو سمسم';
   const {data:existing,error:readError}=await supabaseClient.from('profiles').select('id').eq('id',user.id).maybeSingle();
   if(readError) throw readError;
-  const values={display_name:safeName,bio:(bioValue||'').trim()};
+  const values={display_name:safeName};
+  if(bioValue!==undefined)values.bio=(bioValue||'').trim();
   if(existing){
     const {error:updateError}=await supabaseClient.from('profiles').update(values).eq('id',user.id);
     if(updateError) throw updateError;
@@ -458,7 +459,7 @@ async function openProfile(){
   document.getElementById('authBox').style.display='none';
   document.getElementById('profileBox').style.display='flex';
   try{
-    await syncProfileRow(user,name,'');
+    await syncProfileRow(user,name);
     const {data:profile,error:profileError}=await supabaseClient.from('profiles').select('avatar_url,cover_url,bio,level').eq('id',user.id).maybeSingle();
     if(profileError)throw profileError;
     document.getElementById('profileBio').value=profile?.bio||'';
