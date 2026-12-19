@@ -28,7 +28,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .seat.occupied .avatar{border-color:var(--gold);box-shadow:0 0 15px #ffbf4566}
 .seat-num{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);background:#08030f;border:1px solid #8d36d4;border-radius:12px;padding:1px 8px;font-size:11px;z-index:2}
 .seat-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:8px auto 0;max-width:100%;font-size:10px;background:#10051c;border:1px solid #6825a0;border-radius:13px;padding:4px 3px;color:#f2ddff}
-.seat-counter{display:block;margin:4px auto 0;padding:3px 4px;max-width:100%;border-radius:9px;background:#21102f;border:1px solid #8b5ab0;color:#ffd36a;font-size:9px;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums}.seat-counter .counter-time{color:#e8d7fa}.seat-counter .counter-points{color:#ffd36a;font-weight:bold}
+.seat-counter{display:block;margin:5px auto 3px;padding:3px 4px;max-width:100%;border-radius:9px;background:#21102f;border:1px solid #8b5ab0;color:#ffd36a;font-size:9px;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums}.seat-counter .counter-time{color:#e8d7fa}.seat-counter .counter-points{color:#ffd36a;font-weight:bold}
 .mic-state{position:absolute;top:2px;right:calc(50% - 31px);font-size:9px;background:#170728;border:1px solid #8e36d0;border-radius:50%;width:16px;height:16px;display:grid;place-items:center}
 .feed{border:1px solid #6825a0;background:#10071d;border-radius:13px;padding:8px;margin:12px 0;font-size:11px;color:#e9d8ff;min-height:44px}
 .feed p{margin:4px 0}
@@ -624,7 +624,7 @@ function formatSeatTime(ms){const total=Math.max(0,Math.floor(ms/1000));const h=
 function updateSeatCounterDisplays(){const now=Date.now();document.querySelectorAll(".seat-counter[data-identity]").forEach(el=>{const id=el.dataset.identity,start=seatStartedAt.get(id);const timeEl=el.querySelector(".counter-time"),pointsEl=el.querySelector(".counter-points");if(timeEl&&start)timeEl.textContent="⏱ "+formatSeatTime(now-start);if(pointsEl)pointsEl.textContent="💎 "+(seatGiftPoints.get(id)||0).toLocaleString("en-US");});}
 setInterval(updateSeatCounterDisplays,1000);
 function drawSeats(){
- seatsEl.innerHTML="";const people=participantsOnMic();const activeIds=new Set(people.filter(Boolean).map(p=>p.identity));for(const id of seatStartedAt.keys())if(!activeIds.has(id))seatStartedAt.delete(id);countEl.textContent=String(people.filter(Boolean).length);
+ seatsEl.innerHTML="";const people=participantsOnMic();countEl.textContent=String(people.filter(Boolean).length);
  for(let i=0;i<micSeatCount;i++){
   const person=people[i],seat=document.createElement("button");seat.type="button";
   const seatMuted=mutedMicSeats.has(i+1);
@@ -638,8 +638,9 @@ function drawSeats(){
    else avatar.textContent=person?(person.isLocal?"👑":"👤"):(seatMuted?"🔇":(seatLocked?"🔒🪑":(openMicSeats.has(i+1)?"🔓🎙️":"🪑")));
   const num=document.createElement("span");num.className="seat-num";num.textContent=String(i+1);
   const name=document.createElement("span");name.className="seat-name";name.textContent=person?participantLabel(person):(seatMuted?"المايك عليه ميوت 🔇":(seatLocked?"الميكروفون مقفول 🔒":(openMicSeats.has(i+1)?"مايك مفتوح 🎙️":"اضغط للصعود")));
-  seat.append(avatar,num,name);
+  seat.append(avatar,num);
   if(person){if(!seatStartedAt.has(person.identity))seatStartedAt.set(person.identity,Date.now());const counter=document.createElement("span");counter.className="seat-counter";counter.dataset.identity=person.identity;counter.innerHTML='<span class="counter-time"></span> · <span class="counter-points"></span>';seat.append(counter);}
+  seat.append(name);
 
   if(seatMuted){const mute=document.createElement("span");mute.className="mic-state";mute.textContent="🔇";mute.title="المايك عليه ميوت من الإدارة";seat.append(mute);}
    else if(seatLocked&&person){const lock=document.createElement("span");lock.className="mic-state";lock.textContent="🔒";seat.append(lock);}
