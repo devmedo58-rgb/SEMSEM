@@ -130,17 +130,17 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <header class="top"><div class="brand"><div class="logo">DS</div><div><b>SemsemA Chat – DS</b><small>غرفة صوتية عالمية 🌐</small></div></div><div class="top-actions"><button class="round" aria-label="الإعدادات">⚙</button><button type="button" class="round" id="openAdminMenu" aria-label="الإدارة" title="الإدارة">⋮</button></div></header>
 <button type="button" class="tools-launch" id="openRoomTools"><span>☷</span> أدوات الغرفة <span>⌄</span></button>
 <div class="tools-overlay" id="roomToolsOverlay" aria-hidden="true"><section class="tools-sheet"><div class="tools-head"><span>🧰 أدوات الغرفة</span><button type="button" class="nav-close" id="closeRoomTools" aria-label="إغلاق">×</button></div><div class="tools-grid" id="roomToolsGrid">
-<button type="button" class="tool-tile" data-room-tool="pk"><b>⚔️</b>PK</button>
+<button type="button" class="tool-tile" manager-only data-room-tool="pk"><b>⚔️</b>PK</button>
 <button type="button" class="tool-tile" data-room-tool="red-envelope"><b>🧧</b>Red Envelope</button>
 <button type="button" class="tool-tile" data-room-tool="games"><b>🎮</b>Game Center</button>
-<button type="button" class="tool-tile" data-room-tool="lottery"><b>🎰</b>Lottery</button>
-<button type="button" class="tool-tile" data-room-tool="clean-text"><b>🧹</b>Clean Text</button>
-<button type="button" class="tool-tile" data-room-tool="music"><b>🎵</b>Music</button>
-<button type="button" class="tool-tile" data-room-tool="voice-effect"><b>🎚️</b>Voice Effect</button>
-<button type="button" class="tool-tile" data-room-tool="lock-room"><b>🔒</b>Lock Room</button>
-<button type="button" class="tool-tile" data-room-tool="mic-mode"><b>🎙️</b>Mic Mode</button>
-<button type="button" class="tool-tile" data-room-tool="background"><b>🖼️</b>Background</button>
-<button type="button" class="tool-tile" data-room-tool="kick-record"><b>📜</b>Kick Record</button>
+<button type="button" class="tool-tile" manager-only data-room-tool="lottery"><b>🎰</b>Lottery</button>
+<button type="button" class="tool-tile" manager-only data-room-tool="clean-text"><b>🧹</b>Clean Text</button>
+<button type="button" class="tool-tile" manager-only data-room-tool="music"><b>🎵</b>Music</button>
+<button type="button" class="tool-tile" manager-only data-room-tool="voice-effect"><b>🎚️</b>Voice Effect</button>
+<button type="button" class="tool-tile" manager-only data-room-tool="lock-room"><b>🔒</b>Lock Room</button>
+<button type="button" class="tool-tile" manager-only data-room-tool="mic-mode"><b>🎙️</b>Mic Mode</button>
+<button type="button" class="tool-tile" manager-only data-room-tool="background"><b>🖼️</b>Background</button>
+<button type="button" class="tool-tile" manager-only data-room-tool="kick-record"><b>📜</b>Kick Record</button>
 <button type="button" class="tool-tile" data-room-tool="visual-effect"><b>✨</b>Visual Effect</button>
 <button type="button" class="tool-tile" data-room-tool="share"><b>🔗</b>Share</button>
 <button type="button" class="tool-tile" data-room-tool="sound"><b>🔊</b><span id="roomSoundLabel">Sound On</span></button>
@@ -231,7 +231,7 @@ async function refreshMicStatus(){
  if(!joined)return;
  try{
   const data=await callMicControl("my_status");
-  const previousManagerState=isHost,previousMicOpenState=micOpenForAll;isHost=!!data.isManager;
+  const previousManagerState=isHost,previousMicOpenState=micOpenForAll;isHost=!!data.isManager;updateRoomToolsVisibility();
   micApproved=!!data.microphoneAllowed;micOpenForAll=!!data.micOpenForAll;micSeatCount=Math.max(2,Math.min(30,Number(data.micSeatCount)||20));document.getElementById("micSeatLimit").textContent=String(micSeatCount);
   if(previousManagerState!==isHost){renderRequests();if(isHost)refreshMicRequests();}
   if(previousManagerState!==isHost||previousMicOpenState!==micOpenForAll)drawSeats();
@@ -864,7 +864,7 @@ async function joinRoom(){
   const {data:adminRow,error:adminError}=await supabase.from("room_admins")
     .select("user_id").eq("room_id",roomName).eq("user_id",currentUser.id).maybeSingle();
   if(adminError)throw adminError;
-  isHost=isRoomOwner||!!adminRow;
+  isHost=isRoomOwner||!!adminRow;updateRoomToolsVisibility();
 
   const {data:tokenData,error:tokenError}=await supabase.functions.invoke("livekit-token",{body:{roomName}});
   if(tokenError)throw tokenError;
@@ -1069,6 +1069,8 @@ const roomDataHandler=room?.on;
 
 // Unified room tools drawer
 const roomToolsOverlay=document.getElementById("roomToolsOverlay");
+function updateRoomToolsVisibility(){document.querySelectorAll("#roomToolsGrid .manager-only").forEach(tile=>{tile.style.display=isHost?"":"none";});}
+updateRoomToolsVisibility();
 const roomToolsNames={pk:"PK", "red-envelope":"Red Envelope",games:"Game Center",lottery:"Lottery","clean-text":"Clean Text",music:"Music","voice-effect":"Voice Effect","lock-room":"Lock Room","mic-mode":"Mic Mode",background:"Background","kick-record":"Kick Record","visual-effect":"Visual Effect",share:"Share",sound:"Sound",scoreboard:"Scoreboard"};
 function closeRoomTools(){roomToolsOverlay?.classList.remove("show");roomToolsOverlay?.setAttribute("aria-hidden","true");}
 document.getElementById("openRoomTools")?.addEventListener("click",()=>{roomToolsOverlay.classList.add("show");roomToolsOverlay.setAttribute("aria-hidden","false");});
