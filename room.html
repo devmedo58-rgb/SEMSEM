@@ -1069,7 +1069,7 @@ const roomDataHandler=room?.on;
 
 // Unified room tools drawer
 const roomToolsOverlay=document.getElementById("roomToolsOverlay");
-function updateRoomToolsVisibility(){document.querySelectorAll("#roomToolsGrid .manager-only").forEach(tile=>{tile.style.display=isHost?"":"none";});}
+function updateRoomToolsVisibility(){const memberTools=new Set(["red-envelope","games","visual-effect","share","sound","scoreboard"]);document.querySelectorAll("#roomToolsGrid .tool-tile").forEach(tile=>{const tool=tile.dataset.roomTool;const alwaysAllowed=memberTools.has(tool)||tile.id==="semsema-enable-push";tile.style.display=(isHost||isRoomOwner||alwaysAllowed)?"":"none";});}
 updateRoomToolsVisibility();
 const roomToolsNames={pk:"PK", "red-envelope":"Red Envelope",games:"Game Center",lottery:"Lottery","clean-text":"Clean Text",music:"Music","voice-effect":"Voice Effect","lock-room":"Lock Room","mic-mode":"Mic Mode",background:"Background","kick-record":"Kick Record","visual-effect":"Visual Effect",share:"Share",sound:"Sound",scoreboard:"Scoreboard"};
 function closeRoomTools(){roomToolsOverlay?.classList.remove("show");roomToolsOverlay?.setAttribute("aria-hidden","true");}
