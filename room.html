@@ -27,7 +27,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .host-gift-total{display:inline-flex;align-items:center;gap:6px;margin:8px auto 0;padding:6px 14px;border-radius:18px;border:1px solid #ffc94a;background:linear-gradient(90deg,#2b1640,#160923);color:#ffd36a;font-size:12px;box-shadow:0 0 12px #ffc94a33}.host-gift-total b{font-size:14px;color:#fff}
 .seats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 7px;margin:10px 0 14px}
 .seat{min-width:0;text-align:center;background:transparent;padding:0;position:relative;cursor:pointer}.seat:focus-visible{outline:2px solid var(--gold);border-radius:14px}
-.avatar{width:clamp(48px,15vw,66px);height:clamp(48px,15vw,66px);margin:auto;border-radius:50%;border:2px solid #bd63ff;background:linear-gradient(145deg,#321052,#10051d);display:grid;place-items:center;box-shadow:0 0 12px #9a2dff77;font-size:25px;position:relative;overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}.seat:not(.occupied) .avatar{border-radius:14px}.seat.locked:not(.occupied) .avatar{border-color:#ef687d;background:linear-gradient(145deg,#4b1828,#160812);box-shadow:0 0 13px #ef687d66}.seat:not(.occupied):not(.locked) .avatar{border-color:#bd63ff}
+.avatar{width:clamp(48px,15vw,66px);height:clamp(48px,15vw,66px);margin:auto;border-radius:50%;border:2px solid #bd63ff;background:linear-gradient(145deg,#321052,#10051d);display:grid;place-items:center;box-shadow:0 0 12px #9a2dff77;font-size:25px;position:relative;overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}.seat:not(.occupied) .avatar{width:clamp(48px,15vw,66px);height:clamp(48px,15vw,66px);border-radius:13px 13px 9px 9px;position:relative;transform:perspective(80px) rotateX(-3deg)}.seat:not(.occupied) .avatar:before{content:"";position:absolute;left:5px;right:5px;bottom:-7px;height:8px;border-left:3px solid #a85be8;border-right:3px solid #a85be8;border-radius:0 0 3px 3px}.seat:not(.occupied) .avatar:after{content:"";position:absolute;left:-5px;right:-5px;bottom:3px;height:6px;border-radius:5px;background:#a85be8;box-shadow:0 0 7px #a85be866}.seat:not(.occupied):not(.locked) .avatar{border-color:#bd63ff;background:linear-gradient(145deg,#4c1b70,#160922);box-shadow:0 0 12px #bd63ff77}.seat.locked:not(.occupied) .avatar{border-color:#ef687d;background:linear-gradient(145deg,#4b1828,#160812);box-shadow:0 0 13px #ef687d66}.seat.locked:not(.occupied) .avatar:before{border-color:#ef687d}.seat.locked:not(.occupied) .avatar:after{background:#ef687d;box-shadow:0 0 8px #ef687d88}.seat.locked:not(.occupied) .seat-name{border-color:#ef687d;color:#ffb9c4}.seat:not(.occupied):not(.locked) .seat-name{border-color:#9d4bd5}
 .seat.occupied .avatar{border-color:var(--gold);box-shadow:0 0 15px #ffbf4566}
 .seat-num{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);background:#08030f;border:1px solid #8d36d4;border-radius:12px;padding:1px 8px;font-size:11px;z-index:2}
 .seat-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:8px auto 0;max-width:100%;font-size:10px;background:#10051c;border:1px solid #6825a0;border-radius:13px;padding:4px 3px;color:#f2ddff}
@@ -248,9 +248,21 @@ function participantsOnMic(){
 async function moveToMicSeat(seatNumber){
  if(!room||!joined||!room.localParticipant.isMicrophoneEnabled)return false;
  if(micSeatPreferences.get(myIdentity())===seatNumber){updateStatus("أنت بالفعل قاعد على المايك ده 🎙️");return true;}
- micSeatPreferences.set(myIdentity(),seatNumber);
- try{const permission=await callMicControl("apply_seat_mute",{seatNumber});if(permission.muted){await room.localParticipant.setMicrophoneEnabled(false);micOn=false;micBtn.textContent="🎙️ فتح المايك";updateStatus("المايك ده مقفول من الإدارة 🔇");return false;}await sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber});}
- catch(error){console.warn("Could not announce microphone seat position",error);}
+ try{
+  const permission=await callMicControl("apply_seat_mute",{seatNumber});
+  if(permission.muted){
+   mutedMicSeats.add(seatNumber);
+   await room.localParticipant.setMicrophoneEnabled(false);
+   micOn=false;micBtn.textContent="🎙️ فتح المايك";drawSeats();
+   updateStatus("المقعد ده مقفول 🔒 مش هتقدر تنتقل عليه");
+   return false;
+  }
+  micSeatPreferences.set(myIdentity(),seatNumber);
+  await sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber});
+ }catch(error){
+  updateStatus("تعذر الانتقال للكرسي ده: "+(error?.message||"حاول مرة أخرى"));
+  return false;
+ }
  drawSeats();updateStatus("تم انتقالك للمايك رقم "+seatNumber+" من غير ما تقفل المايك 🎙️");
  return true;
 }
@@ -356,6 +368,7 @@ function drawSeats(){
 }
 async function handleEmptySeat(seatNumber){
  if(!room||!joined)return;
+ if(mutedMicSeats.has(seatNumber)){updateStatus("الكرسي ده مقفول من الإدارة 🔒 مش متاح للصعود");return;}
  if(room.localParticipant.isMicrophoneEnabled){await moveToMicSeat(seatNumber);return;}
  if(isHost||micApproved){await toggleMic();if(room.localParticipant.isMicrophoneEnabled)await moveToMicSeat(seatNumber);return;}
  await requestMic(seatNumber);
@@ -367,9 +380,9 @@ async function showSeatAdminMenu(person,seatNumber){
  const card=document.createElement("div");card.className="seat-admin-card";
  const heading=document.createElement("h3");heading.textContent="إدارة المايك رقم "+seatNumber+(person?" – "+participantLabel(person):"");
  card.append(heading);
- if(!person){
+ if(!person&&!mutedMicSeats.has(seatNumber)){
   const moveButton=document.createElement("button");moveButton.type="button";moveButton.className="safe";moveButton.textContent="🎙️ انقلني للمايك ده";
-  moveButton.addEventListener("click",async()=>{moveButton.disabled=true;try{if(!room.localParticipant.isMicrophoneEnabled){await toggleMic();}if(room.localParticipant.isMicrophoneEnabled){await moveToMicSeat(seatNumber);backdrop.remove();}else{updateStatus("افتح المايك الأول عشان تنتقل للمقعد");moveButton.disabled=false;}}catch(error){updateStatus("تعذر الانتقال: "+(error?.message||"حاول مرة أخرى"));moveButton.disabled=false;}});
+  moveButton.addEventListener("click",async()=>{moveButton.disabled=true;try{if(!room.localParticipant.isMicrophoneEnabled){await toggleMic();}if(room.localParticipant.isMicrophoneEnabled){const moved=await moveToMicSeat(seatNumber);if(moved)backdrop.remove();else moveButton.disabled=false;}else{updateStatus("افتح المايك الأول عشان تنتقل للمقعد");moveButton.disabled=false;}}catch(error){updateStatus("تعذر الانتقال: "+(error?.message||"حاول مرة أخرى"));moveButton.disabled=false;}});
   card.append(moveButton);
  }
  const seatMuteButton=document.createElement("button");seatMuteButton.type="button";seatMuteButton.className=mutedMicSeats.has(seatNumber)?"safe":"danger";seatMuteButton.textContent=mutedMicSeats.has(seatNumber)?"🔊 فك ميوت المايك":"🔇 ميوت المايك نهائيًا";
