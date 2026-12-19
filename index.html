@@ -296,7 +296,7 @@ async function loadPublicRooms(){
  const {data:{user},error:authError}=await supabaseClient.auth.getUser();
  if(authError||!user){homeRoomsCache=[];homeFriendsCache.clear();homeFollowingCache.clear();homeCurrentUserId=null;list.innerHTML='<p class="room-loading">سجل دخولك لعرض الغرف الصوتية والدخول إليها 💜</p>';return;}
  homeCurrentUserId=user.id;
- const {data:rooms,error}=await supabaseClient.from("rooms").select("room_id,title,description,mic_open_for_all,created_at,owner_id").order("created_at",{ascending:false}).limit(100);
+ const {data:rooms,error}=await supabaseClient.from("rooms").select("room_id,title,description,mic_open_for_all,created_at,owner_id").order("created_at",{ascending:false}).limit(50);
  if(error){list.innerHTML='<p class="room-loading">تعذر تحميل الغرف: '+String(error.message||"حاول تحديث الصفحة")+'</p>';return;}
  const ownerIds=[...new Set((rooms||[]).map(r=>r.owner_id).filter(Boolean))];
  const [profilesResult,friendsResult,followsResult]=await Promise.all([
