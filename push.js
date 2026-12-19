@@ -78,18 +78,15 @@ async function enablePush() {
 
 function addPushButton() {
   if (document.getElementById('semsema-enable-push')) return;
+  const grid = document.getElementById('roomToolsGrid');
+  if (!grid) return;
   const button = document.createElement('button');
   button.id = 'semsema-enable-push';
   button.type = 'button';
-  button.textContent = '🔔 تفعيل الإشعارات';
-  Object.assign(button.style, {
-    position: 'fixed', bottom: '18px', left: '12px', zIndex: '99998',
-    padding: '11px 15px', border: '1px solid #ed42ff', borderRadius: '24px',
-    background: 'linear-gradient(135deg,#6f19a8,#a020ff)', color: '#fff',
-    fontWeight: '700', fontSize: '13px', boxShadow: '0 3px 14px #0008'
-  });
+  button.className = 'tool-tile';
+  button.innerHTML = '<b>🔔</b><span>تفعيل الإشعارات</span>';
   button.addEventListener('click', enablePush);
-  document.body.appendChild(button);
+  grid.appendChild(button);
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addPushButton);
