@@ -111,6 +111,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .gift-inventory h3{margin:0 0 9px;color:#ffd36a;font-size:14px}
 .inventory-items{display:flex;flex-wrap:wrap;gap:7px}
 .inventory-item{padding:8px 10px;border:1px solid #77449a;border-radius:12px;background:#241035;font-size:12px;color:#fff;cursor:pointer;touch-action:manipulation}.inventory-item.selected{outline:2px solid #ffc94a;background:#39204f}.inventory-send-row{display:flex;gap:8px;align-items:center;margin-top:9px}.inventory-send-row button{flex:1;padding:9px;border:0;border-radius:10px;background:#ffc94a;color:#241035;font-weight:800}
+
+/* Unified room tools drawer */
+.tools-launch{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;margin:8px 0;padding:12px;border-radius:14px;border:1px solid #b36bea;background:linear-gradient(135deg,#32104f,#170923);color:#ffe29a;font-weight:bold;box-shadow:0 0 16px #9a35d633}.tools-launch span{font-size:20px}.tools-overlay{display:none;position:fixed;inset:0;z-index:10020;background:#05020cf2;padding:16px 12px calc(18px + env(safe-area-inset-bottom));overflow:auto}.tools-overlay.show{display:flex;align-items:center;justify-content:center}.tools-sheet{width:min(520px,100%);max-height:88vh;overflow:auto;border:1px solid #a34bd7;border-radius:20px;padding:14px;background:linear-gradient(150deg,#241039,#0d0618);box-shadow:0 15px 55px #000b}.tools-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;color:#ffd36a;font-weight:bold}.tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.tool-tile{min-height:82px;border:1px solid #704095;border-radius:13px;background:linear-gradient(145deg,#251039,#130820);padding:9px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px;text-align:center}.tool-tile b{font-size:23px}.tool-tile:active{background:#542080}.tool-hint{font-size:10px;color:#cbb4e0;text-align:center;margin:12px 0 2px}
 </style>
 </head>
 <body>
@@ -118,6 +121,24 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div id="cannonBlast" class="cannon-blast" aria-hidden="true"><div class="cannon-blast-card"><div class="cannon-blast-icon">💥🎆</div><b id="cannonBlastTitle">المدفع ضرب!</b><span>هدايا خفيفة لكل الموجودين 🎁</span></div></div>
 <div class="app">
 <header class="top"><div class="brand"><div class="logo">DS</div><div><b>SemsemA Chat – DS</b><small>غرفة صوتية عالمية 🌐</small></div></div><div class="top-actions"><button class="round" aria-label="الإعدادات">⚙</button><button class="round" aria-label="المزيد">⋮</button></div></header>
+<button type="button" class="tools-launch" id="openRoomTools"><span>☷</span> أدوات الغرفة <span>⌄</span></button>
+<div class="tools-overlay" id="roomToolsOverlay" aria-hidden="true"><section class="tools-sheet"><div class="tools-head"><span>🧰 أدوات الغرفة</span><button type="button" class="nav-close" id="closeRoomTools" aria-label="إغلاق">×</button></div><div class="tools-grid" id="roomToolsGrid">
+<button type="button" class="tool-tile" data-room-tool="pk"><b>⚔️</b>PK</button>
+<button type="button" class="tool-tile" data-room-tool="red-envelope"><b>🧧</b>Red Envelope</button>
+<button type="button" class="tool-tile" data-room-tool="games"><b>🎮</b>Game Center</button>
+<button type="button" class="tool-tile" data-room-tool="lottery"><b>🎰</b>Lottery</button>
+<button type="button" class="tool-tile" data-room-tool="clean-text"><b>🧹</b>Clean Text</button>
+<button type="button" class="tool-tile" data-room-tool="music"><b>🎵</b>Music</button>
+<button type="button" class="tool-tile" data-room-tool="voice-effect"><b>🎚️</b>Voice Effect</button>
+<button type="button" class="tool-tile" data-room-tool="lock-room"><b>🔒</b>Lock Room</button>
+<button type="button" class="tool-tile" data-room-tool="mic-mode"><b>🎙️</b>Mic Mode</button>
+<button type="button" class="tool-tile" data-room-tool="background"><b>🖼️</b>Background</button>
+<button type="button" class="tool-tile" data-room-tool="kick-record"><b>📜</b>Kick Record</button>
+<button type="button" class="tool-tile" data-room-tool="visual-effect"><b>✨</b>Visual Effect</button>
+<button type="button" class="tool-tile" data-room-tool="share"><b>🔗</b>Share</button>
+<button type="button" class="tool-tile" data-room-tool="sound"><b>🔊</b><span id="roomSoundLabel">Sound On</span></button>
+<button type="button" class="tool-tile" data-room-tool="scoreboard"><b>🏆</b>Scoreboard</button>
+</div><p class="tool-hint">كل أدوات الروم مجمعة هنا.</p></section></div>
 <div class="stats"><div class="pill">👥 <span id="count">1</span>/20</div><div class="pill gold">👑 غرفة مميزة</div><div class="pill">💎 <span id="coinTop">500</span></div></div>
 <div class="notice">🎁 أهلاً بيكم في غرفة <b>SemsemA Chat – DS</b> 💜</div>
 <section class="host"><div class="host-crown">♛</div><div class="host-ring">👑</div><div class="host-name">𓆩 DARK 𓆪</div><div class="host-meta">مضيف الغرفة • DS</div><div class="host-gift-total">🎁 إجمالي الهدايا <b id="hostGiftCoins">0</b> 💎</div></section>
@@ -931,7 +952,20 @@ const originalHandleRoomData=handleRoomData;
 // The room data handler below is wrapped so incoming chat messages are also listed in Messages.
 const roomDataHandler=room?.on;
 
-drawSeats();updateStatus("اضغط دخول الغرفة للاتصال");
+
+// Unified room tools drawer
+const roomToolsOverlay=document.getElementById("roomToolsOverlay");
+const roomToolsNames={pk:"PK", "red-envelope":"Red Envelope",games:"Game Center",lottery:"Lottery","clean-text":"Clean Text",music:"Music","voice-effect":"Voice Effect","lock-room":"Lock Room","mic-mode":"Mic Mode",background:"Background","kick-record":"Kick Record","visual-effect":"Visual Effect",share:"Share",sound:"Sound",scoreboard:"Scoreboard"};
+function closeRoomTools(){roomToolsOverlay?.classList.remove("show");roomToolsOverlay?.setAttribute("aria-hidden","true");}
+document.getElementById("openRoomTools")?.addEventListener("click",()=>{roomToolsOverlay.classList.add("show");roomToolsOverlay.setAttribute("aria-hidden","false");});
+document.getElementById("closeRoomTools")?.addEventListener("click",closeRoomTools);
+roomToolsOverlay?.addEventListener("click",e=>{if(e.target===roomToolsOverlay)closeRoomTools();});
+document.getElementById("roomToolsGrid")?.addEventListener("click",async e=>{const btn=e.target.closest("[data-room-tool]");if(!btn)return;const tool=btn.dataset.roomTool;
+ if(tool==="share"){const url=location.href;try{if(navigator.share)await navigator.share({title:"SemsemA Chat",text:"تعالى ادخل الروم معانا 💜",url});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);updateStatus("تم نسخ رابط الغرفة");}else updateStatus("رابط الغرفة: "+url);}catch(err){if(err?.name!=="AbortError")updateStatus("تعذر مشاركة الرابط");}return;}
+ if(tool==="sound"){const muted=btn.dataset.muted==="1";const next=!muted;btn.dataset.muted=next?"1":"0";document.getElementById("roomSoundLabel").textContent=next?"Sound Off":"Sound On";if(room){participants().forEach(person=>{if(person===room.localParticipant)return;person.getTrackPublications().forEach(pub=>{if(pub.kind==="audio"&&pub.track?.setVolume)pub.track.setVolume(next?0:1);});});}updateStatus(next?"تم كتم صوت الغرفة على جهازك":"تم تشغيل صوت الغرفة على جهازك");return;}
+ updateStatus("أداة "+(roomToolsNames[tool]||tool)+" هنبني وظيفتها في الخطوة التالية.");
+});
+\ndrawSeats();updateStatus("اضغط دخول الغرفة للاتصال");
 if(params.get("autojoin")==="1")setTimeout(()=>joinRoom(),350);
 </script>
 <script type="module" src="./friends.js"></script>
