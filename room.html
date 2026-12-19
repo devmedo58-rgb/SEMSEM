@@ -220,6 +220,12 @@ function renderLeaderboard(){
 function publishMyBalance(){if(!joined||!room)return;leaderboardBalances.set(myIdentity(),{name:room.localParticipant.name||myIdentity()||"أنا",coins:balance});renderLeaderboard();sendRoomData({type:"COIN_STATUS",identity:myIdentity(),name:room.localParticipant.name||myIdentity(),coins:balance}).catch(()=>{});}
 function participants(){if(!room)return[];return[room.localParticipant,...room.remoteParticipants.values()];}
 const micSeatPreferences=new Map();
+const mutedMicSeats=new Set();
+async function refreshSeatMutes(){
+ if(!joined)return;
+ try{const data=await callMicControl("get_seat_mutes");mutedMicSeats.clear();(data.mutedSeats||[]).forEach(n=>mutedMicSeats.add(Number(n)));drawSeats();}
+ catch(error){console.warn("Could not refresh muted microphone seats",error);}
+}
 function participantsOnMic(){
  const active=participants().filter(person=>!!person.getTrackPublication(Track.Source.Microphone));
  const seats=Array(20).fill(null),unplaced=[];
@@ -235,7 +241,7 @@ async function moveToMicSeat(seatNumber){
  if(!room||!joined||!room.localParticipant.isMicrophoneEnabled)return false;
  if(micSeatPreferences.get(myIdentity())===seatNumber){updateStatus("أنت بالفعل قاعد على المايك ده 🎙️");return true;}
  micSeatPreferences.set(myIdentity(),seatNumber);
- try{await sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber});}
+ try{const permission=await callMicControl("apply_seat_mute",{seatNumber});if(permission.muted){await room.localParticipant.setMicrophoneEnabled(false);micOn=false;micBtn.textContent="🎙️ فتح المايك";updateStatus("المايك ده مقفول من الإدارة 🔇");return false;}await sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber});}
  catch(error){console.warn("Could not announce microphone seat position",error);}
  drawSeats();updateStatus("تم انتقالك للمايك رقم "+seatNumber+" من غير ما تقفل المايك 🎙️");
  return true;
@@ -326,7 +332,7 @@ function drawSeats(){
   const person=people[i],seat=document.createElement("button");seat.type="button";
   seat.className="seat"+(person?" occupied":"")+(pendingRequests.has(person?.identity)?" requested":"");
   seat.disabled=!joined;seat.setAttribute("aria-label",person?"عرض بروفايل "+participantLabel(person):"الصعود إلى المايك – المقعد "+(i+1));
-  seat.addEventListener("click",()=>person?(isHost?showSeatAdminMenu(person):showSeatProfile(person)):handleEmptySeat(i+1));
+  seat.addEventListener("click",()=>person?(isHost?showSeatAdminMenu(person,i+1):showSeatProfile(person)):((isHost)?showSeatAdminMenu(null,i+1):handleEmptySeat(i+1)));
   const avatar=document.createElement("div");avatar.className="avatar";
    const savedProfile=person?participantProfiles.get(person.identity):null;
    if(person&&savedProfile?.avatar_url){const photo=document.createElement("img");photo.src=savedProfile.avatar_url;photo.alt="";photo.loading="lazy";photo.onerror=()=>{photo.remove();avatar.textContent=person.isLocal?"👑":"👤";};avatar.append(photo);}
@@ -334,7 +340,8 @@ function drawSeats(){
   const num=document.createElement("span");num.className="seat-num";num.textContent=String(i+1);
   const name=document.createElement("span");name.className="seat-name";name.textContent=person?participantLabel(person):(micOpenForAll?"اضغط للصعود":"اطلب المايك");
   seat.append(avatar,num,name);
-  if(person){const mic=document.createElement("span");mic.className="mic-state";mic.textContent="🎙️";seat.append(mic);}
+  if(mutedMicSeats.has(i+1)){const lock=document.createElement("span");lock.className="mic-state";lock.textContent="🔇";seat.append(lock);}
+  else if(person){const mic=document.createElement("span");mic.className="mic-state";mic.textContent="🎙️";seat.append(mic);}
   seatsEl.append(seat);
  }
  renderGiftRecipients();renderTransferRecipients();if(isHost)renderManagerMembers();
@@ -345,16 +352,27 @@ async function handleEmptySeat(seatNumber){
  if(isHost||micApproved){await toggleMic();if(room.localParticipant.isMicrophoneEnabled)await moveToMicSeat(seatNumber);return;}
  await requestMic(seatNumber);
 }
-async function showSeatAdminMenu(person){
- if(!isHost||!person)return;
+async function showSeatAdminMenu(person,seatNumber){
+ if(!isHost)return;
  const old=document.getElementById("seatAdminBackdrop");if(old)old.remove();
  const backdrop=document.createElement("div");backdrop.id="seatAdminBackdrop";backdrop.className="seat-admin-backdrop";
  const card=document.createElement("div");card.className="seat-admin-card";
- const heading=document.createElement("h3");heading.textContent="إدارة مايك "+participantLabel(person);
+ const heading=document.createElement("h3");heading.textContent="إدارة المايك رقم "+seatNumber+(person?" – "+participantLabel(person):"");
  card.append(heading);
- const makeButton=(label,action,className)=>{const button=document.createElement("button");button.type="button";button.textContent=label;if(className)button.className=className;button.addEventListener("click",async()=>{button.disabled=true;try{await callMicControl(action,{targetIdentity:person.identity});backdrop.remove();addFeed(action==="revoke"?"🔇 تم تنزيل "+participantLabel(person)+" من المايك":action==="kick"?"🚪 تم طرد "+participantLabel(person)+" من الغرفة":"🎙️ تم فتح صلاحية المايك لـ "+participantLabel(person));await refreshMicRequests();await refreshMicStatus();drawSeats();}catch(error){updateStatus("تعذر تنفيذ الأمر: "+(error?.message||"حاول مرة أخرى"));button.disabled=false;}});card.append(button);};
- const profile=document.createElement("button");profile.textContent="👤 عرض البروفايل";profile.addEventListener("click",()=>{backdrop.remove();showSeatProfile(person);});
- makeButton("🎙️ فتح المايك لهذا العضو","approve","safe");makeButton("🔇 تنزيله / قفل مايكه","revoke","danger");makeButton("🚪 طرد من الغرفة","kick","danger");card.append(profile);backdrop.append(card);backdrop.addEventListener("click",event=>{if(event.target===backdrop)backdrop.remove();});document.body.append(backdrop);
+ const seatMuteButton=document.createElement("button");seatMuteButton.type="button";seatMuteButton.className=mutedMicSeats.has(seatNumber)?"safe":"danger";seatMuteButton.textContent=mutedMicSeats.has(seatNumber)?"🔊 فك ميوت المايك":"🔇 ميوت المايك نهائيًا";
+ seatMuteButton.addEventListener("click",async()=>{seatMuteButton.disabled=true;try{
+  const muted=!mutedMicSeats.has(seatNumber);
+  await callMicControl("set_seat_mute",{seatNumber,muted,targetIdentity:person?.identity||""});
+  if(muted)mutedMicSeats.add(seatNumber);else mutedMicSeats.delete(seatNumber);
+  drawSeats();backdrop.remove();addFeed(muted?"🔇 تم قفل المايك رقم "+seatNumber:"🔊 تم فك الميوت عن المايك رقم "+seatNumber);
+ }catch(error){updateStatus("تعذر تغيير ميوت المايك: "+(error?.message||"حاول مرة أخرى"));seatMuteButton.disabled=false;}});
+ card.append(seatMuteButton);
+ if(person){
+  const makeButton=(label,action,className)=>{const button=document.createElement("button");button.type="button";button.textContent=label;if(className)button.className=className;button.addEventListener("click",async()=>{button.disabled=true;try{await callMicControl(action,{targetIdentity:person.identity});backdrop.remove();addFeed(action==="revoke"?"🔇 تم تنزيل "+participantLabel(person)+" من المايك":action==="kick"?"🚪 تم طرد "+participantLabel(person)+" من الغرفة":"🎙️ تم فتح صلاحية المايك لـ "+participantLabel(person));await refreshMicRequests();await refreshMicStatus();drawSeats();}catch(error){updateStatus("تعذر تنفيذ الأمر: "+(error?.message||"حاول مرة أخرى"));button.disabled=false;}});card.append(button);};
+  const profile=document.createElement("button");profile.textContent="👤 عرض البروفايل";profile.addEventListener("click",()=>{backdrop.remove();showSeatProfile(person);});
+  makeButton("🎙️ فتح المايك لهذا العضو","approve","safe");makeButton("🔇 تنزيله من المايك","revoke","danger");makeButton("🚪 طرد من الغرفة","kick","danger");card.append(profile);
+ }
+ backdrop.append(card);backdrop.addEventListener("click",event=>{if(event.target===backdrop)backdrop.remove();});document.body.append(backdrop);
 }
 function updateStatus(text){statusEl.textContent=text;}
 function sendRoomData(message,destinationIdentities){if(!room)return;const bytes=new TextEncoder().encode(JSON.stringify(message));return room.localParticipant.publishData(bytes,{reliable:true,...(destinationIdentities?{destinationIdentities}:{})});}
@@ -450,7 +468,7 @@ async function joinRoom(){
   room.on(RoomEvent.ParticipantDisconnected,p=>{addFeed("غادر "+(p.name||"عضو"));participantDisplayNames.delete(p.identity);participantProfiles.delete(p.identity);micSeatPreferences.delete(p.identity);leaderboardBalances.delete(p.identity);renderLeaderboard();drawSeats();});
   room.on(RoomEvent.TrackMuted,drawSeats);room.on(RoomEvent.TrackUnmuted,drawSeats);room.on(RoomEvent.LocalTrackPublished,drawSeats);room.on(RoomEvent.LocalTrackUnpublished,drawSeats);
   room.on(RoomEvent.Disconnected,()=>{joined=false;participantDisplayNames.clear();micOn=false;if(micRefreshTimer){clearInterval(micRefreshTimer);micRefreshTimer=null;}micBtn.disabled=true;micBtn.textContent="🎙️ فتح المايك";joinBtn.disabled=false;joinBtn.textContent="🚪 دخول الغرفة";updateStatus("انقطع الاتصال بالغرفة");drawSeats();});
-  await room.connect(serverUrl,participantToken);joined=true;for(const person of room.remoteParticipants.values())sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[person.identity]).catch(()=>{});await refreshParticipantDisplayNames();try{await callMicControl("sync_permissions");}catch(syncError){console.warn("Initial microphone permission sync failed",syncError);}loadWallet();if(isRoomOwner){hostGiftCoins=Number(localStorage.getItem(hostGiftKey())||0)||0;updateHostGiftTotal();announceHost();}joinBtn.textContent="✅ أنت داخل الغرفة";micApproved=!!tokenData.microphoneAllowed;micOpenForAll=!!tokenData.micOpenForAll;micBtn.disabled=!isHost&&!micApproved;
+  await room.connect(serverUrl,participantToken);joined=true;await refreshSeatMutes();for(const person of room.remoteParticipants.values())sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[person.identity]).catch(()=>{});await refreshParticipantDisplayNames();try{await callMicControl("sync_permissions");}catch(syncError){console.warn("Initial microphone permission sync failed",syncError);}loadWallet();if(isRoomOwner){hostGiftCoins=Number(localStorage.getItem(hostGiftKey())||0)||0;updateHostGiftTotal();announceHost();}joinBtn.textContent="✅ أنت داخل الغرفة";micApproved=!!tokenData.microphoneAllowed;micOpenForAll=!!tokenData.micOpenForAll;micBtn.disabled=!isHost&&!micApproved;
   document.getElementById("requestHint").textContent=isRoomOwner?"أنت مالك الغرفة 👑":isHost?"أنت أدمن معين من مالك الغرفة 👑":micApproved?"اضغط على مقعد فاضي للصعود للمايك 🎙️":"اضغط على مقعد فاضي لطلب المايك 🎙️";
   const toggle=document.getElementById("toggleMicAllBtn");if(toggle)toggle.textContent=micOpenForAll?"🔒 قفل المايك للجميع":"🎙️ فتح المايك للجميع";
   updateStatus("متصل بالغرفة: "+roomName);addFeed("👑 دخلت الغرفة بنجاح");publishMyBalance();sendRoomData({type:"COIN_STATUS_REQUEST"});drawSeats();renderRequests();await refreshMicStatus();if(isHost)await refreshMicRequests();if(!micRefreshTimer)micRefreshTimer=setInterval(()=>{refreshMicStatus();if(isHost)refreshMicRequests();},4000);
