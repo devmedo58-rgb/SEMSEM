@@ -429,7 +429,7 @@ async function showSeatAdminMenu(person,seatNumber){
  seatMuteButton.addEventListener("click",async()=>{seatMuteButton.disabled=true;try{
   const muted=!mutedMicSeats.has(seatNumber);
   await callMicControl("set_seat_mute",{seatNumber,muted,targetIdentity:person?.identity||""});
-  if(muted)mutedMicSeats.add(seatNumber);else mutedMicSeats.delete(seatNumber);
+  if(muted){mutedMicSeats.add(seatNumber);openMicSeats.delete(seatNumber);}else mutedMicSeats.delete(seatNumber);
   drawSeats();backdrop.remove();addFeed(muted?"🔇 تم قفل المايك رقم "+seatNumber:"🔊 تم فك الميوت عن المايك رقم "+seatNumber);
  }catch(error){updateStatus("تعذر تغيير ميوت المايك: "+(error?.message||"حاول مرة أخرى"));seatMuteButton.disabled=false;}});
  card.append(seatMuteButton);
