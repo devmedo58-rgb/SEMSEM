@@ -145,7 +145,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <button type="button" class="tool-tile" data-room-tool="scoreboard"><b>🏆</b>Scoreboard</button>
 <button type="button" class="tool-tile" id="semsema-enable-push"><b>🔔</b><span>تفعيل الإشعارات</span></button>
 </div><section class="mic-mode-picker" id="micModePicker"><h4>🎙️ اختار عدد المايكات</h4><p id="micModeCurrent">العدد الحالي: 20 مايك</p><div class="mic-mode-options" id="micModeOptions"></div></section><p class="tool-hint">كل أدوات الروم مجمعة هنا.</p></section></div>
-<div class="stats"><div class="pill">👥 <span id="count">1</span>/<span id="micSeatLimit">20</span></div><div class="pill gold">👑 غرفة مميزة</div><div class="pill">💎 <span id="coinTop">500</span></div></div>
+<div class="stats"><div class="pill">👥 الموجودين في الروم: <span id="roomMemberCount">1</span></div><div class="pill">🎙️ على المايك: <span id="count">0</span>/<span id="micSeatLimit">20</span></div><div class="pill gold">👑 غرفة مميزة</div><div class="pill">💎 <span id="coinTop">500</span></div></div>
 <div class="notice">🎁 أهلاً بيكم في غرفة <b>SemsemA Chat – DS</b> 💜</div>
 <section class="admin-panel" id="adminPanel"><div class="admin-title">👑 إدارة المايكات وطلبات الأعضاء</div><button type="button" id="toggleMicAllBtn">فتح المايك للجميع</button><div class="manager-member-controls"><label for="managerMemberSelect">اختار عضو من الغرفة</label><select id="managerMemberSelect"><option value="">اختار العضو</option></select><div class="manager-member-actions"><button type="button" id="managerSeatUpBtn" class="approve">صعود إلى المايك</button><button type="button" id="managerKickBtn" class="reject">طرد من الغرفة</button></div></div><div id="requestsList"><small>لا توجد طلبات حالياً</small></div></section>
 <section class="host"><div class="host-meta">مضيف الغرفة • DS</div><div class="host-gift-total">🎁 إجمالي الهدايا <b id="hostGiftCoins">0</b> 💎</div></section>
@@ -638,7 +638,7 @@ function formatSeatTime(ms){const total=Math.max(0,Math.floor(ms/1000));const h=
 function updateSeatCounterDisplays(){const now=Date.now();document.querySelectorAll(".seat-counter[data-identity]").forEach(el=>{const id=el.dataset.identity,start=seatStartedAt.get(id);const timeEl=el.querySelector(".counter-time"),pointsEl=el.querySelector(".counter-points");if(timeEl&&start)timeEl.textContent="⏱ "+formatSeatTime(now-start);if(pointsEl)pointsEl.textContent="💎 "+(seatGiftPoints.get(id)||0).toLocaleString("en-US");});}
 setInterval(updateSeatCounterDisplays,1000);
 function drawSeats(){
- seatsEl.innerHTML="";const people=participantsOnMic();countEl.textContent=String(people.filter(Boolean).length);
+ seatsEl.innerHTML="";const people=participantsOnMic();countEl.textContent=String(people.filter(Boolean).length);const roomCountEl=document.getElementById("roomMemberCount");if(roomCountEl)roomCountEl.textContent=String(joined?participants().length:0);
  for(let i=0;i<micSeatCount;i++){
   const person=people[i],seat=document.createElement("button");seat.type="button";
   const seatMuted=mutedMicSeats.has(i+1);
