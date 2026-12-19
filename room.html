@@ -219,6 +219,8 @@ function updateHostGiftTotal(){const el=document.getElementById("hostGiftCoins")
 function announceHost(){if(isRoomOwner&&joined){hostIdentity=myIdentity();sendRoomData({type:"HOST_INFO",identity:hostIdentity});}}
 function addHostGiftCoins(amount){if(!isRoomOwner)return;const n=Number(amount);if(!Number.isFinite(n)||n<=0)return;hostGiftCoins+=n;updateHostGiftTotal();localStorage.setItem(hostGiftKey(),String(hostGiftCoins));}
 const pendingRequests=new Map();
+const chatMutedIdentities=new Set();
+async function refreshChatMutes(){if(!joined)return;try{const data=await callMicControl("get_chat_mutes");chatMutedIdentities.clear();(data.mutedUsers||[]).forEach(id=>chatMutedIdentities.add(id));}catch(error){console.warn("Chat mute refresh failed",error);}}
 async function callMicControl(action,extra={}) {
  const {data,error}=await supabase.functions.invoke("mic-control",{body:{roomName,action,...extra}});
  if(error)throw error;
@@ -608,6 +610,8 @@ function showMemberAdminProfile(person){
   action("🎙️ دعوة للصعود إلى المايك",()=>callMicControl("approve",{targetIdentity:person.identity}));
   action("🔇 قفل مايك العضو",()=>callMicControl("revoke",{targetIdentity:person.identity}),"danger");
   action("🚪 طرد من الغرفة",()=>callMicControl("kick",{targetIdentity:person.identity}),"danger");
+  const chatMuted=chatMutedIdentities.has(person.identity);
+  action(chatMuted?"💬 السماح للعضو بإرسال الرسائل":"🔕 كتم رسائل العضو",async()=>{const result=await callMicControl("set_chat_mute",{targetIdentity:person.identity,muted:!chatMuted});if(result.muted)chatMutedIdentities.add(person.identity);else chatMutedIdentities.delete(person.identity);addFeed(result.muted?"🔕 تم كتم رسائل "+participantLabel(person):"💬 تم السماح برسائل "+participantLabel(person));});
  }
  backdrop.append(card);backdrop.addEventListener("click",e=>{if(e.target===backdrop)backdrop.remove();});document.body.append(backdrop);
 }
@@ -821,7 +825,8 @@ function handleRoomData(payload,participant){
    addFeed("📩 دعوة جديدة من "+inviter+" للصعود إلى المايك 🎙️");
    alert("📩 عندك دعوة من "+inviter+" للصعود إلى المايك 🎙️");
   }
-  else if(msg.type==="CHAT_MESSAGE"){const mappedName=participant?.identity?participantDisplayNames.get(participant.identity):"";const incomingName=String(msg.name||"").trim();const incomingLooksLikeId=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(incomingName);const sender=mappedName||(!incomingLooksLikeId&&incomingName)||participantLabel(participant)||"عضو";const text=String(msg.text||"").slice(0,180);const replyTo=msg.replyTo&&typeof msg.replyTo==="object"?{name:String(msg.replyTo.name||"عضو").slice(0,50),text:String(msg.replyTo.text||"").slice(0,180)}:null;const inbox=readLocal(messagesKey());inbox.push({name:sender,text,replyTo,date:new Date().toLocaleString("ar-EG")});localStorage.setItem(messagesKey(),JSON.stringify(inbox.slice(-100)));renderChatMessage(sender,text,replyTo);}
+  else if(msg.type==="CHAT_MUTE_SYNC"&&msg.targetIdentity){if(msg.muted)chatMutedIdentities.add(msg.targetIdentity);else chatMutedIdentities.delete(msg.targetIdentity);if(msg.targetIdentity===myIdentity())updateStatus(msg.muted?"🔕 الإدارة كتمت إرسال رسائلك في شات الروم":"💬 تم السماح لك بإرسال الرسائل");}
+  else if(msg.type==="CHAT_MESSAGE"){if(participant?.identity&&chatMutedIdentities.has(participant.identity))return;const mappedName=participant?.identity?participantDisplayNames.get(participant.identity):"";const incomingName=String(msg.name||"").trim();const incomingLooksLikeId=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(incomingName);const sender=mappedName||(!incomingLooksLikeId&&incomingName)||participantLabel(participant)||"عضو";const text=String(msg.text||"").slice(0,180);const replyTo=msg.replyTo&&typeof msg.replyTo==="object"?{name:String(msg.replyTo.name||"عضو").slice(0,50),text:String(msg.replyTo.text||"").slice(0,180)}:null;const inbox=readLocal(messagesKey());inbox.push({name:sender,text,replyTo,date:new Date().toLocaleString("ar-EG")});localStorage.setItem(messagesKey(),JSON.stringify(inbox.slice(-100)));renderChatMessage(sender,text,replyTo);}
   else if(msg.type==="HOST_INFO"&&msg.identity){hostIdentity=msg.identity;}
   else if(msg.type==="CLEAR_ROOM_TEXT"&&participant?.identity===hostIdentity){
    feedEl.innerHTML="<p>🧹 تم مسح شات الغرفة بواسطة الإدارة.</p>";
@@ -896,7 +901,7 @@ async function joinRoom(){
   room.on(RoomEvent.ParticipantDisconnected,p=>{addFeed("غادر "+(p.name||"عضو"));participantDisplayNames.delete(p.identity);participantProfiles.delete(p.identity);micSeatPreferences.delete(p.identity);leaderboardBalances.delete(p.identity);renderLeaderboard();drawSeats();});
   room.on(RoomEvent.TrackMuted,drawSeats);room.on(RoomEvent.TrackUnmuted,drawSeats);room.on(RoomEvent.LocalTrackPublished,drawSeats);room.on(RoomEvent.LocalTrackUnpublished,drawSeats);
   room.on(RoomEvent.Disconnected,()=>{joined=false;participantDisplayNames.clear();micOn=false;if(micRefreshTimer){clearInterval(micRefreshTimer);micRefreshTimer=null;}micBtn.disabled=true;micBtn.textContent="🎙️ فتح المايك";joinBtn.disabled=false;joinBtn.textContent="🚪 دخول الغرفة";updateStatus("انقطع الاتصال بالغرفة");drawSeats();});
-  await room.connect(serverUrl,participantToken);joined=true;await refreshSeatMutes();await refreshRoomAdmins();for(const person of room.remoteParticipants.values())sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[person.identity]).catch(()=>{});await refreshParticipantDisplayNames();try{await callMicControl("sync_permissions");}catch(syncError){console.warn("Initial microphone permission sync failed",syncError);}await loadWallet();await loadCannonState();await loadGiftInventory();if(isRoomOwner){hostGiftCoins=Number(localStorage.getItem(hostGiftKey())||0)||0;updateHostGiftTotal();announceHost();}joinBtn.textContent="✅ أنت داخل الغرفة";micApproved=!!tokenData.microphoneAllowed;micOpenForAll=!!tokenData.micOpenForAll;micBtn.disabled=!isHost&&!micApproved;
+  await room.connect(serverUrl,participantToken);joined=true;await refreshChatMutes();await refreshSeatMutes();await refreshRoomAdmins();for(const person of room.remoteParticipants.values())sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[person.identity]).catch(()=>{});await refreshParticipantDisplayNames();try{await callMicControl("sync_permissions");}catch(syncError){console.warn("Initial microphone permission sync failed",syncError);}await loadWallet();await loadCannonState();await loadGiftInventory();if(isRoomOwner){hostGiftCoins=Number(localStorage.getItem(hostGiftKey())||0)||0;updateHostGiftTotal();announceHost();}joinBtn.textContent="✅ أنت داخل الغرفة";micApproved=!!tokenData.microphoneAllowed;micOpenForAll=!!tokenData.micOpenForAll;micBtn.disabled=!isHost&&!micApproved;
   document.getElementById("requestHint").textContent=isRoomOwner?"أنت مالك الغرفة 👑":isHost?"أنت أدمن معين من مالك الغرفة 👑":micApproved?"اضغط على مقعد فاضي للصعود للمايك 🎙️":"اضغط على مقعد فاضي لطلب المايك 🎙️";
   const toggle=document.getElementById("toggleMicAllBtn");if(toggle)toggle.textContent=micOpenForAll?"🔒 قفل المايك للجميع":"🎙️ فتح المايك للجميع";
   updateStatus("متصل بالغرفة: "+roomName);addFeed("👑 دخلت الغرفة بنجاح");publishMyBalance();sendRoomData({type:"COIN_STATUS_REQUEST"});drawSeats();renderRequests();await refreshMicStatus();await refreshSeatMutes();await refreshRoomLock();if(isHost)await refreshMicRequests();if(!micRefreshTimer)micRefreshTimer=setInterval(()=>{refreshMicStatus();refreshSeatMutes();refreshRoomAdmins();refreshRoomLock();if(isHost)refreshMicRequests();loadCannonState();loadGiftInventory();},5000);
@@ -1009,7 +1014,7 @@ function renderChatMessage(sender,text,replyTo=null){const p=document.createElem
 function clearChatReply(){chatReplyTarget=null;document.getElementById("chatReplyPreview").classList.remove("show");document.getElementById("chatReplyLabel").textContent="";}
 document.getElementById("cancelChatReply").addEventListener("click",clearChatReply);
 async function sendChatMessage(){
- const input=document.getElementById("chatText"),value=input.value.trim();if(!value)return;if(!room||!joined){updateStatus("ادخل الغرفة الأول عشان تبعت رسالة");return;}
+ const input=document.getElementById("chatText"),value=input.value.trim();if(!value)return;if(chatMutedIdentities.has(myIdentity())){updateStatus("🔕 لا يمكنك إرسال رسائل حالياً؛ الإدارة كتمت الشات عندك");return;}if(!room||!joined){updateStatus("ادخل الغرفة الأول عشان تبعت رسالة");return;}
  const message={type:"CHAT_MESSAGE",name:participantLabel(room.localParticipant),text:value.slice(0,180),replyTo:chatReplyTarget?{name:chatReplyTarget.name,text:chatReplyTarget.text}:null};
  try{await sendRoomData(message);renderChatMessage(message.name,message.text,message.replyTo);input.value="";clearChatReply();}
  catch(err){updateStatus("تعذر إرسال الرسالة، حاول مرة تانية");console.error("Chat send error:",err);}
