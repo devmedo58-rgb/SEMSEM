@@ -110,7 +110,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .gift-inventory{margin:12px 0;padding:12px;border:1px solid #8d5bb4;border-radius:14px;background:#160a25}
 .gift-inventory h3{margin:0 0 9px;color:#ffd36a;font-size:14px}
 .inventory-items{display:flex;flex-wrap:wrap;gap:7px}
-.inventory-item{padding:8px 10px;border:1px solid #77449a;border-radius:12px;background:#241035;font-size:12px;color:#fff}
+.inventory-item{padding:8px 10px;border:1px solid #77449a;border-radius:12px;background:#241035;font-size:12px;color:#fff;cursor:pointer;touch-action:manipulation}.inventory-item.selected{outline:2px solid #ffc94a;background:#39204f}.inventory-send-row{display:flex;gap:8px;align-items:center;margin-top:9px}.inventory-send-row button{flex:1;padding:9px;border:0;border-radius:10px;background:#ffc94a;color:#241035;font-weight:800}
 </style>
 </head>
 <body>
@@ -146,7 +146,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 </div>
 <div class="gift-send"><select id="giftRecipient"><option value="">اختار العضو اللي هتبعتله الهدية</option></select><button id="sendGiftBtn">إرسال الهدية 🎁</button></div>
 <button id="testCannonGiftBtn" class="main-btn secondary" style="width:100%;margin:5px 0;border:1px solid #ffc94a;color:#ffd36a">🎁 هدية اختبار المدفع المجانية — 500 ألف (مرة واحدة)</button>
-<section class="gift-inventory" id="giftInventory"><h3>🎒 شنطة هدايا المدفع</h3><div class="inventory-items" id="giftInventoryItems">ادخل الغرفة لعرض هداياك.</div></section>
+<section class="gift-inventory" id="giftInventory"><h3>🎒 شنطة هدايا المدفع</h3><div class="inventory-items" id="giftInventoryItems">ادخل الغرفة لعرض هداياك.</div><div class="inventory-send-row"><button id="sendInventoryGiftBtn" type="button">إرسال الهدية المختارة للعضو المحدد 🎁</button></div></section>
 <div class="chat-input"><input id="chatText" placeholder="اكتب رسالة..." maxlength="180"><button id="sendBtn">إرسال</button></div>
 </div>
 <div class="nav-overlay" id="navOverlay"><div class="nav-sheet"><div class="nav-head"><span id="navTitle">المتجر</span><button class="nav-close" id="navClose" aria-label="إغلاق">×</button></div><div class="nav-content" id="navContent"></div></div></div>
@@ -160,7 +160,7 @@ const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
 const params=new URLSearchParams(location.search);
 const roomName=params.get("room")||"semsema-lobby";
 const seatsEl=document.getElementById("seats"),statusEl=document.getElementById("status"),countEl=document.getElementById("count"),feedEl=document.getElementById("feed"),joinBtn=document.getElementById("joinBtn"),micBtn=document.getElementById("micBtn");
-let room=null,joined=false,micOn=false,isHost=false,isRoomOwner=false,micApproved=false,micOpenForAll=false,micRefreshTimer=null,balance=500,selectedGift=null,hostIdentity=null,hostGiftCoins=0,currentUser=null,globalCannonChannel=null,cannonBlastTimer=null,globalBannerTimer=null;
+let room=null,joined=false,micOn=false,isHost=false,isRoomOwner=false,micApproved=false,micOpenForAll=false,micRefreshTimer=null,balance=500,selectedGift=null,selectedInventoryGift=null,hostIdentity=null,hostGiftCoins=0,currentUser=null,globalCannonChannel=null,cannonBlastTimer=null,globalBannerTimer=null;
 const leaderboardBalances=new Map();
 const seatStartedAt=new Map();const seatGiftPoints=new Map();const seenGiftEvents=new Set();
 const hostGiftKey=()=>`semsema-host-gifts:${roomName}`;
@@ -283,6 +283,22 @@ async function loadCannonState(){
  try{const data=await callWallet("state");renderCannonState(data.cannons||[]);}
  catch(error){console.warn("Cannon state refresh failed",error);}
 }
+async function sendInventoryGift(){
+ if(!joined||!room){updateStatus("ادخل الغرفة الأول");return;}
+ if(!selectedInventoryGift){updateStatus("اختار هدية من الشنطة الأول");return;}
+ const recipientId=document.getElementById("giftRecipient").value;
+ if(!recipientId){updateStatus("اختار العضو اللي هتبعتله الهدية");return;}
+ const btn=document.getElementById("sendInventoryGiftBtn");btn.disabled=true;
+ try{
+  const result=await callWallet("send_inventory_gift",{giftCode:selectedInventoryGift,recipientIdentity:recipientId,quantity:1});
+  await sendRoomData({type:"INVENTORY_GIFT_SENT",giftCode:selectedInventoryGift,recipientIdentity:recipientId,senderName:participantLabel(room.localParticipant),quantity:1});
+  const labels={rose:"🌹 وردة",heart:"💗 قلب",star:"⭐ نجمة",balloon:"🎈 بالون"};
+  updateStatus("تم إرسال "+(labels[selectedInventoryGift]||"الهدية")+" بنجاح 💜");
+  selectedInventoryGift=null;await loadGiftInventory();
+ }catch(err){updateStatus("تعذر إرسال هدية الشنطة: "+(err?.message||"حاول تاني"));console.error("Inventory gift send error:",err);}
+ finally{btn.disabled=false;}
+}
+
 async function loadGiftInventory(){
  try{
   const data=await callWallet("inventory");
@@ -292,8 +308,14 @@ async function loadGiftInventory(){
   const items=Array.isArray(data.items)?data.items:[];
   if(!items.length){box.textContent="لسه مفيش هدايا في شنطتك.";return;}
   items.forEach(item=>{
-   const chip=document.createElement("div");chip.className="inventory-item";
+   const chip=document.createElement("button");chip.type="button";chip.className="inventory-item";
    chip.textContent=(labels[item.gift_code]||"🎁 هدية")+" × "+(Number(item.quantity)||0);
+   chip.addEventListener("click",()=>{
+    selectedInventoryGift=item.gift_code;
+    box.querySelectorAll(".inventory-item").forEach(x=>x.classList.toggle("selected",x===chip));
+    updateStatus("اخترت "+(labels[item.gift_code]||"الهدية")+" — اختار العضو واضغط إرسال 💜");
+   });
+   if(selectedInventoryGift===item.gift_code)chip.classList.add("selected");
    box.append(chip);
   });
  }catch(error){console.warn("Gift inventory refresh failed",error);}
@@ -812,6 +834,7 @@ async function sendGift(){
 
 joinBtn.addEventListener("click",joinRoom);micBtn.addEventListener("click",toggleMic);document.getElementById("toggleMicAllBtn").addEventListener("click",toggleAllMics);document.getElementById("managerSeatUpBtn").addEventListener("click",()=>manageSelectedMember("approve"));document.getElementById("managerKickBtn").addEventListener("click",()=>manageSelectedMember("kick"));
 document.getElementById("sendGiftBtn").addEventListener("click",sendGift);
+document.getElementById("sendInventoryGiftBtn").addEventListener("click",sendInventoryGift);
 document.getElementById("testCannonGiftBtn").addEventListener("click",sendFreeCannonTestGift);
 document.getElementById("transferBtn").addEventListener("click",transferCoins);
 document.querySelectorAll("[data-coins]").forEach(btn=>btn.addEventListener("click",()=>claimCoins(Number(btn.dataset.coins))));
