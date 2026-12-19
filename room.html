@@ -690,7 +690,7 @@ function drawSeats(){
   seat.disabled=!joined;seat.setAttribute("aria-label",person?"عرض بروفايل "+participantLabel(person):"الصعود إلى المايك – المقعد "+(i+1));
   seat.addEventListener("click",()=>{if(person?.isLocal){openMyMicSeatMenu(person,i+1);return;}if(person){isHost?showSeatAdminMenu(person,i+1):showSeatProfile(person);}else if(isHost){showSeatAdminMenu(null,i+1);}else{handleEmptySeat(i+1);}});
   const avatar=document.createElement("div");avatar.className="avatar";
-    if(person?.isLocal){const localMic=room?.localParticipant?.getTrackPublication(Track.Source.Microphone);const voiceActive=!!room?.localParticipant?.isMicrophoneEnabled&&!localMic?.isMuted;const musicActive=!!roomMusicPlayer&&!roomMusicPlayer.paused&&!!roomMusicPlayer.currentSrc;if(voiceActive||musicActive)avatar.classList.add("sound-active");
+    if(person?.isLocal){const localMic=room?.localParticipant?.getTrackPublication(Track.Source.Microphone);const voiceActive=!!room?.localParticipant?.isMicrophoneEnabled&&!localMic?.isMuted;const musicActive=!!roomMusicPlayer&&!roomMusicPlayer.paused&&!!roomMusicPlayer.currentSrc;if(voiceActive||musicActive)avatar.classList.add("sound-active");}
    const savedProfile=person?participantProfiles.get(person.identity):null;
    if(person&&savedProfile?.avatar_url){const photo=document.createElement("img");photo.src=savedProfile.avatar_url;photo.alt="";photo.loading="lazy";photo.onerror=()=>{photo.remove();avatar.textContent=person.isLocal?"👑":"👤";};avatar.append(photo);}
    else avatar.textContent=person?(person.isLocal?"👑":"👤"):(seatMuted?"🔇":(seatLocked?"🔒🪑":(openMicSeats.has(i+1)?"🔓🎙️":"🪑")));
