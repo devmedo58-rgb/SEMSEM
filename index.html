@@ -237,7 +237,7 @@ async function openProfileFromMe(){
  const {data:{user}}=await supabaseClient.auth.getUser();
  if(user){openProfile();}else{openAuth();}
 }
-function openRoom(roomName){ location.href='room.html?room='+encodeURIComponent(roomName); }
+function openRoom(roomName){ location.href='room.html?room='+encodeURIComponent(roomName)+'&autojoin=1'; }
 let homeRoomsCache=[];
 let homeFriendsCache=new Set();
 let homeFollowingCache=new Set();
