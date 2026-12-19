@@ -221,8 +221,15 @@ function publishMyBalance(){if(!joined||!room)return;leaderboardBalances.set(myI
 function participants(){if(!room)return[];return[room.localParticipant,...room.remoteParticipants.values()];}
 const micSeatPreferences=new Map();
 function participantsOnMic(){
- return participants().filter(person=>!!person.getTrackPublication(Track.Source.Microphone))
-  .sort((a,b)=>(micSeatPreferences.get(a.identity)||999)-(micSeatPreferences.get(b.identity)||999));
+ const active=participants().filter(person=>!!person.getTrackPublication(Track.Source.Microphone));
+ const seats=Array(20).fill(null),unplaced=[];
+ active.forEach(person=>{
+  const preferred=micSeatPreferences.get(person.identity);
+  if(Number.isInteger(preferred)&&preferred>=1&&preferred<=20&&!seats[preferred-1])seats[preferred-1]=person;
+  else unplaced.push(person);
+ });
+ unplaced.forEach(person=>{const empty=seats.indexOf(null);if(empty>=0)seats[empty]=person;});
+ return seats;
 }
 async function moveToMicSeat(seatNumber){
  if(!room||!joined||!room.localParticipant.isMicrophoneEnabled)return false;
@@ -314,7 +321,7 @@ async function showSeatProfile(person){
  }
 }
 function drawSeats(){
- seatsEl.innerHTML="";const people=participantsOnMic();countEl.textContent=String(people.length);
+ seatsEl.innerHTML="";const people=participantsOnMic();countEl.textContent=String(people.filter(Boolean).length);
  for(let i=0;i<20;i++){
   const person=people[i],seat=document.createElement("button");seat.type="button";
   seat.className="seat"+(person?" occupied":"")+(pendingRequests.has(person?.identity)?" requested":"");
