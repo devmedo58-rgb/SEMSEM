@@ -516,6 +516,18 @@ function participantsOnMic(){
  unplaced.forEach(person=>{const empty=seats.indexOf(null);if(empty>=0)seats[empty]=person;});
  return seats;
 }
+async function leaveMyMicSeat(){
+ if(!room||!joined)return;
+ const publication=room.localParticipant.getTrackPublication(Track.Source.Microphone);
+ try{
+  if(publication?.track)await room.localParticipant.unpublishTrack(publication.track);
+  micSeatPreferences.delete(myIdentity());
+  seatMicAccess=false;seatMicAccessSeat=0;selfMicMuted=false;micOn=false;
+  micBtn.textContent="🎙️ فتح المايك";
+  drawSeats();
+  updateStatus("نزلت من المايك — تقدر تسمع الغرفة وتكتب في الشات عادي 💜");
+ }catch(error){updateStatus("تعذر النزول من المايك: "+(error?.message||"حاول مرة تانية"));}
+}
 async function moveToMicSeat(seatNumber){
  if(!room||!joined||!room.localParticipant.isMicrophoneEnabled)return false;
  const canUseTargetSeat=isHost||micApproved||micOpenForAll||openMicSeats.has(seatNumber)||seatMicAccessSeat===seatNumber;
@@ -633,7 +645,7 @@ function drawSeats(){
    const seatLocked=seatMuted||(!micOpenForAll&&!person&&!openMicSeats.has(i+1));
    seat.className="seat"+(person?" occupied":"")+(pendingRequests.has(person?.identity)?" requested":"")+(seatLocked?" locked":"")+(seatMuted?" muted-seat":"");
   seat.disabled=!joined;seat.setAttribute("aria-label",person?"عرض بروفايل "+participantLabel(person):"الصعود إلى المايك – المقعد "+(i+1));
-  seat.addEventListener("click",()=>person?(isHost?showSeatAdminMenu(person,i+1):showSeatProfile(person)):((isHost)?showSeatAdminMenu(null,i+1):handleEmptySeat(i+1)));
+  seat.addEventListener("click",()=>{if(person?.isLocal){const menu=document.createElement("div");menu.className="seat-admin-backdrop";menu.innerHTML='<div class="seat-admin-card"><h3>🎙️ التحكم في المايك</h3><button type="button" class="safe" data-leave-my-mic>⬇️ النزول من المايك</button><button type="button" class="danger" data-close-seat-menu>إلغاء</button></div>';menu.addEventListener("click",async event=>{if(event.target===menu||event.target.closest("[data-close-seat-menu]")){menu.remove();return;}if(event.target.closest("[data-leave-my-mic]")){menu.remove();await leaveMyMicSeat();}});document.body.append(menu);return;}if(person){isHost?showSeatAdminMenu(person,i+1):showSeatProfile(person);}else if(isHost){showSeatAdminMenu(null,i+1);}else{handleEmptySeat(i+1);}});
   const avatar=document.createElement("div");avatar.className="avatar";
    const savedProfile=person?participantProfiles.get(person.identity):null;
    if(person&&savedProfile?.avatar_url){const photo=document.createElement("img");photo.src=savedProfile.avatar_url;photo.alt="";photo.loading="lazy";photo.onerror=()=>{photo.remove();avatar.textContent=person.isLocal?"👑":"👤";};avatar.append(photo);}
