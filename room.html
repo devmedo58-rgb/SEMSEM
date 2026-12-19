@@ -121,7 +121,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <button id="globalCannonBanner" class="global-cannon-banner" type="button" aria-live="polite"></button>
 <div id="cannonBlast" class="cannon-blast" aria-hidden="true"><div class="cannon-blast-card"><div class="cannon-blast-icon">💥🎆</div><b id="cannonBlastTitle">المدفع ضرب!</b><span>هدايا خفيفة لكل الموجودين 🎁</span></div></div>
 <div class="app">
-<header class="top"><div class="brand"><div class="logo">DS</div><div><b>SemsemA Chat – DS</b><small>غرفة صوتية عالمية 🌐</small></div></div><div class="top-actions"><button class="round" aria-label="الإعدادات">⚙</button><button class="round" aria-label="المزيد">⋮</button></div></header>
+<header class="top"><div class="brand"><div class="logo">DS</div><div><b>SemsemA Chat – DS</b><small>غرفة صوتية عالمية 🌐</small></div></div><div class="top-actions"><button class="round" aria-label="الإعدادات">⚙</button><button type="button" class="round" id="openAdminMenu" aria-label="الإدارة" title="الإدارة">⋮</button></div></header>
 <button type="button" class="tools-launch" id="openRoomTools"><span>☷</span> أدوات الغرفة <span>⌄</span></button>
 <div class="tools-overlay" id="roomToolsOverlay" aria-hidden="true"><section class="tools-sheet"><div class="tools-head"><span>🧰 أدوات الغرفة</span><button type="button" class="nav-close" id="closeRoomTools" aria-label="إغلاق">×</button></div><div class="tools-grid" id="roomToolsGrid">
 <button type="button" class="tool-tile" data-room-tool="pk"><b>⚔️</b>PK</button>
@@ -492,8 +492,9 @@ function participantsOnMic(){
 }
 async function moveToMicSeat(seatNumber){
  if(!room||!joined||!room.localParticipant.isMicrophoneEnabled)return false;
- if(!micOpenForAll&&!openMicSeats.has(seatNumber)){
-  updateStatus("الكرسي ده مقفول 🔒 هتفضل على المايك الحالي بتاعك");
+ const canUseTargetSeat=isHost||micApproved||micOpenForAll||openMicSeats.has(seatNumber)||seatMicAccessSeat===seatNumber;
+ if(!canUseTargetSeat){
+  updateStatus("الكرسي ده مقفول 🔒 اختار مايك مفتوح أو اطلب موافقة الإدارة");
   return false;
  }
  if(micSeatPreferences.get(myIdentity())===seatNumber){updateStatus("أنت بالفعل قاعد على المايك ده 🎙️");return true;}
@@ -706,8 +707,9 @@ async function requestMic(seatNumber){
   document.getElementById("requestHint").textContent="طلبك اتبعت، استنى موافقة الأدمن 💜";
  }catch(err){updateStatus("تعذر إرسال الطلب: "+(err?.message||"حاول مرة أخرى"));}
 }
+let adminMenuOpen=false;
 function renderRequests(){
- const panel=document.getElementById("adminPanel"),list=document.getElementById("requestsList");panel.classList.toggle("show",isHost&&joined);list.innerHTML="";
+ const panel=document.getElementById("adminPanel"),list=document.getElementById("requestsList");panel.classList.toggle("show",isHost&&joined&&adminMenuOpen);list.innerHTML="";
  if(!pendingRequests.size){list.innerHTML="<small>لا توجد طلبات حالياً</small>";return;}
  for(const [identity,req] of pendingRequests){
   const row=document.createElement("div");row.className="request-row";const label=document.createElement("span");label.textContent=(req.name||identity)+" – مقعد "+req.seat;
@@ -891,6 +893,14 @@ async function sendGift(){
 }
 
 joinBtn.addEventListener("click",joinRoom);micBtn.addEventListener("click",toggleMic);document.getElementById("toggleMicAllBtn").addEventListener("click",toggleAllMics);document.getElementById("managerSeatUpBtn").addEventListener("click",()=>manageSelectedMember("approve"));document.getElementById("managerKickBtn").addEventListener("click",()=>manageSelectedMember("kick"));
+const adminMenuButton=document.getElementById("openAdminMenu");
+adminMenuButton?.addEventListener("click",()=>{
+ if(!joined){updateStatus("ادخل الغرفة الأول عشان تفتح الإدارة");return;}
+ if(!isHost){updateStatus("إدارة المايكات متاحة لصاحب الغرفة فقط 👑");return;}
+ adminMenuOpen=!adminMenuOpen;
+ renderRequests();
+ if(adminMenuOpen)document.getElementById("adminPanel").scrollIntoView({behavior:"smooth",block:"nearest"});
+});
 document.getElementById("sendGiftBtn").addEventListener("click",sendGift);
 document.getElementById("sendInventoryGiftBtn").addEventListener("click",sendInventoryGift);
 document.getElementById("testCannonGiftBtn").addEventListener("click",sendFreeCannonTestGift);
