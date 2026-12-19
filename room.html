@@ -295,7 +295,18 @@ async function sendInventoryGift(){
   const labels={rose:"🌹 وردة",heart:"💗 قلب",star:"⭐ نجمة",balloon:"🎈 بالون"};
   updateStatus("تم إرسال "+(labels[selectedInventoryGift]||"الهدية")+" بنجاح 💜");
   selectedInventoryGift=null;await loadGiftInventory();
- }catch(err){updateStatus("تعذر إرسال هدية الشنطة: "+(err?.message||"حاول تاني"));console.error("Inventory gift send error:",err);}
+ }catch(err){
+  let detail=err?.message||"حاول تاني";
+  try{
+   const response=err?.context;
+   if(response&&typeof response.clone==="function"){
+    const payload=await response.clone().json();
+    if(payload?.error)detail=payload.error;
+   }
+  }catch(parseError){console.warn("Could not read wallet error response:",parseError);}
+  updateStatus("تعذر إرسال هدية الشنطة: "+detail);
+  console.error("Inventory gift send error:",err);
+ }
  finally{btn.disabled=false;}
 }
 
