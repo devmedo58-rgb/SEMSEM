@@ -27,7 +27,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .host-gift-total{display:inline-flex;align-items:center;gap:6px;margin:8px auto 0;padding:6px 14px;border-radius:18px;border:1px solid #ffc94a;background:linear-gradient(90deg,#2b1640,#160923);color:#ffd36a;font-size:12px;box-shadow:0 0 12px #ffc94a33}.host-gift-total b{font-size:14px;color:#fff}
 .seats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 7px;margin:10px 0 14px}
 .seat{min-width:0;text-align:center;background:transparent;padding:0;position:relative;cursor:pointer}.seat:focus-visible{outline:2px solid var(--gold);border-radius:14px}
-.avatar{width:clamp(48px,15vw,66px);height:clamp(48px,15vw,66px);margin:auto;border-radius:50%;border:2px solid #bd63ff;background:linear-gradient(145deg,#321052,#10051d);display:grid;place-items:center;box-shadow:0 0 12px #9a2dff77;font-size:25px;position:relative}
+.avatar{width:clamp(48px,15vw,66px);height:clamp(48px,15vw,66px);margin:auto;border-radius:50%;border:2px solid #bd63ff;background:linear-gradient(145deg,#321052,#10051d);display:grid;place-items:center;box-shadow:0 0 12px #9a2dff77;font-size:25px;position:relative;overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .seat.occupied .avatar{border-color:var(--gold);box-shadow:0 0 15px #ffbf4566}
 .seat-num{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);background:#08030f;border:1px solid #8d36d4;border-radius:12px;padding:1px 8px;font-size:11px;z-index:2}
 .seat-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:8px auto 0;max-width:100%;font-size:10px;background:#10051c;border:1px solid #6825a0;border-radius:13px;padding:4px 3px;color:#f2ddff}
@@ -72,7 +72,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .seat-profile-close{float:left;border:0;background:#ffffff18;color:#fff;border-radius:50%;width:32px;height:32px;font-size:20px}
 .seat-profile-avatar{width:86px;height:86px;border-radius:50%;object-fit:cover;border:3px solid #d49cff;margin:8px auto}
 .seat-profile-name{font-size:19px;font-weight:800;margin:5px 0}
-.seat-profile-id{color:#d8b7f2;font-size:12px;margin-bottom:12px}
+.seat-profile-id{color:#d8b7f2;font-size:12px;margin-bottom:8px}.seat-profile-bio{color:#f1e5fa;background:#ffffff0d;border:1px solid #ffffff18;border-radius:12px;padding:10px;margin:8px 0 12px;font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}.seat-profile-bio:empty{display:none}
 .seat-profile-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
 .seat-profile-stat{background:#ffffff10;border:1px solid #ffffff18;border-radius:12px;padding:10px 5px;font-size:12px}
 .seat-profile-stat b{display:block;color:#ffd36a;font-size:16px;margin-top:4px}
@@ -223,6 +223,7 @@ function participantsOnMic(){return participants().filter(person=>!!person.getTr
 
 // Resolve LiveKit identities to the display names saved in Supabase profiles.
 const participantDisplayNames=new Map();
+const participantProfiles=new Map();
 function participantLabel(person){
  if(!person)return "عضو";
  const savedName=participantDisplayNames.get(person.identity);
@@ -236,12 +237,13 @@ async function refreshParticipantDisplayNames(){
  const identities=participants().map(person=>person.identity).filter(Boolean);
  if(!identities.length)return;
  try{
-  const {data,error}=await supabase.from("profiles").select("id,display_name").in("id",identities);
+  const {data,error}=await supabase.from("profiles").select("id,display_name,avatar_url,bio").in("id",identities);
   if(error)throw error;
-  participantDisplayNames.clear();
+  participantDisplayNames.clear();participantProfiles.clear();
   (data||[]).forEach(profile=>{
    const name=String(profile.display_name||"").trim();
    if(profile.id&&name)participantDisplayNames.set(profile.id,name);
+   if(profile.id)participantProfiles.set(profile.id,profile);
   });
   drawSeats();
  }catch(error){
@@ -264,20 +266,22 @@ async function showSeatProfile(person){
  const avatar=document.createElement("img");avatar.className="seat-profile-avatar";avatar.alt="صورة العضو";avatar.src="";avatar.style.display="none";
  const name=document.createElement("div");name.className="seat-profile-name";name.textContent=person.name||"عضو";
  const idLine=document.createElement("div");idLine.className="seat-profile-id";idLine.textContent="جاري تحميل بيانات العضو...";
+ const bio=document.createElement("div");bio.className="seat-profile-bio";
  const stats=document.createElement("div");stats.className="seat-profile-stats";
  const badgesTitle=document.createElement("div");badgesTitle.className="seat-profile-muted";badgesTitle.textContent="🏅 الشارات";
  const badges=document.createElement("div");badges.className="seat-profile-badges";
- card.append(close,avatar,name,idLine,stats,badgesTitle,badges);backdrop.append(card);
+ card.append(close,avatar,name,idLine,bio,stats,badgesTitle,badges);backdrop.append(card);
  backdrop.addEventListener("click",e=>{if(e.target===backdrop)backdrop.remove();});
  document.body.append(backdrop);
  const addStat=(label,value)=>{const box=document.createElement("div");box.className="seat-profile-stat";const l=document.createElement("span");l.textContent=label;const v=document.createElement("b");v.textContent=value;box.append(l,v);stats.append(box);};
  try{
-  const {data:profile,error}=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,gender,level,charm_level").eq("id",person.identity).maybeSingle();
+  const {data:profile,error}=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio,gender,level,charm_level").eq("id",person.identity).maybeSingle();
   if(error)throw error;
   if(!backdrop.isConnected)return;
   if(profile){
    name.textContent=profile.display_name||person.name||"عضو";
    idLine.textContent="ID: "+(profile.public_id||profile.id||person.identity);
+   bio.textContent=String(profile.bio||"").trim();
    if(profile.avatar_url){avatar.src=profile.avatar_url;avatar.style.display="block";avatar.onerror=()=>{avatar.style.display="none";};}
    addStat("Level",profile.level==null?"غير متاح":String(Math.min(100,Number(profile.level)||0)));
    addStat("الجنس",profile.gender||"غير محدد");
@@ -303,7 +307,10 @@ function drawSeats(){
   seat.className="seat"+(person?" occupied":"")+(pendingRequests.has(person?.identity)?" requested":"");
   seat.disabled=!joined;seat.setAttribute("aria-label",person?"عرض بروفايل "+participantLabel(person):"الصعود إلى المايك – المقعد "+(i+1));
   seat.addEventListener("click",()=>person?(isHost?showSeatAdminMenu(person):showSeatProfile(person)):handleEmptySeat(i+1));
-  const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=person?(person.isLocal?"👑":"👤"):"🎙️";
+  const avatar=document.createElement("div");avatar.className="avatar";
+   const savedProfile=person?participantProfiles.get(person.identity):null;
+   if(person&&savedProfile?.avatar_url){const photo=document.createElement("img");photo.src=savedProfile.avatar_url;photo.alt="";photo.loading="lazy";photo.onerror=()=>{photo.remove();avatar.textContent=person.isLocal?"👑":"👤";};avatar.append(photo);}
+   else avatar.textContent=person?(person.isLocal?"👑":"👤"):"🎙️";
   const num=document.createElement("span");num.className="seat-num";num.textContent=String(i+1);
   const name=document.createElement("span");name.className="seat-name";name.textContent=person?participantLabel(person):(micOpenForAll?"اضغط للصعود":"اطلب المايك");
   seat.append(avatar,num,name);
