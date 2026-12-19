@@ -359,6 +359,11 @@ async function showSeatAdminMenu(person,seatNumber){
  const card=document.createElement("div");card.className="seat-admin-card";
  const heading=document.createElement("h3");heading.textContent="إدارة المايك رقم "+seatNumber+(person?" – "+participantLabel(person):"");
  card.append(heading);
+ if(!person){
+  const moveButton=document.createElement("button");moveButton.type="button";moveButton.className="safe";moveButton.textContent="🎙️ انقلني للمايك ده";
+  moveButton.addEventListener("click",async()=>{moveButton.disabled=true;try{if(!room.localParticipant.isMicrophoneEnabled){await toggleMic();}if(room.localParticipant.isMicrophoneEnabled){await moveToMicSeat(seatNumber);backdrop.remove();}else{updateStatus("افتح المايك الأول عشان تنتقل للمقعد");moveButton.disabled=false;}}catch(error){updateStatus("تعذر الانتقال: "+(error?.message||"حاول مرة أخرى"));moveButton.disabled=false;}});
+  card.append(moveButton);
+ }
  const seatMuteButton=document.createElement("button");seatMuteButton.type="button";seatMuteButton.className=mutedMicSeats.has(seatNumber)?"safe":"danger";seatMuteButton.textContent=mutedMicSeats.has(seatNumber)?"🔊 فك ميوت المايك":"🔇 ميوت المايك نهائيًا";
  seatMuteButton.addEventListener("click",async()=>{seatMuteButton.disabled=true;try{
   const muted=!mutedMicSeats.has(seatNumber);
