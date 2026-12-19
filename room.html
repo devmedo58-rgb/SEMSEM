@@ -756,7 +756,8 @@ function handleRoomData(payload,participant){
  try{
   const msg=JSON.parse(new TextDecoder().decode(payload));
   if(msg.type==="CHAT_MESSAGE"){const sender=msg.name||participant?.name||participant?.identity||"عضو";const inbox=readLocal(messagesKey());inbox.push({name:sender,text:String(msg.text||"").slice(0,180),date:new Date().toLocaleString("ar-EG")});localStorage.setItem(messagesKey(),JSON.stringify(inbox.slice(-100)));const p=document.createElement("p");p.textContent="💬 "+sender+": "+String(msg.text||"").slice(0,180);feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
-  else if(msg.type==="HOST_INFO"&&msg.identity){hostIdentity=msg.identity;}\n  else if(msg.type==="MIC_SEAT_COUNT"&&participant?.identity===hostIdentity){const next=Math.max(2,Math.min(30,Number(msg.micSeatCount)||20));micSeatCount=next;document.getElementById("micSeatLimit").textContent=String(next);drawSeats();}
+  else if(msg.type==="HOST_INFO"&&msg.identity){hostIdentity=msg.identity;}
+  else if(msg.type==="MIC_SEAT_COUNT"&&participant?.identity===hostIdentity){const next=Math.max(2,Math.min(30,Number(msg.micSeatCount)||20));micSeatCount=next;document.getElementById("micSeatLimit").textContent=String(next);drawSeats();}
   else if(msg.type==="MIC_SEAT_POSITION"&&participant?.identity===msg.identity&&Number.isInteger(Number(msg.seatNumber))&&Number(msg.seatNumber)>=1&&Number(msg.seatNumber)<=30){micSeatPreferences.set(msg.identity,Number(msg.seatNumber));drawSeats();}
   else if(msg.type==="MIC_MUTE_SYNC"&&Number.isInteger(Number(msg.seatNumber))&&Number(msg.seatNumber)>=1&&Number(msg.seatNumber)<=30){
    const mySeat=micSeatPreferences.get(myIdentity());
