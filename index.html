@@ -39,6 +39,21 @@ nav a{color:#cdb8df;text-decoration:none;text-align:center;font-size:10px;min-wi
 nav b{display:block;font-size:19px;margin-bottom:4px}
 nav .active{color:var(--gold)}
 button{cursor:pointer}
+.bottom-nav{gap:2px}
+.bottom-nav a{flex:1;min-width:0;padding:3px 0;color:#bba8ce;transition:color .15s}
+.bottom-nav a b{font-size:21px;line-height:1.2}
+.bottom-nav a.active{color:#f7cb69}
+.tab-view[hidden]{display:none!important}
+.secondary-view{min-height:calc(100vh - 95px);padding:18px 2px 30px}
+.feature-panel,.me-card{background:linear-gradient(145deg,#241039,#14091f);border:1px solid #633789;border-radius:22px;padding:25px 18px;text-align:center;margin:18px 0;box-shadow:0 10px 30px #0005}
+.feature-icon,.me-avatar{width:78px;height:78px;border-radius:25px;margin:0 auto 14px;display:grid;place-items:center;background:linear-gradient(145deg,#8e32d8,#35134f);border:1px solid #d18aff;font-size:35px}
+.feature-panel h2,.me-card h2{font-size:20px;margin:8px 0}
+.feature-panel p,.me-card p{font-size:13px;line-height:1.9;color:#d2bee2}
+.me-card .hero-btn{display:block;margin:16px auto 8px}
+.profile-open-btn{display:block;width:100%;max-width:240px;margin:8px auto 0;padding:12px;border-radius:12px;border:1px solid #9250c4;background:#29133d;color:#f4dcff;font-weight:bold}
+.feature-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+.feature-tile{min-height:105px;border:1px solid #50306c;border-radius:17px;background:#190d29;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:25px}
+.feature-tile b{font-size:13px;color:#f2e4ff}.feature-tile small{font-size:10px;color:#c9b6dc}
 .auth-box,.profile-box{display:none;position:fixed;inset:0;z-index:20;background:#090411ed;align-items:center;justify-content:center;padding:18px;overflow-y:auto}
 .auth-card,.profile-card{width:100%;max-width:420px;background:#211039;border:1px solid #9b35f5;border-radius:20px;padding:20px;box-shadow:0 15px 50px #0009}
 .auth-card h3,.profile-card h3{color:#f7cb69;margin:0 0 12px}
@@ -78,6 +93,7 @@ button{cursor:pointer}
  <div class="brand"><div class="logo">DS</div><div><h1>SemsemA Chat</h1><small>VOICE • FRIENDS • ROOMS</small></div></div>
  <button class="header-btn" aria-label="الإشعارات" onclick="alert('الإشعارات قريباً 💜')">♢</button>
 </header>
+<main id="homeView" class="tab-view">
 <section class="hero">
  <div class="eyebrow">WELCOME TO THE ROYAL ROOM</div>
  <h2>مكانك وسط أصحابك<br>وصوتك مسموع 💜</h2>
@@ -93,6 +109,25 @@ button{cursor:pointer}
  <div class="stat"><b>♡</b><small>أصحاب • صوت • مرح</small></div>
 </section>
 <footer>SemsemA Chat – DS © 2026<br>معاكم دايماً 💜</footer>
+</main>
+<section id="momentView" class="tab-view secondary-view" hidden>
+ <div class="section-head"><h3>Moment ✨</h3><span>لحظات المجتمع</span></div>
+ <div class="feature-panel"><div class="feature-icon">📸</div><h2>شارك لحظاتك</h2><p>هنا هتظهر منشورات وصور أعضاء SemsemA Chat. بنجهز صفحة اللحظات للربط بقاعدة البيانات.</p></div>
+</section>
+<section id="gameView" class="tab-view secondary-view" hidden>
+ <div class="section-head"><h3>Game Center 🎮</h3><span>العب مع أصحابك</span></div>
+ <div class="feature-panel"><div class="feature-icon">🎲</div><h2>مركز الألعاب</h2><p>هنضيف الألعاب ونظام النقاط والمسابقات في المرحلة الخاصة بالألعاب.</p></div>
+ <div class="feature-grid"><div class="feature-tile">🎯<b>تحديات</b></div><div class="feature-tile">🏆<b>ترتيب اللاعبين</b></div></div>
+</section>
+<section id="messageView" class="tab-view secondary-view" hidden>
+ <div class="section-head"><h3>Message ✉</h3><span>تواصل مع أصحابك</span></div>
+ <div class="feature-panel"><div class="feature-icon">💬</div><h2>الرسائل</h2><p>صفحة المحادثات وطلبات الصداقة والإشعارات هتتربط بنظام الرسائل في المرحلة القادمة.</p></div>
+</section>
+<section id="meView" class="tab-view secondary-view" hidden>
+ <div class="section-head"><h3>My Profile 👑</h3><span>حسابك في SemsemA</span></div>
+ <div class="me-card"><div class="me-avatar">DS</div><h2>ملفي الشخصي</h2><p>سجل دخولك لعرض رقم العضوية وتعديل اسمك وبيانات حسابك.</p><button class="hero-btn" onclick="openAuth()">تسجيل الدخول / حسابي</button><button class="profile-open-btn" onclick="openProfileFromMe()">عرض الملف الشخصي</button></div>
+ <div class="feature-grid"><div class="feature-tile">💎<b>المحفظة</b><small>قريباً</small></div><div class="feature-tile">⭐<b>VIP و Level</b><small>قريباً</small></div><div class="feature-tile">🎒<b>الحقيبة</b><small>قريباً</small></div><div class="feature-tile">⚙️<b>الإعدادات</b><small>قريباً</small></div></div>
+</section>
 </div>
 
 <div class="auth-box" id="authBox" role="dialog" aria-modal="true" aria-labelledby="authTitle">
@@ -129,11 +164,12 @@ button{cursor:pointer}
  </div>
 </div>
 
-<nav>
- <a class="active" href="index.html"><b>⌂</b>الرئيسية</a>
- <a href="#rooms" onclick="document.querySelector('.rooms').scrollIntoView({behavior:'smooth'});return false"><b>🎙️</b>الغرف</a>
- <a href="#" onclick="alert('الهدايا قريباً 🎁');return false"><b>🎁</b>الهدايا</a>
- <a href="#" onclick="openAuth();return false"><b>♙</b>حسابي</a>
+<nav class="bottom-nav" aria-label="التنقل الرئيسي">
+ <a class="active" href="#" data-tab="home" onclick="showAppTab('home');return false"><b>⌂</b>Home</a>
+ <a href="#" data-tab="moment" onclick="showAppTab('moment');return false"><b>◉</b>Moment</a>
+ <a href="#" data-tab="game" onclick="showAppTab('game');return false"><b>🎮</b>Game</a>
+ <a href="#" data-tab="message" onclick="showAppTab('message');return false"><b>✉</b>Message</a>
+ <a href="#" data-tab="me" onclick="showAppTab('me');return false"><b>♙</b>Me</a>
 </nav>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -149,6 +185,22 @@ const supabaseClient = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
   : null;
 
+function showAppTab(tab){
+ const ids={home:'homeView',moment:'momentView',game:'gameView',message:'messageView',me:'meView'};
+ Object.entries(ids).forEach(([key,id])=>{
+  const el=document.getElementById(id);
+  if(el)el.hidden=key!==tab;
+ });
+ document.querySelectorAll('.bottom-nav a[data-tab]').forEach(a=>{
+  a.classList.toggle('active',a.dataset.tab===tab);
+ });
+ window.scrollTo({top:0,behavior:'smooth'});
+ if(tab==='me'&&supabaseClient)updateAuthStatus();
+}
+async function openProfileFromMe(){
+ const {data:{user}}=await supabaseClient.auth.getUser();
+ if(user){openProfile();}else{openAuth();}
+}
 function openRoom(roomName){ location.href='room.html?room='+encodeURIComponent(roomName); }
 async function loadPublicRooms(){
  const list=document.getElementById('roomList');
