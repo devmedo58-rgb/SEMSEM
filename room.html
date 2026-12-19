@@ -645,7 +645,7 @@ function drawSeats(){
    const seatLocked=seatMuted||(!micOpenForAll&&!person&&!openMicSeats.has(i+1));
    seat.className="seat"+(person?" occupied":"")+(pendingRequests.has(person?.identity)?" requested":"")+(seatLocked?" locked":"")+(seatMuted?" muted-seat":"");
   seat.disabled=!joined;seat.setAttribute("aria-label",person?"عرض بروفايل "+participantLabel(person):"الصعود إلى المايك – المقعد "+(i+1));
-  seat.addEventListener("click",()=>{if(person?.isLocal){const menu=document.createElement("div");menu.className="seat-admin-backdrop";menu.innerHTML='<div class="seat-admin-card"><h3>🎙️ التحكم في المايك</h3><button type="button" class="safe" data-leave-my-mic>⬇️ النزول من المايك</button><button type="button" class="danger" data-close-seat-menu>إلغاء</button></div>';menu.addEventListener("click",async event=>{if(event.target===menu||event.target.closest("[data-close-seat-menu]")){menu.remove();return;}if(event.target.closest("[data-leave-my-mic]")){menu.remove();await leaveMyMicSeat();}});document.body.append(menu);return;}if(person){isHost?showSeatAdminMenu(person,i+1):showSeatProfile(person);}else if(isHost){showSeatAdminMenu(null,i+1);}else{handleEmptySeat(i+1);}});
+  seat.addEventListener("click",()=>{if(person?.isLocal){openMyMicSeatMenu(person,i+1);return;}if(person){isHost?showSeatAdminMenu(person,i+1):showSeatProfile(person);}else if(isHost){showSeatAdminMenu(null,i+1);}else{handleEmptySeat(i+1);}});
   const avatar=document.createElement("div");avatar.className="avatar";
    const savedProfile=person?participantProfiles.get(person.identity):null;
    if(person&&savedProfile?.avatar_url){const photo=document.createElement("img");photo.src=savedProfile.avatar_url;photo.alt="";photo.loading="lazy";photo.onerror=()=>{photo.remove();avatar.textContent=person.isLocal?"👑":"👤";};avatar.append(photo);}
@@ -687,7 +687,17 @@ async function handleEmptySeat(seatNumber){
  }
  await requestMic(seatNumber);
 }
-async function showSeatAdminMenu(person,seatNumber){
+async function openMyMicSeatMenu(person,seatNumber){
+ if(isHost)showSeatAdminMenu(person,seatNumber);else showSeatProfile(person);
+ const backdrop=document.getElementById(isHost?"seatAdminBackdrop":"seatProfileBackdrop");
+ const card=backdrop?.querySelector(isHost?".seat-admin-card":".seat-profile-card");
+ if(!card)return;
+ const button=document.createElement("button");button.type="button";button.className="safe leave-mic-seat-button";button.textContent="⬇️ النزول من المايك";
+ button.style.cssText="width:100%;box-sizing:border-box;min-height:40px;padding:9px 12px;border-radius:9px;font-size:12px;display:flex;align-items:center;justify-content:center;background:#277a4b;color:#fff;margin-top:8px";
+ button.addEventListener("click",async()=>{backdrop.remove();await leaveMyMicSeat();});
+ card.append(button);
+}
+function showSeatAdminMenu(person,seatNumber){
  if(!isHost)return;
  const old=document.getElementById("seatAdminBackdrop");if(old)old.remove();
  const backdrop=document.createElement("div");backdrop.id="seatAdminBackdrop";backdrop.className="seat-admin-backdrop";
