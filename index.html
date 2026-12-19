@@ -107,8 +107,14 @@ button{cursor:pointer}
 .create-room-check input{width:18px;height:18px;margin:0;accent-color:#9b35f5}
 #createRoomStatus{font-size:12px;color:#f7cb69;min-height:20px;overflow-wrap:anywhere}
 </style>
+<style>
+.global-cannon-banner{display:none;position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 18px));z-index:10003;padding:13px 14px;border:1px solid #ffd36a;border-radius:15px;background:linear-gradient(110deg,#3b145b,#170923 70%);box-shadow:0 8px 30px #000b,0 0 20px #ffc94a66;color:#fff;text-align:center;font-weight:bold;font-size:13px;cursor:pointer}
+.global-cannon-banner.show{display:block;animation:cannonBannerIn .35s ease-out}
+@keyframes cannonBannerIn{from{opacity:0;transform:translate(-50%,-18px)}to{opacity:1;transform:translate(-50%,0)}}
+</style>
 </head>
 <body>
+<button id="globalCannonBanner" class="global-cannon-banner" type="button" aria-live="polite"></button>
 <div class="page">
 <header>
  <div class="brand"><div class="logo">DS</div><div><h1>SemsemA Chat</h1><small>VOICE • FRIENDS • ROOMS</small></div></div>
@@ -465,14 +471,39 @@ async function saveProfileName(){
   }
 }
 let publicRoomsChannel=null;
+let globalCannonChannel=null;
+let globalBannerTimer=null;
+function showGlobalCannonBanner(event){
+ const data=event?.payload||event||{},roomId=String(data.roomId||"");
+ if(!/^[a-zA-Z0-9_-]{1,120}$/.test(roomId))return;
+ const labels={1:"500 ألف",2:"المليون",3:"المليون ونص",4:"4 مليون"};
+ const banner=document.getElementById("globalCannonBanner");
+ if(!banner)return;
+ banner.textContent="💥 مدفع "+(labels[Number(data.level)]||"الغرفة")+" ضرب في "+String(data.roomTitle||"غرفة صوتية")+" — دوس هنا وادخل الروم 🎙️";
+ banner.classList.add("show");
+ banner.onclick=()=>openRoom(roomId);
+ if(globalBannerTimer)clearTimeout(globalBannerTimer);
+ globalBannerTimer=setTimeout(()=>banner.classList.remove("show"),15000);
+}
+async function connectGlobalCannonFeed(){
+ try{
+  const {data:{session}}=await supabaseClient.auth.getSession();
+  if(session?.access_token)await supabaseClient.realtime.setAuth(session.access_token);
+  if(globalCannonChannel)return;
+  globalCannonChannel=supabaseClient.channel("global-cannon-announcements",{config:{private:true}})
+   .on("broadcast",{event:"cannon_fire"},showGlobalCannonBanner)
+   .subscribe(status=>{if(status==="CHANNEL_ERROR")console.warn("Global cannon feed subscription failed");});
+ }catch(error){console.warn("Global cannon feed unavailable",error);}
+}
 if(supabaseClient){
-  supabaseClient.auth.onAuthStateChange((_event,session)=>{showSessionStatus(session);loadPublicRooms();});
+  supabaseClient.auth.onAuthStateChange((_event,session)=>{showSessionStatus(session);if(session?.access_token)supabaseClient.realtime.setAuth(session.access_token);loadPublicRooms();if(session)connectGlobalCannonFeed();});
   publicRoomsChannel=supabaseClient
     .channel('public-rooms-list')
     .on('postgres_changes',{event:'*',schema:'public',table:'rooms'},()=>loadPublicRooms())
     .subscribe((status)=>{if(status==='SUBSCRIBED')loadPublicRooms();});
   updateAuthStatus();
   loadPublicRooms();
+  connectGlobalCannonFeed();
 }
 </script>
 
