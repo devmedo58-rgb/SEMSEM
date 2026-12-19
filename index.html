@@ -481,7 +481,7 @@ function showGlobalCannonBanner(event){
  if(!banner)return;
  banner.textContent="💥 مدفع "+(labels[Number(data.level)]||"الغرفة")+" ضرب في "+String(data.roomTitle||"غرفة صوتية")+" — دوس هنا وادخل الروم 🎙️";
  banner.classList.add("show");
- banner.onclick=()=>openRoom(roomId);
+ banner.onclick=()=>{location.href='room.html?room='+encodeURIComponent(roomId)+'&autojoin=1';};
  if(globalBannerTimer)clearTimeout(globalBannerTimer);
  globalBannerTimer=setTimeout(()=>banner.classList.remove("show"),15000);
 }
