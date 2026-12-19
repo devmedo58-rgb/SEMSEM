@@ -488,7 +488,8 @@ function showGlobalCannonBanner(event){
 async function connectGlobalCannonFeed(){
  try{
   const {data:{session}}=await supabaseClient.auth.getSession();
-  if(session?.access_token)await supabaseClient.realtime.setAuth(session.access_token);
+  if(!session?.access_token)return;
+  await supabaseClient.realtime.setAuth(session.access_token);
   if(globalCannonChannel)return;
   globalCannonChannel=supabaseClient.channel("global-cannon-announcements",{config:{private:true}})
    .on("broadcast",{event:"cannon_fire"},showGlobalCannonBanner)
