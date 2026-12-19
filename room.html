@@ -20,8 +20,6 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .gold{color:var(--gold)}
 .notice{border:1px solid #8d36d4;background:#190a2be8;border-radius:13px;padding:9px 11px;margin:8px 0;text-align:center;color:#f0dcff;font-size:12px}
 .host{position:relative;text-align:center;padding:7px 0 12px;min-height:94px}
-.host-crown{font-size:28px;line-height:1;color:var(--gold);text-shadow:0 0 12px #ffb700}
-.host-name{display:inline-block;margin-top:3px;position:relative;background:#10051e;border:1px solid #a93aff;border-radius:20px;padding:7px 22px;font-weight:bold;box-shadow:0 0 15px #922cff}
 .host-meta{color:#e2c8ff;font-size:11px;margin-top:5px}
 .host-gift-total{position:absolute;top:5px;left:0;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:72px;min-height:54px;margin:0;padding:6px 8px;border-radius:12px;border:1px solid #ffc94a;background:linear-gradient(145deg,#2b1640,#160923);color:#ffd36a;font-size:10px;line-height:1.25;box-shadow:0 0 10px #ffc94a22}.host-gift-total b{font-size:14px;color:#fff}
 .seats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 7px;margin:10px 0 14px}
@@ -148,7 +146,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <div class="stats"><div class="pill">👥 <span id="count">1</span>/<span id="micSeatLimit">20</span></div><div class="pill gold">👑 غرفة مميزة</div><div class="pill">💎 <span id="coinTop">500</span></div></div>
 <div class="notice">🎁 أهلاً بيكم في غرفة <b>SemsemA Chat – DS</b> 💜</div>
 <section class="admin-panel" id="adminPanel"><div class="admin-title">👑 إدارة المايكات وطلبات الأعضاء</div><button type="button" id="toggleMicAllBtn">فتح المايك للجميع</button><div class="manager-member-controls"><label for="managerMemberSelect">اختار عضو من الغرفة</label><select id="managerMemberSelect"><option value="">اختار العضو</option></select><div class="manager-member-actions"><button type="button" id="managerSeatUpBtn" class="approve">صعود إلى المايك</button><button type="button" id="managerKickBtn" class="reject">طرد من الغرفة</button></div></div><div id="requestsList"><small>لا توجد طلبات حالياً</small></div></section>
-<section class="host"><div class="host-crown">♛</div><div class="host-name">𓆩 DARK 𓆪</div><div class="host-meta">مضيف الغرفة • DS</div><div class="host-gift-total">🎁 إجمالي الهدايا <b id="hostGiftCoins">0</b> 💎</div></section>
+<section class="host"><div class="host-meta">مضيف الغرفة • DS</div><div class="host-gift-total">🎁 إجمالي الهدايا <b id="hostGiftCoins">0</b> 💎</div></section>
 
 <div id="status">جاري تجهيز الغرفة...</div>
 <section class="seats" id="seats" aria-label="مقاعد المايك"></section>
