@@ -427,7 +427,7 @@ async function refreshSeatMutes(){
   openMicSeats.clear();(openData.openSeats||[]).forEach(n=>openMicSeats.add(Number(n)));
   if(seatMicAccess&&seatMicAccessSeat&&!openMicSeats.has(seatMicAccessSeat)&&!micOpenForAll&&!micApproved&&!isHost){
    seatMicAccess=false;seatMicAccessSeat=0;
-   if(room?.localParticipant?.isMicrophoneEnabled){await room.localParticipant.setMicrophoneEnabled(false);micOn=false;micBtn.textContent="🎙️ فتح المايك";updateStatus("الإدارة قفلت المايك على الكرسي ده 🔒");}
+   const publication=room?.localParticipant?.getTrackPublication(Track.Source.Microphone);if(publication?.track&&!publication.track.isMuted){await publication.track.mute();micOn=false;micBtn.textContent="🎙️ فتح المايك";updateStatus("الإدارة قفلت المايك على الكرسي ده 🔒");}
   }
   micBtn.disabled=!isHost&&!micApproved&&!micOpenForAll&&!seatMicAccess;
   const mySeat=micSeatPreferences.get(myIdentity());
@@ -772,15 +772,28 @@ async function joinRoom(){
 }
 async function toggleMic(){
  if(!room||!joined)return;if(!isHost&&!micApproved&&!micOpenForAll&&!seatMicAccess){updateStatus("اطلب المايك أو اختار كرسي مفتوح من الإدارة");return;}
- const opening=!room.localParticipant.isMicrophoneEnabled;
+ const publication=room.localParticipant.getTrackPublication(Track.Source.Microphone);
+ const localTrack=publication?.track;
+ const opening=!localTrack||localTrack.isMuted;
  const currentSeat=micSeatPreferences.get(myIdentity());
  if(opening&&currentSeat&&mutedMicSeats.has(currentSeat)){updateStatus("المايك عليه ميوت من الإدارة 🔇 استنى لما يتفك الميوت");return;}
  micBtn.disabled=true;updateStatus(opening?"جاري تشغيل المايك... وافق على إذن الميكروفون لو ظهر":"جاري قفل المايك...");
  try{
-  if(opening){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("المتصفح لا يدعم الميكروفون هنا. افتح الرابط من Chrome وتأكد أنه HTTPS.");const permissionStream=await navigator.mediaDevices.getUserMedia({audio:true});permissionStream.getTracks().forEach(track=>track.stop());await room.localParticipant.setMicrophoneEnabled(true);micOn=true;micBtn.textContent="🔇 قفل المايك";updateStatus("🎙️ المايك مفتوح وتقدر تتكلم");}
-  else{await room.localParticipant.setMicrophoneEnabled(false);micOn=false;micBtn.textContent="🎙️ فتح المايك";if(!isHost&&!micOpenForAll){try{await callMicControl("leave_mic");micApproved=false;seatMicAccess=false;seatMicAccessSeat=0;}catch(permissionError){console.warn("Could not release microphone permission after leaving the seat",permissionError);}}updateStatus("تم قفل المايك");}
+  if(opening){
+   if(localTrack){await localTrack.unmute();}
+   else{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("المتصفح لا يدعم الميكروفون هنا. افتح الرابط من Chrome وتأكد أنه HTTPS.");
+    const permissionStream=await navigator.mediaDevices.getUserMedia({audio:true});permissionStream.getTracks().forEach(track=>track.stop());
+    await room.localParticipant.setMicrophoneEnabled(true);
+   }
+   micOn=true;micBtn.textContent="🔇 قفل المايك";updateStatus("🎙️ المايك مفتوح وتقدر تتكلم");
+  }else{
+   if(localTrack){await localTrack.mute();}
+   else{await room.localParticipant.setMicrophoneEnabled(false);}
+   micOn=false;micBtn.textContent="🎙️ فتح المايك";updateStatus("تم قفل المايك — أنت لسه قاعد على الكرسي 🔇");
+  }
   drawSeats();
- }catch(err){micOn=false;micBtn.textContent="🎙️ فتح المايك";const reason=err?.name==="NotAllowedError"?"اسمح لـ Chrome باستخدام الميكروفون من إعدادات الموقع.":err?.name==="NotFoundError"?"مش لاقي ميكروفون متصل بالجهاز.":(err?.message||"تحقق من إذن الميكروفون واتصال الإنترنت.");updateStatus("تعذر تشغيل المايك: "+reason);console.error("Microphone error:",err);}
+ }catch(err){micOn=!!room.localParticipant.isMicrophoneEnabled;micBtn.textContent=micOn?"🔇 قفل المايك":"🎙️ فتح المايك";const reason=err?.name==="NotAllowedError"?"اسمح لـ Chrome باستخدام الميكروفون من إعدادات الموقع.":err?.name==="NotFoundError"?"مش لاقي ميكروفون متصل بالجهاز.":(err?.message||"تحقق من إذن الميكروفون واتصال الإنترنت.");updateStatus("تعذر تشغيل المايك: "+reason);console.error("Microphone error:",err);}
  finally{micBtn.disabled=!isHost&&!micApproved&&!micOpenForAll&&!seatMicAccess;}
 }
 async function sendFreeCannonTestGift(){
