@@ -18,6 +18,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .stats{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:9px 0}
 .pill{background:#1a0b2d;border:1px solid #8734c7;border-radius:22px;padding:7px 10px;font-size:12px;white-space:nowrap}
 .gold{color:var(--gold)}
+.stats-click{font:inherit;cursor:pointer}.stats-click:active{filter:brightness(1.25)}
+.people-overlay{display:none;position:fixed;inset:0;z-index:10040;background:#05020cf2;padding:18px 12px calc(20px + env(safe-area-inset-bottom));align-items:center;justify-content:center}.people-overlay.show{display:flex}.people-sheet{width:min(420px,100%);max-height:78vh;overflow:auto;border:1px solid #a34bd7;border-radius:18px;padding:14px;background:linear-gradient(145deg,#211035,#0d0618);box-shadow:0 12px 45px #000b}.people-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--gold);margin-bottom:10px}.people-head button{width:32px;height:32px;border-radius:50%;background:#32134b}.people-row{display:flex;align-items:center;gap:9px;padding:10px 5px;border-top:1px solid #42245c;font-size:13px}.people-row .people-number{color:#ffd36a;min-width:24px}.people-empty{text-align:center;color:#cbb4e0;padding:18px 5px;font-size:12px}
 .notice{border:1px solid #8d36d4;background:#190a2be8;border-radius:13px;padding:9px 11px;margin:8px 0;text-align:center;color:#f0dcff;font-size:12px}
 .host{position:relative;text-align:center;padding:7px 0 12px;min-height:94px}
 .host-meta{color:#e2c8ff;font-size:11px;margin-top:5px}
@@ -145,7 +147,8 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <button type="button" class="tool-tile" data-room-tool="scoreboard"><b>🏆</b>Scoreboard</button>
 <button type="button" class="tool-tile" id="semsema-enable-push"><b>🔔</b><span>تفعيل الإشعارات</span></button>
 </div><section class="mic-mode-picker" id="micModePicker"><h4>🎙️ اختار عدد المايكات</h4><p id="micModeCurrent">العدد الحالي: 20 مايك</p><div class="mic-mode-options" id="micModeOptions"></div></section><p class="tool-hint">كل أدوات الروم مجمعة هنا.</p></section></div>
-<div class="stats"><div class="pill">👥 الموجودين في الروم: <span id="roomMemberCount">1</span></div><div class="pill">🎙️ على المايك: <span id="count">0</span>/<span id="micSeatLimit">20</span></div><div class="pill gold">👑 غرفة مميزة</div><div class="pill">💎 <span id="coinTop">500</span></div></div>
+<div class="stats"><button type="button" class="pill stats-click" id="showRoomMembers">👥 الموجودين: <span id="roomMemberCount">1</span></button><button type="button" class="pill stats-click" id="showMicMembers">🎙️ على المايك: <span id="count">0</span>/<span id="micSeatLimit">20</span></button><div class="pill gold">👑 غرفة مميزة</div><div class="pill">💎 <span id="coinTop">500</span></div></div>
+<div class="people-overlay" id="peopleOverlay" aria-hidden="true"><section class="people-sheet"><div class="people-head"><b id="peopleTitle">👥 الموجودين في الروم</b><button type="button" id="closePeopleList">✕</button></div><div id="peopleList"></div></section></div>
 <div class="notice">🎁 أهلاً بيكم في غرفة <b>SemsemA Chat – DS</b> 💜</div>
 <section class="admin-panel" id="adminPanel"><div class="admin-title">👑 إدارة المايكات وطلبات الأعضاء</div><button type="button" id="toggleMicAllBtn">فتح المايك للجميع</button><div class="manager-member-controls"><label for="managerMemberSelect">اختار عضو من الغرفة</label><select id="managerMemberSelect"><option value="">اختار العضو</option></select><div class="manager-member-actions"><button type="button" id="managerSeatUpBtn" class="approve">صعود إلى المايك</button><button type="button" id="managerKickBtn" class="reject">طرد من الغرفة</button></div></div><div id="requestsList"><small>لا توجد طلبات حالياً</small></div></section>
 <section class="host"><div class="host-meta">مضيف الغرفة • DS</div><div class="host-gift-total">🎁 إجمالي الهدايا <b id="hostGiftCoins">0</b> 💎</div></section>
@@ -637,6 +640,21 @@ async function showSeatProfile(person){
 function formatSeatTime(ms){const total=Math.max(0,Math.floor(ms/1000));const h=Math.floor(total/3600),m=Math.floor((total%3600)/60),sec=total%60;return h?String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"):String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");}
 function updateSeatCounterDisplays(){const now=Date.now();document.querySelectorAll(".seat-counter[data-identity]").forEach(el=>{const id=el.dataset.identity,start=seatStartedAt.get(id);const timeEl=el.querySelector(".counter-time"),pointsEl=el.querySelector(".counter-points");if(timeEl&&start)timeEl.textContent="⏱ "+formatSeatTime(now-start);if(pointsEl)pointsEl.textContent="💎 "+(seatGiftPoints.get(id)||0).toLocaleString("en-US");});}
 setInterval(updateSeatCounterDisplays,1000);
+function openPeopleList(type){
+ const overlay=document.getElementById("peopleOverlay"),list=document.getElementById("peopleList"),title=document.getElementById("peopleTitle");
+ if(!overlay||!list||!title)return;
+ const onMic=type==="mic",people=onMic?participantsOnMic().filter(Boolean):participants();
+ title.textContent=onMic?"🎙️ الأعضاء على المايك":"👥 الموجودين في الروم";
+ list.innerHTML="";
+ if(!joined||!people.length){const empty=document.createElement("div");empty.className="people-empty";empty.textContent=joined?"مفيش أعضاء حاليًا":"ادخل الغرفة الأول عشان تشوف الأعضاء";list.append(empty);}
+ people.forEach((person,index)=>{const row=document.createElement("div");row.className="people-row";const number=document.createElement("span");number.className="people-number";number.textContent=onMic?String(index+1)+".":"👤";const name=document.createElement("span");name.textContent=participantLabel(person)+(person.isLocal?" (أنت)":"");row.append(number,name);list.append(row);});
+ overlay.classList.add("show");overlay.setAttribute("aria-hidden","false");
+}
+function closePeopleList(){const overlay=document.getElementById("peopleOverlay");overlay?.classList.remove("show");overlay?.setAttribute("aria-hidden","true");}
+document.getElementById("showRoomMembers")?.addEventListener("click",()=>openPeopleList("room"));
+document.getElementById("showMicMembers")?.addEventListener("click",()=>openPeopleList("mic"));
+document.getElementById("closePeopleList")?.addEventListener("click",closePeopleList);
+document.getElementById("peopleOverlay")?.addEventListener("click",event=>{if(event.target===event.currentTarget)closePeopleList();});
 function drawSeats(){
  seatsEl.innerHTML="";const people=participantsOnMic();countEl.textContent=String(people.filter(Boolean).length);const roomCountEl=document.getElementById("roomMemberCount");if(roomCountEl)roomCountEl.textContent=String(joined?participants().length:0);
  for(let i=0;i<micSeatCount;i++){
