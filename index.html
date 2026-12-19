@@ -83,6 +83,10 @@ button{cursor:pointer}
 .auth-card .close,.profile-card .close{background:#493052}
 .auth-status{font-size:12px;color:#e5caff;line-height:1.8;overflow-wrap:anywhere}
 .profile-avatar{width:86px;height:86px;margin:4px auto 12px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#e45bff,#64239b);border:3px solid var(--gold);font-size:32px;font-weight:bold;box-shadow:0 0 22px #a33cff66}
+.profile-cover{height:112px;border-radius:14px;margin:8px 0 -43px;background:linear-gradient(120deg,#57227c,#241039);border:1px solid #a34bdd;background-size:cover;background-position:center;display:grid;place-items:center;color:#f7cb69;font-weight:bold}
+.profile-avatar{position:relative}
+.profile-upload-label{display:block;margin:7px 0;padding:10px;border:1px solid #75419b;border-radius:10px;background:#170b27;color:#ead5fa;text-align:center;font-size:12px}
+.profile-upload-label input{display:block;width:100%;font-size:12px;margin-top:7px}
 .profile-name{text-align:center;font-size:20px;font-weight:bold;margin:0 0 5px}
 .profile-email{text-align:center;color:#c9b6dc;font-size:12px;overflow-wrap:anywhere;margin-bottom:15px}
 .profile-data{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:15px 0}
@@ -197,18 +201,23 @@ button{cursor:pointer}
 <div class="profile-box" id="profileBox" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
  <div class="profile-card">
   <h3 id="profileTitle">👑 ملفي الشخصي</h3>
+  <div id="profileCover" class="profile-cover">✨ SemsemA ✨</div>
   <div class="profile-avatar" id="profileAvatar">DS</div>
+  <label class="profile-upload-label">📷 تغيير الصورة الشخصية<input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="uploadProfileImage('avatar',this)"></label>
+  <label class="profile-upload-label">🖼️ تغيير غلاف الملف<input id="profileCoverFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="uploadProfileImage('cover',this)"></label>
   <p class="profile-name" id="profileName">عضو سمسم</p>
   <p class="profile-email" id="profileEmail"></p>
   <div class="profile-data">
    <div class="profile-item"><b id="profileId">—</b><small>رقم العضوية ID</small></div>
-   <div class="profile-item"><b>0 🪙</b><small>رصيد العملات</small></div>
-   <div class="profile-item"><b>0</b><small>الأصدقاء</small></div>
-   <div class="profile-item"><b>عضو</b><small>رتبتي</small></div>
+   <div class="profile-item"><b id="profileLevel">1</b><small>المستوى</small></div>
+   <div class="profile-item"><b id="profileFriends">0</b><small>الأصدقاء</small></div>
+   <div class="profile-item"><b id="profileFollowers">0</b><small>المتابعون</small></div>
   </div>
   <label for="displayName" style="font-size:12px;color:#e5caff">الاسم اللي يظهر للأعضاء</label>
   <input id="displayName" maxlength="24" placeholder="اكتب اسمك في سمسم">
-  <button onclick="saveProfileName()">حفظ الاسم</button>
+  <label for="profileBio" style="font-size:12px;color:#e5caff">نبذة عنك</label>
+  <textarea id="profileBio" maxlength="160" placeholder="اكتب نبذة بسيطة عنك..." style="width:100%;min-height:75px;padding:12px;margin:7px 0;border-radius:10px;border:1px solid #75419b;background:#10051f;color:white;font:14px Arial,Tahoma,sans-serif"></textarea>
+  <button onclick="saveProfileName()">حفظ الملف الشخصي</button>
   <p class="profile-note" id="profileMessage">رقم العضوية ثابت ومميز لحسابك. العملات والأصدقاء هيتربطوا بالأنظمة الخاصة بيهم في الخطوات الجاية.</p>
   <button class="close" onclick="closeProfile()">رجوع</button>
  </div>
@@ -415,74 +424,91 @@ async function signOutUser(){
 }
 function makeMemberId(userId){ return 'DS'+userId.replace(/-/g,'').slice(0,8).toUpperCase(); }
 
-async function syncProfileRow(user, displayName){
+async function syncProfileRow(user, displayName, bioValue){
   const publicId=makeMemberId(user.id);
   const safeName=displayName || 'عضو سمسم';
-
-  // Existing members may update only their display name.
-  // The public_id is written only when creating a new profile row.
-  const {data:existing,error:readError}=await supabaseClient
-    .from('profiles')
-    .select('id')
-    .eq('id',user.id)
-    .maybeSingle();
+  const {data:existing,error:readError}=await supabaseClient.from('profiles').select('id').eq('id',user.id).maybeSingle();
   if(readError) throw readError;
-
+  const values={display_name:safeName,bio:(bioValue||'').trim()};
   if(existing){
-    const {error:updateError}=await supabaseClient
-      .from('profiles')
-      .update({display_name:safeName})
-      .eq('id',user.id);
+    const {error:updateError}=await supabaseClient.from('profiles').update(values).eq('id',user.id);
     if(updateError) throw updateError;
   }else{
-    const {error:insertError}=await supabaseClient
-      .from('profiles')
-      .insert({
-        id:user.id,
-        public_id:publicId,
-        display_name:safeName
-      });
+    const {error:insertError}=await supabaseClient.from('profiles').insert({id:user.id,public_id:publicId,...values});
     if(insertError) throw insertError;
   }
   return publicId;
 }
-
+function setProfileImage(elementId,url,fallback){
+  const el=document.getElementById(elementId);if(!el)return;
+  if(url){el.style.backgroundImage='url("'+url.replace(/["\\]/g,'')+'")';el.style.backgroundSize='cover';el.style.backgroundPosition='center';if(elementId==='profileAvatar')el.textContent='';}
+  else{el.style.backgroundImage='';if(elementId==='profileAvatar')el.textContent=fallback||'DS';}
+}
 async function openProfile(){
   if(!supabaseClient)return;
   const {data:{user},error}=await supabaseClient.auth.getUser();
-  if(error || !user){showMessage('سجل الدخول الأول عشان تفتح ملفك الشخصي.');return;}
-  const name=user.user_metadata?.display_name || 'عضو سمسم';
-  document.getElementById('profileAvatar').textContent=(name.trim()[0]||'S').toUpperCase();
+  if(error||!user){showMessage('سجل الدخول الأول عشان تفتح ملفك الشخصي.');return;}
+  const name=user.user_metadata?.display_name||'عضو سمسم';
   document.getElementById('profileName').textContent=name;
   document.getElementById('profileEmail').textContent=user.email||'';
   document.getElementById('profileId').textContent=makeMemberId(user.id);
-  document.getElementById('displayName').value=user.user_metadata?.display_name || '';
-  document.getElementById('profileMessage').textContent='جاري ربط رقم عضويتك بقاعدة البيانات...';
+  document.getElementById('displayName').value=name==='عضو سمسم'?'':name;
+  document.getElementById('profileBio').value='';
+  document.getElementById('profileMessage').textContent='جاري تحميل بيانات ملفك...';
   document.getElementById('authBox').style.display='none';
   document.getElementById('profileBox').style.display='flex';
   try{
-    await syncProfileRow(user,name);
-    document.getElementById('profileMessage').textContent='تم ربط رقم عضويتك بقاعدة البيانات بنجاح ❤️';
-  }catch(err){
-    document.getElementById('profileMessage').textContent='تعذر حفظ بيانات الملف: '+err.message;
-  }
+    await syncProfileRow(user,name,'');
+    const {data:profile,error:profileError}=await supabaseClient.from('profiles').select('avatar_url,cover_url,bio,level').eq('id',user.id).maybeSingle();
+    if(profileError)throw profileError;
+    document.getElementById('profileBio').value=profile?.bio||'';
+    document.getElementById('profileLevel').textContent=profile?.level||1;
+    setProfileImage('profileAvatar',profile?.avatar_url,(name.trim()[0]||'S').toUpperCase());
+    setProfileImage('profileCover',profile?.cover_url,'');
+    const [friends,followers]=await Promise.all([
+      supabaseClient.from('friend_requests').select('sender_id,receiver_id',{count:'exact',head:true}).eq('status','accepted').or('sender_id.eq.'+user.id+',receiver_id.eq.'+user.id),
+      supabaseClient.from('user_follows').select('follower_id',{count:'exact',head:true}).eq('followed_id',user.id)
+    ]);
+    document.getElementById('profileFriends').textContent=friends.count??0;
+    document.getElementById('profileFollowers').textContent=followers.count??0;
+    document.getElementById('profileMessage').textContent='عدّل بياناتك وارفع صورتك وغلافك 💜';
+  }catch(err){document.getElementById('profileMessage').textContent='تعذر تحميل بيانات الملف: '+err.message;}
 }
 async function saveProfileName(){
   if(!supabaseClient)return;
   const name=document.getElementById('displayName').value.trim();
+  const bio=document.getElementById('profileBio').value.trim();
   if(name.length<2){document.getElementById('profileMessage').textContent='اكتب اسم من حرفين على الأقل.';return;}
+  if(bio.length>160){document.getElementById('profileMessage').textContent='النبذة لازم تكون 160 حرف أو أقل.';return;}
   const {data:{user},error:userError}=await supabaseClient.auth.getUser();
-  if(userError || !user){document.getElementById('profileMessage').textContent='سجل الدخول الأول.';return;}
+  if(userError||!user){document.getElementById('profileMessage').textContent='سجل الدخول الأول.';return;}
   const {data,error}=await supabaseClient.auth.updateUser({data:{display_name:name}});
   if(error){document.getElementById('profileMessage').textContent='حصلت مشكلة في حفظ الاسم: '+error.message;return;}
   try{
-    await syncProfileRow(data.user || user,name);
+    await syncProfileRow(data.user||user,name,bio);
     document.getElementById('profileName').textContent=name;
-    document.getElementById('profileAvatar').textContent=name[0].toUpperCase();
-    document.getElementById('profileMessage').textContent='تم حفظ اسمك وربطه بقاعدة البيانات بنجاح ❤️';
-  }catch(err){
-    document.getElementById('profileMessage').textContent='تم حفظ الاسم في الحساب، لكن تعذر تحديث جدول الأعضاء: '+err.message;
-  }
+    document.getElementById('profileMessage').textContent='تم حفظ بيانات ملفك الشخصي بنجاح ❤️';
+  }catch(err){document.getElementById('profileMessage').textContent='تعذر تحديث الملف: '+err.message;}
+}
+async function uploadProfileImage(kind,input){
+  const file=input?.files?.[0];if(!file||!supabaseClient)return;
+  const status=document.getElementById('profileMessage');
+  const {data:{user},error:userError}=await supabaseClient.auth.getUser();
+  if(userError||!user){status.textContent='سجل الدخول الأول.';return;}
+  const allowed=['image/jpeg','image/png','image/webp','image/gif'];
+  if(!allowed.includes(file.type)||file.size>5*1024*1024){status.textContent='اختار صورة JPG أو PNG أو WEBP أو GIF بحجم أقل من 5 ميجا.';input.value='';return;}
+  const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+  const path=user.id+'/'+kind+'-'+Date.now()+'.'+ext;
+  status.textContent='جاري رفع الصورة...';
+  const {error:uploadError}=await supabaseClient.storage.from('avatars').upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type});
+  if(uploadError){status.textContent='تعذر رفع الصورة: '+uploadError.message;input.value='';return;}
+  const {data:urlData}=supabaseClient.storage.from('avatars').getPublicUrl(path);
+  const field=kind==='avatar'?'avatar_url':'cover_url';
+  const {error:updateError}=await supabaseClient.from('profiles').update({[field]:urlData.publicUrl}).eq('id',user.id);
+  if(updateError){status.textContent='تم رفع الصورة لكن تعذر حفظها بالملف: '+updateError.message;return;}
+  setProfileImage(kind==='avatar'?'profileAvatar':'profileCover',urlData.publicUrl,document.getElementById('displayName').value.trim()[0]||'DS');
+  status.textContent=kind==='avatar'?'تم تحديث الصورة الشخصية بنجاح 💜':'تم تحديث غلاف الملف بنجاح 💜';
+  input.value='';
 }
 let dmCurrentUserId=null;
 let dmFriends=[];
