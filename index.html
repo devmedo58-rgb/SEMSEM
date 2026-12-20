@@ -130,6 +130,9 @@ button{cursor:pointer}
 <style>
 .me-level-wrap{direction:ltr;text-align:left;color:#fff}.me-level-tabs{display:flex;gap:8px;margin:12px 0}.me-level-tab{flex:1;border:1px solid #59406e;border-radius:12px;padding:11px;background:#180d27;color:#d6c4e8;font-weight:800}.me-level-tab.active.wealth{background:linear-gradient(110deg,#8a571e,#dca847);border-color:#f7cf76;color:#26152b}.me-level-tab.active.charming{background:linear-gradient(110deg,#57207d,#a44be0);border-color:#ce8cff;color:#fff}.me-level-hero{border-radius:17px;padding:18px 14px;margin:10px 0;background:linear-gradient(135deg,#281a32,#100817);border:1px solid #7b5b36}.me-level-hero.charming{background:linear-gradient(135deg,#2c1740,#100817);border-color:#75419b}.me-level-kicker{font-size:11px;color:#d6c3df}.me-level-number{font-size:34px;font-weight:900;margin:7px 0;color:#f4ca72}.me-level-hero.charming .me-level-number{color:#d99aff}.me-level-xp{font-size:13px;color:#f2e8f8}.me-level-note{font-size:11px;color:#bda9d1;margin-top:8px;line-height:1.7}.me-level-action{width:100%;padding:12px;margin-top:10px;border-radius:12px;border:1px solid #785493;background:#261436;color:#fff;font-weight:800}.me-level-rule{display:flex;align-items:center;gap:11px;padding:13px 3px;border-bottom:1px solid #392448}.me-level-rule i{font-style:normal;width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;background:#43205e;font-size:20px}.me-level-rule b{display:block;font-size:13px}.me-level-rule small{display:block;color:#a995b8;margin-top:4px;font-size:11px}.me-level-rule strong{margin-left:auto;color:#ffbd25;font-size:19px}.me-level-reward{display:flex;align-items:center;gap:10px;padding:11px;border-bottom:1px solid #392448;color:#eee}.me-level-reward i{font-style:normal;width:35px;height:35px;border-radius:11px;display:grid;place-items:center;background:#37204c;font-size:18px}
 </style>
+<style>
+.me-level-screen{display:none;position:fixed;inset:0;z-index:10080;background:radial-gradient(ellipse at 50% -15%,#42165f 0%,#160a24 40%,#080411 78%);color:#fff;overflow-y:auto;direction:ltr;font-family:Arial,Tahoma,sans-serif}.me-level-screen.open{display:block}.me-level-header{height:64px;padding:calc(8px + env(safe-area-inset-top)) 18px 8px;display:grid;grid-template-columns:42px 1fr 42px;align-items:center;text-align:center;box-sizing:content-box}.me-level-header b{font-size:19px}.me-level-header button{border:0;border-radius:50%;width:40px;height:40px;background:#ffffff20;color:#fff;font-size:32px;line-height:30px}.me-level-main{padding:5px 18px 30px;max-width:560px;margin:auto}.me-level-tabs{display:flex;gap:9px;margin:10px 0 18px}.me-level-tab{flex:1;border:1px solid #634879;border-radius:10px;padding:12px;background:#170d25;color:#d8c6e9;font-weight:800}.me-level-tab.active.wealth{background:linear-gradient(100deg,#9a6124,#e2ad4d);border-color:#f5d17a;color:#27162c}.me-level-tab.active.charming{background:linear-gradient(100deg,#61218a,#a64bd8);border-color:#d18afa;color:#fff}.me-level-hero{border-radius:18px;padding:18px;background:linear-gradient(145deg,#30203b,#13091d);border:1px solid #936b37;box-shadow:0 8px 30px #0005}.me-level-hero.charming{border-color:#8247aa;background:linear-gradient(145deg,#321744,#13091d)}.me-level-topline{display:flex;justify-content:space-between;color:#cbb9d7;font-size:11px;font-weight:bold}.me-level-big{font-size:34px;font-weight:900;color:#f3c66e;margin:16px 0 13px}.me-level-hero.charming .me-level-big{color:#d99cff}.me-level-progress{height:9px;background:#ffffff1c;border-radius:20px;overflow:hidden}.me-level-progress span{display:block;width:0;height:100%;background:linear-gradient(90deg,#d18b32,#ffe08a)}.me-level-hero.charming .me-level-progress span{background:linear-gradient(90deg,#812bb5,#dfa2ff)}.me-level-xp-row{display:flex;justify-content:space-between;align-items:center;margin-top:12px}.me-level-xp-row b{font-size:14px}.me-level-xp-row small{font-size:11px;color:#a994b8}.me-level-section{margin-top:25px}.me-level-section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.me-level-section-head b{font-size:16px}.me-level-section-head button{border:0;background:none;color:#e6bf6a;font-weight:bold}.me-level-rewards-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.me-level-reward{background:#ffffff0c;border:1px solid #ffffff12;border-radius:12px;padding:12px 5px;text-align:center}.me-level-reward i{display:grid;place-items:center;font-style:normal;font-size:23px;height:38px}.me-level-reward small{display:block;color:#d4c2df;font-size:10px;margin-top:5px}.me-level-how{width:100%;margin-top:22px;padding:15px;border:1px solid #744c8d;border-radius:12px;background:linear-gradient(100deg,#29153b,#1a1025);color:#fff;font-weight:bold;text-align:left}.me-level-how span{float:right;color:#e5bd6a;font-size:20px}.me-level-rules{padding:10px 24px;max-width:560px;margin:auto}.me-level-rule{display:flex;align-items:center;gap:13px;padding:16px 0;border-bottom:1px solid #ffffff12}.me-level-rule i{font-style:normal;width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;background:#492064;font-size:22px}.me-level-rule b{display:block;font-size:15px}.me-level-rule small{display:block;color:#a99bb5;margin-top:5px;font-size:12px}.me-level-rule strong{margin-left:auto;color:#ffb91f;font-size:20px}.me-level-loading{padding:45px 20px;text-align:center;color:#d9c4e8}
+</style>
 </head>
 <body>
 <button id="globalCannonBanner" class="global-cannon-banner" type="button" aria-live="polite"></button>
@@ -357,33 +360,41 @@ async function blockMeUser(userId){
  catch(error){alert('تعذر حظر العضو: '+error.message);}
 }
 
+
 let meLevelTab='wealth',meLevelProfile=null;
+function ensureMeLevelScreen(){
+ let el=document.getElementById('meLevelScreen');
+ if(!el){el=document.createElement('div');el.id='meLevelScreen';el.className='me-level-screen';document.body.appendChild(el);}
+ return el;
+}
+function closeMeLevel(){const el=document.getElementById('meLevelScreen');if(el)el.classList.remove('open');}
 async function openMeLevel(tab='wealth'){
- meLevelTab=tab;showMePanel('My Level','<div class="me-panel-empty">Loading level...</div>');
+ meLevelTab=tab;const screen=ensureMeLevelScreen();screen.classList.add('open');screen.innerHTML='<div class="me-level-loading">Loading My Level...</div>';
  try{
   const {data:{user},error:userError}=await supabaseClient.auth.getUser();if(userError)throw userError;if(!user)throw new Error('سجل الدخول الأول.');
   const {data:p,error}=await supabaseClient.from('profiles').select('level,level_xp,charm_level,charm_xp').eq('id',user.id).single();if(error)throw error;
   meLevelProfile=p;renderMeLevel();
- }catch(error){showMePanel('My Level','<div class="me-panel-empty">'+escapeMeText(error.message||'تعذر تحميل المستوى')+'</div>');}
+ }catch(error){screen.innerHTML='<header class="me-level-header"><button onclick="closeMeLevel()">‹</button><b>My Level</b><span></span></header><div class="me-level-loading">'+escapeMeText(error.message||'تعذر تحميل المستوى')+'</div>';}
 }
 function renderMeLevel(){
  const p=meLevelProfile||{},wealth=meLevelTab==='wealth',level=Number(wealth?p.level:p.charm_level)||1,xp=Number(wealth?p.level_xp:p.charm_xp)||0,cls=wealth?'wealth':'charming';
- const html='<div class="me-level-wrap"><div class="me-level-tabs"><button class="me-level-tab '+(wealth?'active wealth':'')+'" onclick="switchMeLevelTab(\'wealth\')">Wealth</button><button class="me-level-tab '+(!wealth?'active charming':'')+'" onclick="switchMeLevelTab(\'charming\')">Charming</button></div><div class="me-level-hero '+cls+'"><div class="me-level-kicker">'+(wealth?'WEALTH':'CHARMING')+' LEVEL</div><div class="me-level-number">Lv.'+level+'</div><div class="me-level-xp">'+xp.toLocaleString('en-US')+' XP</div><div class="me-level-note">إجمالي الخبرة المسجلة في هذا المسار</div></div><button class="me-level-action" onclick="openMeLevelRewards()">🎁 Level rewards</button><button class="me-level-action" onclick="openMeLevelHowTo()">❔ How to level up?</button></div>';
- showMePanel('My Level',html);
+ const screen=ensureMeLevelScreen();
+ screen.innerHTML='<header class="me-level-header"><button onclick="closeMeLevel()" aria-label="Back">‹</button><b>My Level</b><span></span></header>'+
+ '<main class="me-level-main"><div class="me-level-tabs"><button class="me-level-tab '+(wealth?'active wealth':'')+'" onclick="switchMeLevelTab(\'wealth\')">Wealth</button><button class="me-level-tab '+(!wealth?'active charming':'')+'" onclick="switchMeLevelTab(\'charming\')">Charming</button></div>'+
+ '<section class="me-level-hero '+cls+'"><div class="me-level-topline"><span>'+(wealth?'WEALTH LEVEL':'CHARMING LEVEL')+'</span><span>Lv.'+level+'</span></div><div class="me-level-big">Lv.'+level+'</div><div class="me-level-progress"><span></span></div><div class="me-level-xp-row"><b>'+xp.toLocaleString('en-US')+' XP</b><small>Current experience</small></div></section>'+
+ '<section class="me-level-section"><div class="me-level-section-head"><b>Level rewards</b><button onclick="openMeLevelRewards()">View all ›</button></div><div class="me-level-rewards-strip">'+[['🏷️','Level Mark'],['⚡','High Priority'],['🖼️','Profile Frame'],['🚘','Car'],['💬','Chat Bubble'],['🌌','Background']].map(r=>'<div class="me-level-reward"><i>'+r[0]+'</i><small>'+r[1]+'</small></div>').join('')+'</div></section>'+
+ '<button class="me-level-how" onclick="openMeLevelHowTo()">How to level up? <span>›</span></button></main>';
 }
 function switchMeLevelTab(tab){if(tab!=='wealth'&&tab!=='charming')return;meLevelTab=tab;renderMeLevel();}
 function openMeLevelHowTo(){
  const wealth=meLevelTab==='wealth';
  const rows=wealth?[['🎁','Send Gifts','1 coin = 1 Exp','+1'],['🚘','Buy Cars','1 coin = 1 Exp','+1'],['🖼️','Buy Frames','1 coin = 1 Exp','+1'],['💬','Buy a bubble','1 coin = 1 Exp','+1'],['VIP','Buy VIP','1 coin = 1 Exp','+1'],['🌟','Attend activities','','']]:[['🎁','Accept Gifts','1xcoins = 1experience','+1'],['🟢','Receive lucky gifts','25xcoins = 1experience','+1']];
- const html='<div class="me-level-wrap">'+rows.map(r=>'<div class="me-level-rule"><i>'+r[0]+'</i><span><b>'+r[1]+'</b><small>'+r[2]+'</small></span><strong>'+r[3]+'</strong></div>').join('')+'</div><button class="me-level-action" onclick="openMeLevel()">‹ Back to My Level</button>';
- showMePanel('How to level up?',html);
+ const screen=ensureMeLevelScreen();screen.innerHTML='<header class="me-level-header"><button onclick="renderMeLevel()">‹</button><b>How to level up?</b><span></span></header><main class="me-level-rules">'+rows.map(r=>'<div class="me-level-rule"><i>'+r[0]+'</i><span><b>'+r[1]+'</b><small>'+r[2]+'</small></span><strong>'+r[3]+'</strong></div>').join('')+'</main>';
 }
 function openMeLevelRewards(){
- const rewards=[['🏷️','Level Mark'],['⚡','High Priority'],['🖼️','Profile Frame'],['🚘','Car'],['💬','Chat Bubble'],['🌌','Background']];
- const html='<div class="me-level-wrap">'+rewards.map(r=>'<div class="me-level-reward"><i>'+r[0]+'</i><b>'+r[1]+'</b></div>').join('')+'<p class="me-level-note">مكافآت المستويات حسب جدول المرجع.</p></div><button class="me-level-action" onclick="openMeLevel()">‹ Back to My Level</button>';
- showMePanel('Level rewards',html);
+ const screen=ensureMeLevelScreen(),rewards=[['🏷️','Level Mark'],['⚡','High Priority'],['🖼️','Profile Frame'],['🚘','Car'],['💬','Chat Bubble'],['🌌','Background']];
+ screen.innerHTML='<header class="me-level-header"><button onclick="renderMeLevel()">‹</button><b>Level rewards</b><span></span></header><main class="me-level-rules">'+rewards.map(r=>'<div class="me-level-rule"><i>'+r[0]+'</i><span><b>'+r[1]+'</b></span><strong>›</strong></div>').join('')+'</main>';
 }
-
 function closeMePanel(){document.getElementById('mePanelOverlay')?.classList.remove('open');}
 function escapeMeText(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function showMePanel(title,html){document.getElementById('mePanelTitle').textContent=title;document.getElementById('mePanelBody').innerHTML=html;document.getElementById('mePanelOverlay').classList.add('open');}
