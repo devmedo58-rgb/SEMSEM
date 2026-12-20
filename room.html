@@ -374,7 +374,18 @@ async function toggleAllMics(){
 const myIdentity=()=>room?.localParticipant?.identity||"";
 async function callWallet(action,extra={}) {
  const {data,error}=await supabase.functions.invoke("room-wallet",{body:{action,roomName,...extra}});
- if(error)throw error;
+ if(error){
+  let message=error.message||"تعذر الاتصال بسيرفر المحفظة";
+  try{
+   const response=error.context;
+   if(response&&typeof response.clone==="function"){
+    const body=await response.clone().json();
+    if(body?.error)message=String(body.error);
+   }
+  }catch(parseError){console.warn("Wallet error response could not be parsed",parseError);}
+  console.error("room-wallet action failed:",action,message,error);
+  throw new Error(message);
+ }
  if(data?.error)throw new Error(data.error);
  return data||{};
 }
