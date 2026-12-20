@@ -401,7 +401,7 @@ function renderCoinHistory(items=[]){
  if(!items.length){box.insertAdjacentHTML("beforeend","<p>لا توجد عمليات بعد.</p>");return;}
  items.forEach(item=>{
   const p=document.createElement("p"),amount=Math.abs(Number(item.amount)||0).toLocaleString("en-US");
-  const label=item.kind==="gift"?"🎁 إرسال هدية":item.kind==="transfer_in"?"📥 استلام تحويل":item.kind==="demo_topup"?"🎉 شحن باقة تجريبية":item.kind==="roulette_bet"?"🎰 رهان Roulette":item.kind==="roulette_win"?"🏆 مكسب Roulette":"📤 تحويل كوينز";
+  const label=item.kind==="gift"?"🎁 إرسال هدية":item.kind==="transfer_in"?"📥 استلام تحويل":item.kind==="demo_topup"?"🎉 شحن باقة تجريبية":item.kind==="roulette_bet"?"🎰 رهان Roulette":item.kind==="roulette_win"?"🏆 مكسب Roulette":item.kind==="red_envelope_send"?"🧧 رمي صندوق العملات":item.kind==="red_envelope_claim"?"🎉 فتح صندوق العملات":item.kind==="red_envelope_refund"?"↩️ استرداد صندوق العملات":"📤 تحويل كوينز";
   const date=item.created_at?new Date(item.created_at).toLocaleString("ar-EG"):"";
   p.textContent=label+" – "+amount+" كوين "+date;box.append(p);
  });
