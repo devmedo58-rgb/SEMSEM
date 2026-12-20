@@ -104,6 +104,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .red-envelope-amounts button{padding:12px 7px;border:1px solid #9a5bba;border-radius:12px;background:linear-gradient(145deg,#281039,#170922);color:#ffd36a;font-weight:bold;font-size:15px}
 .red-envelope-amounts button:last-child{grid-column:1/-1;background:linear-gradient(135deg,#8b4a13,#4b260d);border-color:#ffd36a;color:#fff}
 .red-envelope-amounts button:disabled{opacity:.45}
+.red-envelope-recipient-count{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:10px;border:1px solid #a66a42;border-radius:12px;color:#ffe3b0;font-weight:800}.red-envelope-recipient-count select{min-width:105px;padding:10px;border:1px solid #e6b85b;border-radius:10px;background:#210c1c;color:#fff;font-weight:800}
 .red-envelope-room-card{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9998;width:min(390px,calc(100% - 24px));border:2px solid #ffca55;border-radius:22px;padding:14px 16px;margin:0;background:radial-gradient(circle at 50% 0,#7d1734,#310b25 58%,#160820);box-shadow:0 12px 36px #000b,0 0 28px #ffca5570;text-align:center;animation:redEnvelopePop .35s ease-out}@keyframes redEnvelopePop{from{opacity:0;transform:translate(-50%,18px) scale(.94)}to{opacity:1;transform:translate(-50%,0) scale(1)}}.red-envelope-visual{font-size:62px;line-height:1.1;margin:0 auto 8px;filter:drop-shadow(0 5px 10px #0009);animation:redEnvelopeFloat 1.8s ease-in-out infinite alternate}@keyframes redEnvelopeFloat{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-5px) rotate(3deg)}}
 .red-envelope-room-card[hidden]{display:none}
 .red-envelope-room-card h3{margin:0 0 6px;color:#ffd36a;font-size:16px}
@@ -193,7 +194,8 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <div class="red-envelope-overlay" id="redEnvelopeOverlay" aria-hidden="true">
  <section class="red-envelope-sheet">
   <div class="red-envelope-head"><span>🧧 ارمي صندوق عملات في الروم</span><button type="button" id="closeRedEnvelope" aria-label="إغلاق">×</button></div>
-  <p class="red-envelope-note">اختار قيمة الصندوق. المبلغ هيتخصم من رصيدك، وأعضاء الغرفة يقدروا يفتحوه مرة واحدة لكل عضو. الحد الأقصى 30 مستلم.</p>
+  <p class="red-envelope-note">اختار قيمة الصندوق وعدد الأعضاء اللي هياخدوا منه. كل عضو يقدر يفتح مرة واحدة فقط.</p>
+  <label class="red-envelope-recipient-count">👥 عدد المستلمين<select id="redEnvelopeMaxClaims"><option value="1">1 عضو</option><option value="2">2 أعضاء</option><option value="3">3 أعضاء</option><option value="4">4 أعضاء</option><option value="5">5 أعضاء</option><option value="6">6 أعضاء</option><option value="7">7 أعضاء</option><option value="8">8 أعضاء</option><option value="9">9 أعضاء</option><option value="10" selected>10 أعضاء</option><option value="11">11 أعضاء</option><option value="12">12 أعضاء</option><option value="13">13 أعضاء</option><option value="14">14 أعضاء</option><option value="15">15 أعضاء</option><option value="16">16 أعضاء</option><option value="17">17 أعضاء</option><option value="18">18 أعضاء</option><option value="19">19 أعضاء</option><option value="20">20 أعضاء</option><option value="21">21 أعضاء</option><option value="22">22 أعضاء</option><option value="23">23 أعضاء</option><option value="24">24 أعضاء</option><option value="25">25 أعضاء</option><option value="26">26 أعضاء</option><option value="27">27 أعضاء</option><option value="28">28 أعضاء</option><option value="29">29 أعضاء</option><option value="30">30 أعضاء</option></select></label>
   <div class="red-envelope-amounts">
    <button type="button" data-red-envelope-amount="499">499 💎</button>
    <button type="button" data-red-envelope-amount="999">999 💎</button>
@@ -539,9 +541,11 @@ async function loadActiveRedEnvelope(){
 async function createRedEnvelope(amount){
  if(!joined||!currentUser){updateStatus("ادخل الغرفة الأول");return;}
  const allowed=[499,999,5999,9999,99999];if(!allowed.includes(Number(amount)))return;
+ const maxClaims=Number(document.getElementById("redEnvelopeMaxClaims")?.value||10);
+ if(!Number.isInteger(maxClaims)||maxClaims<1||maxClaims>30){updateStatus("اختار عدد مستلمين من 1 إلى 30");return;}
  const buttons=[...document.querySelectorAll("[data-red-envelope-amount]")];buttons.forEach(b=>b.disabled=true);
  try{
-  const data=await callWallet("red_envelope_create",{amount:Number(amount)});
+  const data=await callWallet("red_envelope_create",{amount:Number(amount),maxClaims});
   balance=Number.isFinite(Number(data.balance))?Number(data.balance):balance;updateWallet();publishMyBalance();await loadWalletHistory();
   closeRedEnvelopeModal();
   renderRedEnvelopeCard({envelopeId:data.envelopeId,total:data.total,remaining:data.total,claimCount:0,maxClaims:Number(data.maxClaims)||30});
