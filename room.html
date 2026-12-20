@@ -1536,7 +1536,7 @@ function openNav(tab){if(leaderboardRefreshTimer){clearInterval(leaderboardRefre
  if(tab==="messages"){const msgs=readLocal(messagesKey());if(!msgs.length){navContent.innerHTML='<div class="nav-card">📭 مفيش رسائل محفوظة لسه.<p class="nav-muted">الرسائل اللي بتوصلك في شات الروم هتظهر هنا على نفس الجهاز.</p></div>';}else{msgs.slice().reverse().forEach(m=>{const r=document.createElement('div');r.className='nav-card';r.innerHTML=`<b>💬 ${escapeNav(m.name)}</b><p>${escapeNav(m.text)}</p><small class="nav-muted">${escapeNav(m.date||'')}</small>`;navContent.append(r)})}}
 }
 function escapeNav(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-document.querySelectorAll('.bottom button').forEach(b=>b.addEventListener('click',()=>openNav(b.dataset.tab)));
+document.querySelectorAll('.bottom button[data-tab]').forEach(b=>b.addEventListener('click',()=>openNav(b.dataset.tab)));
 function closeRoomNav(){navOverlay.classList.remove('show');if(leaderboardRefreshTimer){clearInterval(leaderboardRefreshTimer);leaderboardRefreshTimer=null;}leaderboardLoadVersion++;roomsLoadVersion++;if(roomsRealtimeChannel){supabase.removeChannel(roomsRealtimeChannel);roomsRealtimeChannel=null;}}
 document.getElementById('navClose').addEventListener('click',closeRoomNav);
 navOverlay.addEventListener('click',e=>{if(e.target===navOverlay)closeRoomNav()});
