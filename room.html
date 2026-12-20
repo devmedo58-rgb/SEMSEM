@@ -1313,6 +1313,8 @@ async function joinRoom(){
   let roomPassword=null;
   if(roomIsLocked&&!isRoomOwner){const entered=prompt("🔒 الغرفة مقفولة\nاكتب كلمة المرور المكونة من 3 أرقام:");if(entered===null)throw new Error("تم إلغاء دخول الغرفة.");if(!/^\d{3}$/.test(entered))throw new Error("كلمة المرور لازم تكون 3 أرقام بالظبط.");roomPassword=entered;}
   hostIdentity=roomRow.owner_id;
+  let roomOwnerDisplayName="صاحب الغرفة";
+  try{const {data:ownerProfile}=await supabase.from("profiles").select("display_name").eq("id",roomRow.owner_id).maybeSingle();if(ownerProfile?.display_name?.trim())roomOwnerDisplayName=ownerProfile.display_name.trim();}catch(ownerNameError){console.warn("Could not load room owner name",ownerNameError);}
 
   const {data:adminRow,error:adminError}=await supabase.from("room_admins")
     .select("user_id").eq("room_id",roomName).eq("user_id",currentUser.id).maybeSingle();
@@ -1353,7 +1355,7 @@ async function joinRoom(){
   await room.connect(serverUrl,participantToken);joined=true;await loadRoomBackground();await loadRoomMusicState();await refreshChatMutes();await refreshSeatMutes();await refreshRoomAdmins();for(const person of room.remoteParticipants.values())sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[person.identity]).catch(()=>{});await refreshParticipantDisplayNames();try{await callMicControl("sync_permissions");}catch(syncError){console.warn("Initial microphone permission sync failed",syncError);}await loadWallet();await loadActiveRedEnvelope();await loadCannonState();await loadGiftInventory();if(isRoomOwner){hostGiftCoins=Number(localStorage.getItem(hostGiftKey())||0)||0;updateHostGiftTotal();announceHost();}joinBtn.textContent="✅ أنت داخل الغرفة";micApproved=!!tokenData.microphoneAllowed;micOpenForAll=!!tokenData.micOpenForAll;micBtn.disabled=!isHost&&!micApproved;
   document.getElementById("requestHint").textContent=isRoomOwner?"أنت مالك الغرفة 👑":isHost?"أنت أدمن معين من مالك الغرفة 👑":micApproved?"اضغط على مقعد فاضي للصعود للمايك 🎙️":"اضغط على مقعد فاضي لطلب المايك 🎙️";
   const toggle=document.getElementById("toggleMicAllBtn");if(toggle)toggle.textContent=micOpenForAll?"🔒 قفل المايك للجميع":"🎙️ فتح المايك للجميع";
-  updateStatus("متصل بالغرفة: "+roomName);addJoinFeed(room.localParticipant);publishMyBalance();sendRoomData({type:"COIN_STATUS_REQUEST"});drawSeats();renderRequests();await refreshMicStatus();await refreshSeatMutes();await refreshRoomLock();if(isHost)await refreshMicRequests();if(!micRefreshTimer)micRefreshTimer=setInterval(()=>{refreshMicStatus();refreshSeatMutes();refreshRoomAdmins();refreshRoomLock();if(isHost)refreshMicRequests();loadCannonState();loadGiftInventory();},5000);
+  updateStatus("متصل بالغرفة Room-"+roomOwnerDisplayName);addJoinFeed(room.localParticipant);publishMyBalance();sendRoomData({type:"COIN_STATUS_REQUEST"});drawSeats();renderRequests();await refreshMicStatus();await refreshSeatMutes();await refreshRoomLock();if(isHost)await refreshMicRequests();if(!micRefreshTimer)micRefreshTimer=setInterval(()=>{refreshMicStatus();refreshSeatMutes();refreshRoomAdmins();refreshRoomLock();if(isHost)refreshMicRequests();loadCannonState();loadGiftInventory();},5000);
  }catch(err){console.error(err);updateStatus("تعذر الاتصال: "+(err?.message||"خطأ غير معروف"));joinBtn.disabled=false;addFeed("⚠️ فشل دخول الغرفة، راجع الاتصال وحاول مرة أخرى");}
 }
 async function toggleMic(){
