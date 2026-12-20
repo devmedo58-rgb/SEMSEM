@@ -94,6 +94,22 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .cannon-meta{display:flex;justify-content:space-between;color:#cdb5e6;font-size:10px;margin-top:4px}
 .coin-store button:disabled{opacity:.45;cursor:not-allowed}
 
+.red-envelope-overlay{display:none;position:fixed;inset:0;z-index:10020;background:#05020cf2;padding:18px 12px;align-items:center;justify-content:center}
+.red-envelope-overlay.show{display:flex}
+.red-envelope-sheet{width:min(390px,100%);border:1px solid #ffc94a;border-radius:20px;padding:15px;background:radial-gradient(circle at 50% 0,#4a1c65,#130820 70%);box-shadow:0 12px 45px #000b,0 0 25px #ffc94a33}
+.red-envelope-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#ffd36a;font-weight:bold;font-size:16px;margin-bottom:10px}
+.red-envelope-head button{width:32px;height:32px;border-radius:50%;background:#32134b}
+.red-envelope-note{font-size:11px;color:#e4d1f5;line-height:1.6;margin:0 0 12px}
+.red-envelope-amounts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.red-envelope-amounts button{padding:12px 7px;border:1px solid #9a5bba;border-radius:12px;background:linear-gradient(145deg,#281039,#170922);color:#ffd36a;font-weight:bold;font-size:15px}
+.red-envelope-amounts button:last-child{grid-column:1/-1;background:linear-gradient(135deg,#8b4a13,#4b260d);border-color:#ffd36a;color:#fff}
+.red-envelope-amounts button:disabled{opacity:.45}
+.red-envelope-room-card{border:1px solid #ffc94a;border-radius:16px;padding:12px;margin:12px 0;background:linear-gradient(145deg,#3a174d,#160922);box-shadow:0 0 18px #ffc94a33;text-align:center}
+.red-envelope-room-card[hidden]{display:none}
+.red-envelope-room-card h3{margin:0 0 6px;color:#ffd36a;font-size:16px}
+.red-envelope-room-card p{margin:4px 0 10px;color:#f0dcff;font-size:11px}
+.red-envelope-open{width:100%;padding:12px;border-radius:13px;background:linear-gradient(135deg,#e0a62b,#8b4b0b);font-weight:900;color:#261308}
+.red-envelope-open:disabled{opacity:.5}
 .global-cannon-banner{display:none;position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 18px));z-index:10003;padding:12px 14px;border:1px solid #ffd36a;border-radius:15px;background:linear-gradient(110deg,#3b145b,#170923 70%);box-shadow:0 8px 30px #000b,0 0 20px #ffc94a66;color:#fff;text-align:center;font-weight:bold;font-size:13px}
 .global-cannon-banner.show{display:block;animation:cannonBannerIn .35s ease-out}
 @keyframes cannonBannerIn{from{opacity:0;transform:translate(-50%,-18px)}to{opacity:1;transform:translate(-50%,0)}}
@@ -174,6 +190,19 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
  </section>
 </div>
 
+<div class="red-envelope-overlay" id="redEnvelopeOverlay" aria-hidden="true">
+ <section class="red-envelope-sheet">
+  <div class="red-envelope-head"><span>🧧 ارمي صندوق عملات في الروم</span><button type="button" id="closeRedEnvelope" aria-label="إغلاق">×</button></div>
+  <p class="red-envelope-note">اختار قيمة الصندوق. المبلغ هيتخصم من رصيدك، وأعضاء الغرفة يقدروا يفتحوه مرة واحدة لكل عضو. الحد الأقصى 30 مستلم.</p>
+  <div class="red-envelope-amounts">
+   <button type="button" data-red-envelope-amount="499">499 💎</button>
+   <button type="button" data-red-envelope-amount="999">999 💎</button>
+   <button type="button" data-red-envelope-amount="5999">5,999 💎</button>
+   <button type="button" data-red-envelope-amount="9999">9,999 💎</button>
+   <button type="button" data-red-envelope-amount="99999">99,999 💎</button>
+  </div>
+ </section>
+</div>
 <button id="globalCannonBanner" class="global-cannon-banner" type="button" aria-live="polite"></button>
 <div id="cannonBlast" class="cannon-blast" aria-hidden="true"><div class="cannon-blast-card"><div class="cannon-blast-icon">💥🎆</div><b id="cannonBlastTitle">المدفع ضرب!</b><span>هدايا خفيفة لكل الموجودين 🎁</span></div></div>
 <div class="app">
@@ -219,6 +248,11 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <h3>💥 مدافع الغرفة Salute</h3>
 <small class="cannon-note">كل هدية بتزوّد عدادات المدافع الأربعة مع بعض. أول ما أي مدفع يكمل هدفه بيضرب تلقائيًا 🎁</small>
 <div id="cannonList"><small>ادخل الغرفة لعرض تقدم المدافع.</small></div>
+</section>
+<section class="red-envelope-room-card" id="redEnvelopeRoomCard" hidden>
+<h3>🧧 صندوق العملات</h3>
+<p id="redEnvelopeRoomMeta">اضغط OPEN وخد نصيبك العشوائي من العملات 💎</p>
+<button type="button" class="red-envelope-open" id="redEnvelopeOpenBtn">OPEN 🧧</button>
 </section>
 <div class="gifts" id="giftButtons">
 <button class="gift" data-gift="وردة" data-cost="10"><strong>🌹</strong>وردة<small>10 💎</small></button>
@@ -461,6 +495,70 @@ function renderCannonState(cannons){
 }
 function addFeed(message){const p=document.createElement("p");p.textContent=message;feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
 function cannonLevelLabel(level){return ({1:"500 ألف",2:"المليون",3:"المليون ونص",4:"4 مليون"})[Number(level)]||String(level||"الغرفة");}
+let currentRedEnvelopeId=null;
+function closeRedEnvelopeModal(){
+ const overlay=document.getElementById("redEnvelopeOverlay");
+ overlay?.classList.remove("show");overlay?.setAttribute("aria-hidden","true");
+}
+function openRedEnvelopeModal(){
+ if(!joined||!currentUser){updateStatus("سجل دخولك وادخل الغرفة الأول");return;}
+ const overlay=document.getElementById("redEnvelopeOverlay");
+ overlay?.classList.add("show");overlay?.setAttribute("aria-hidden","false");
+}
+function renderRedEnvelopeCard(data){
+ const card=document.getElementById("redEnvelopeRoomCard");
+ const meta=document.getElementById("redEnvelopeRoomMeta");
+ const button=document.getElementById("redEnvelopeOpenBtn");
+ if(!card||!meta||!button)return;
+ if(!data||!data.envelopeId||data.status==="completed"||data.status==="expired"||Number(data.remaining)<=0){
+  card.hidden=true;currentRedEnvelopeId=null;return;
+ }
+ currentRedEnvelopeId=data.envelopeId;
+ card.hidden=false;
+ meta.textContent="الصندوق: "+Number(data.total||0).toLocaleString("en-US")+" 💎 — المتبقي "+Number(data.remaining||0).toLocaleString("en-US")+" 💎 — فتحه "+Number(data.claimCount||0)+"/"+Number(data.maxClaims||30);
+ button.disabled=!!data.claimed||Number(data.remaining)<=0;
+ button.textContent=data.claimed?"✅ استلمت نصيبك":"OPEN 🧧";
+}
+async function loadActiveRedEnvelope(){
+ if(!joined)return;
+ try{const data=await callWallet("red_envelope_state");renderRedEnvelopeCard(data.envelope||null);}
+ catch(error){console.warn("Red envelope state unavailable",error);}
+}
+async function createRedEnvelope(amount){
+ if(!joined||!currentUser){updateStatus("ادخل الغرفة الأول");return;}
+ const allowed=[499,999,5999,9999,99999];if(!allowed.includes(Number(amount)))return;
+ const buttons=[...document.querySelectorAll("[data-red-envelope-amount]")];buttons.forEach(b=>b.disabled=true);
+ try{
+  const data=await callWallet("red_envelope_create",{amount:Number(amount)});
+  balance=Number(data.balance)||balance;updateWallet();publishMyBalance();await loadWalletHistory();
+  closeRedEnvelopeModal();
+  renderRedEnvelopeCard({envelopeId:data.envelopeId,total:data.total,remaining:data.total,claimCount:0,maxClaims:30});
+  updateStatus("🧧 رميت صندوق "+Number(data.total).toLocaleString("en-US")+" كوين في الروم!");
+ }catch(error){updateStatus(error?.message||"تعذر رمي صندوق العملات");}
+ finally{buttons.forEach(b=>b.disabled=false);}
+}
+async function claimRedEnvelope(){
+ if(!joined||!currentRedEnvelopeId){updateStatus("مفيش صندوق مفتوح دلوقتي");return;}
+ const button=document.getElementById("redEnvelopeOpenBtn");if(button)button.disabled=true;
+ try{
+  const data=await callWallet("red_envelope_claim",{envelopeId:currentRedEnvelopeId});
+  if(data.error)throw new Error(data.error);
+  balance=Number(data.balance)||balance;updateWallet();publishMyBalance();
+  await loadWalletHistory();await loadActiveRedEnvelope();
+  updateStatus("🎉 مبروك! أخدت "+Number(data.amount||0).toLocaleString("en-US")+" كوين من الصندوق.");
+ }catch(error){updateStatus(error?.message||"تعذر فتح الصندوق");await loadActiveRedEnvelope();}
+ finally{if(button&&!button.disabled)button.disabled=false;}
+}
+function showRedEnvelopeBanner(event){
+ const data=event?.payload||event||{},roomId=String(data.roomId||"");
+ if(!/^[a-zA-Z0-9_-]{1,120}$/.test(roomId))return;
+ const banner=document.getElementById("globalCannonBanner");if(!banner)return;
+ banner.textContent="🧧 صندوق عملات "+Number(data.total||0).toLocaleString("en-US")+" 💎 في "+String(data.roomTitle||"غرفة صوتية")+" — دوس هنا وادخل الروم!";
+ banner.classList.add("show");
+ banner.onclick=()=>{if(roomId===roomName){banner.classList.remove("show");return;}location.href="room.html?room="+encodeURIComponent(roomId)+"&autojoin=1&redEnvelope="+encodeURIComponent(String(data.envelopeId||""));};
+ if(roomId===roomName)renderRedEnvelopeCard({envelopeId:data.envelopeId,total:data.total,remaining:data.total,claimCount:0,maxClaims:30});
+ if(globalBannerTimer)clearTimeout(globalBannerTimer);globalBannerTimer=setTimeout(()=>banner.classList.remove("show"),30000);
+}
 function showCannonBlast(level){
  const overlay=document.getElementById("cannonBlast"),title=document.getElementById("cannonBlastTitle");
  if(!overlay||!title)return;
@@ -488,6 +586,7 @@ async function connectGlobalCannonFeed(){
   if(globalCannonChannel)return;
   globalCannonChannel=supabase.channel("global-cannon-announcements",{config:{private:true}})
    .on("broadcast",{event:"cannon_fire"},showGlobalCannonBanner)
+   .on("broadcast",{event:"red_envelope"},showRedEnvelopeBanner)
    .subscribe(status=>{if(status==="CHANNEL_ERROR")console.warn("Global cannon feed subscription failed");});
  }catch(error){console.warn("Global cannon feed unavailable",error);}
 }
@@ -551,7 +650,7 @@ document.getElementById("roulettePlay").addEventListener("click",async()=>{
   const roundId=crypto.randomUUID();
   const result=await callWallet("roulette",{roundId,betType:type,betValue:value,amount});
   await new Promise(resolve=>setTimeout(resolve,1350));rouletteWheel.classList.remove("spinning");
-  if(result.duplicate){await loadWallet();updateStatus("الجولة دي اتسجلت قبل كده");return;}
+  if(result.duplicate){await loadWallet();await loadActiveRedEnvelope();updateStatus("الجولة دي اتسجلت قبل كده");return;}
   const number=Number(result.result),color=rouletteColor(number),numberEl=document.getElementById("rouletteResultNumber");
   numberEl.textContent=String(number);numberEl.className="roulette-result-number "+color;
   document.getElementById("rouletteResultTitle").textContent=result.won?"🎉 مبروك! كسبت":"حظ أوفر في الجولة الجاية";
@@ -1119,6 +1218,10 @@ adminMenuButton?.addEventListener("click",()=>{
  renderRequests();
  if(adminMenuOpen)document.getElementById("adminPanel").scrollIntoView({behavior:"smooth",block:"nearest"});
 });
+document.getElementById("closeRedEnvelope")?.addEventListener("click",closeRedEnvelopeModal);
+document.getElementById("redEnvelopeOverlay")?.addEventListener("click",e=>{if(e.target===e.currentTarget)closeRedEnvelopeModal();});
+document.querySelectorAll("[data-red-envelope-amount]").forEach(btn=>btn.addEventListener("click",()=>createRedEnvelope(Number(btn.dataset.redEnvelopeAmount))));
+document.getElementById("redEnvelopeOpenBtn")?.addEventListener("click",claimRedEnvelope);
 document.getElementById("sendGiftBtn").addEventListener("click",sendGift);
 document.getElementById("sendInventoryGiftBtn").addEventListener("click",sendInventoryGift);
 document.getElementById("testCannonGiftBtn").addEventListener("click",sendFreeCannonTestGift);
@@ -1198,6 +1301,7 @@ document.getElementById("openRoomTools")?.addEventListener("click",()=>{roomTool
 document.getElementById("closeRoomTools")?.addEventListener("click",()=>{micModePicker?.classList.remove("show");closeRoomTools();});
 roomToolsOverlay?.addEventListener("click",e=>{if(e.target===roomToolsOverlay)closeRoomTools();});
 document.getElementById("roomToolsGrid")?.addEventListener("click",async e=>{const btn=e.target.closest("[data-room-tool]");if(!btn)return;const tool=btn.dataset.roomTool;
+ if(tool==="red-envelope"){closeRoomTools();openRedEnvelopeModal();return;}
  if(tool==="games"){closeRoomTools();openRoulette();return;}
  if(tool==="share"){const url=location.href;try{if(navigator.share)await navigator.share({title:"SemsemA Chat",text:"تعالى ادخل الروم معانا 💜",url});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);updateStatus("تم نسخ رابط الغرفة");}else updateStatus("رابط الغرفة: "+url);}catch(err){if(err?.name!=="AbortError")updateStatus("تعذر مشاركة الرابط");}return;}
  if(tool==="sound"){const muted=btn.dataset.muted==="1";const next=!muted;btn.dataset.muted=next?"1":"0";document.getElementById("roomSoundLabel").textContent=next?"Sound Off":"Sound On";if(room){participants().forEach(person=>{if(person===room.localParticipant)return;person.getTrackPublications().forEach(pub=>{if(pub.kind==="audio"&&pub.track?.setVolume)pub.track.setVolume(next?0:1);});});}updateStatus(next?"تم كتم صوت الغرفة على جهازك":"تم تشغيل صوت الغرفة على جهازك");return;}
