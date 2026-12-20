@@ -173,6 +173,16 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 
 
 .pk-panel{position:static;z-index:auto;left:auto;right:auto;bottom:auto;width:100%;max-width:none;margin:12px 0 4px;background:linear-gradient(145deg,#250b3d,#10051f);border:1px solid #b65cff;border-radius:20px;padding:14px;box-shadow:0 12px 40px #000b,0 0 22px #9b35ff55;display:none}.pk-panel.show{display:block}.pk-head{display:flex;justify-content:space-between;align-items:center;font-weight:900;color:#ffd36a;font-size:18px}.pk-close{background:#35144e;border-radius:10px;padding:6px 11px}.pk-selects{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.pk-selects select{min-width:0;width:100%;background:#1c0b2d;color:#fff;border:1px solid #75409b;border-radius:10px;padding:10px}.pk-versus{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center;margin:12px 0}.pk-player{background:#190a2a;border:1px solid #75409b;border-radius:14px;padding:12px 5px;min-width:0}.pk-player b{display:block;overflow-wrap:anywhere}.pk-score{font-size:22px;color:#ffd36a;font-weight:900;margin-top:5px}.pk-timer{text-align:center;font-size:25px;font-weight:900;color:#ffcf58;letter-spacing:1px}.pk-actions{display:flex;gap:8px}.pk-actions button{flex:1;padding:11px;border-radius:12px;background:linear-gradient(90deg,#8d28d8,#d13acb);font-weight:800}.pk-actions .pk-end{background:#6c1e38}.pk-note{font-size:11px;color:#d8b8ef;text-align:center;margin-top:8px}
+.voice-effect-overlay{display:none;position:fixed;inset:0;z-index:10030;background:#05020cf2;padding:18px 12px;align-items:center;justify-content:center}
+.voice-effect-overlay.show{display:flex}
+.voice-effect-sheet{width:min(410px,100%);max-height:82vh;overflow:auto;border:1px solid #b76be8;border-radius:19px;padding:15px;background:linear-gradient(145deg,#26103c,#10071d);box-shadow:0 12px 45px #000b}
+.voice-effect-head{display:flex;align-items:center;justify-content:space-between;color:#ffd36a;font-weight:bold;font-size:16px;margin-bottom:8px}
+.voice-effect-head button{width:32px;height:32px;border-radius:50%;background:#32134b}
+.voice-effect-note{font-size:11px;color:#e4d1f5;line-height:1.7;margin:5px 0 12px}
+.voice-effect-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.voice-effect-list button{padding:13px 7px;border:1px solid #8746b2;border-radius:12px;background:linear-gradient(145deg,#32134b,#190b29);font-weight:bold;font-size:12px}
+.voice-effect-list button:disabled{opacity:.42;cursor:not-allowed}
+#voiceEffectPermission{display:block;text-align:center;color:#cdb6e5;margin-top:12px;font-size:10px}
 </style>
 </head>
 <body>
@@ -220,7 +230,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <button type="button" class="tool-tile manager-only" data-room-tool="lottery"><b>🎰</b>Lottery</button>
 <button type="button" class="tool-tile manager-only" data-room-tool="clean-text"><b>🧹</b>Clean Text</button>
 <button type="button" class="tool-tile manager-only" data-room-tool="music"><b>🎵</b>Music</button>
-<button type="button" class="tool-tile manager-only" data-room-tool="voice-effect"><b>🎚️</b>Voice Effect</button>
+<button type="button" class="tool-tile" data-room-tool="voice-effect"><b>🎚️</b>Voice Effect</button>
 <button type="button" class="tool-tile manager-only" data-room-tool="lock-room"><b>🔒</b>Lock Room</button>
 <button type="button" class="tool-tile manager-only" data-room-tool="mic-mode"><b>🎙️</b>Mic Mode</button>
 <button type="button" class="tool-tile manager-only" data-room-tool="background"><b>🖼️</b>Background</button>
@@ -295,6 +305,23 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
  },12000);
 })();
 </script>
+<div class="voice-effect-overlay" id="voiceEffectOverlay" aria-hidden="true">
+ <section class="voice-effect-sheet">
+  <div class="voice-effect-head"><span>🎚️ مؤثرات الصوت</span><button type="button" id="voiceEffectClose">✕</button></div>
+  <p class="voice-effect-note">اختار مؤثر لتشغيله مرة واحدة لمدة 3 ثوانٍ عند كل الموجودين في الروم.</p>
+  <div class="voice-effect-list" id="voiceEffectList">
+   <button type="button" data-voice-effect="scream">📢 وحدة بتصوت</button>
+   <button type="button" data-voice-effect="laugh">😂 ضحك خرافي</button>
+   <button type="button" data-voice-effect="clap">👏 تسقيف</button>
+   <button type="button" data-voice-effect="zaghroota">💃 زغرودة طويلة</button>
+   <button type="button" data-voice-effect="ya">🤣 يع يع يع يع</button>
+   <button type="button" data-voice-effect="whistle">📣 صفارة</button>
+   <button type="button" data-voice-effect="ghost">👻 أشباح</button>
+   <button type="button" data-voice-effect="love">❤️ بحبك</button>
+  </div>
+  <small id="voiceEffectPermission">التشغيل متاح لصاحب الروم والأدمن فقط 👑</small>
+ </section>
+</div>
 <script type="module">
 import {Room,RoomEvent,Track} from "https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm";
 import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
@@ -1320,9 +1347,82 @@ async function pkStart(){const one=document.getElementById("pkContestantOne").va
 async function pkFinish(){if(!isRoomOwner){updateStatus("صاحب الروم وحده يقدر ينهي PK");return;}const btn=document.getElementById("pkEndBtn");btn.disabled=true;try{const data=await callWallet("pk_finish");const restoreCount=pkSavedMicSeatCount??20;const layout=await callMicControl("set_mic_seat_count",{micSeatCount:restoreCount});micSeatCount=Number(layout.micSeatCount)||restoreCount;document.getElementById("micSeatLimit").textContent=String(micSeatCount);await sendRoomData({type:"MIC_SEAT_COUNT",micSeatCount});await sendRoomData({type:"PK_END",matchId:data.match?.id||activePkMatch?.id});pkRestoreSeats();activePkMatch=null;pkRender(null);updateStatus("انتهى PK ورجعت المايكات للوضع الطبيعي");}catch(e){updateStatus("تعذر إنهاء PK: "+(e?.message||"حاول مرة أخرى"));}finally{btn.disabled=false;}}
 document.getElementById("pkClose")?.addEventListener("click",pkHidePanel);document.getElementById("pkStartBtn")?.addEventListener("click",pkStart);document.getElementById("pkEndBtn")?.addEventListener("click",pkFinish);if(!pkPollTimer)pkPollTimer=setInterval(()=>{if(joined)pkRefreshState();},4000);
 
+const voiceEffectOverlay=document.getElementById("voiceEffectOverlay");
+let activeVoiceEffectTrack=null,voiceEffectBusy=false;
+function openVoiceEffectPanel(){
+ if(!joined){updateStatus("ادخل الروم الأول");return;}
+ voiceEffectOverlay?.classList.add("show");
+ voiceEffectOverlay?.setAttribute("aria-hidden","false");
+ const allowed=!!isHost;
+ document.querySelectorAll("#voiceEffectList button").forEach(button=>button.disabled=!allowed||voiceEffectBusy);
+ document.getElementById("voiceEffectPermission").textContent=allowed?"👑 تقدر تشغل أي مؤثر — هيسمعه كل الموجودين":"🔒 تقدر تشوف المؤثرات، لكن التشغيل لصاحب الروم والأدمن فقط";
+}
+function closeVoiceEffectPanel(){voiceEffectOverlay?.classList.remove("show");voiceEffectOverlay?.setAttribute("aria-hidden","true");}
+document.getElementById("voiceEffectClose")?.addEventListener("click",closeVoiceEffectPanel);
+voiceEffectOverlay?.addEventListener("click",event=>{if(event.target===voiceEffectOverlay)closeVoiceEffectPanel();});
+function voiceEffectNoise(ctx,destination,start,duration,volume=0.5,filterType="bandpass",frequency=1400){
+ const length=Math.max(1,Math.floor(ctx.sampleRate*duration)),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
+ for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/length,0.18);
+ const source=ctx.createBufferSource();source.buffer=buffer;
+ const filter=ctx.createBiquadFilter();filter.type=filterType;filter.frequency.value=frequency;filter.Q.value=0.8;
+ const gain=ctx.createGain();gain.gain.setValueAtTime(0.0001,start);gain.gain.exponentialRampToValueAtTime(Math.max(0.01,volume),start+0.025);gain.gain.exponentialRampToValueAtTime(0.0001,start+duration);
+ source.connect(filter);filter.connect(gain);gain.connect(destination);source.start(start);source.stop(start+duration+0.03);
+}
+function voiceEffectTone(ctx,destination,start,duration,frequency,volume=0.22,type="sine",endFrequency=frequency){
+ const oscillator=ctx.createOscillator(),gain=ctx.createGain();oscillator.type=type;
+ oscillator.frequency.setValueAtTime(frequency,start);oscillator.frequency.exponentialRampToValueAtTime(Math.max(30,endFrequency),start+duration);
+ gain.gain.setValueAtTime(0.0001,start);gain.gain.exponentialRampToValueAtTime(Math.max(0.01,volume),start+0.025);gain.gain.exponentialRampToValueAtTime(0.0001,start+duration);
+ oscillator.connect(gain);gain.connect(destination);oscillator.start(start);oscillator.stop(start+duration+0.04);
+}
+function buildVoiceEffect(ctx,destination,type){
+ const now=ctx.currentTime+0.06;
+ if(type==="scream"){voiceEffectNoise(ctx,destination,now,2.85,0.35,"bandpass",900);voiceEffectTone(ctx,destination,now,2.8,520,0.18,"sawtooth",1180);voiceEffectTone(ctx,destination,now+0.15,2.5,760,0.12,"sine",420);}
+ else if(type==="laugh"){[0,0.38,0.76,1.14,1.52,1.9,2.28].forEach((t,i)=>{voiceEffectTone(ctx,destination,now+t,0.24,i%2?510:680,0.22,"triangle",i%2?680:520);voiceEffectNoise(ctx,destination,now+t,0.12,0.08,"highpass",1700);});}
+ else if(type==="clap"){[0.05,0.28,0.52,0.82,1.12,1.43,1.76,2.08,2.4,2.65].forEach((t,i)=>voiceEffectNoise(ctx,destination,now+t,0.12,i%3===0?0.75:0.48,"highpass",900));}
+ else if(type==="zaghroota"){voiceEffectTone(ctx,destination,now,2.85,760,0.2,"sawtooth",1250);for(let t=0.12;t<2.75;t+=0.18)voiceEffectTone(ctx,destination,now+t,0.12,900+(Math.sin(t*8)*300),0.11,"triangle",1150+(Math.sin(t*8)*350));}
+ else if(type==="ya"){[0,0.55,1.1,1.65,2.2].forEach((t,i)=>{voiceEffectTone(ctx,destination,now+t,0.35,380+(i%2)*90,0.18,"sawtooth",230);voiceEffectNoise(ctx,destination,now+t,0.18,0.1,"bandpass",700);});}
+ else if(type==="whistle"){voiceEffectTone(ctx,destination,now,2.8,1550,0.24,"sine",2050);voiceEffectTone(ctx,destination,now+0.8,1.6,2050,0.12,"sine",1750);}
+ else if(type==="ghost"){voiceEffectNoise(ctx,destination,now,2.9,0.28,"lowpass",650);voiceEffectTone(ctx,destination,now,2.8,180,0.15,"sine",75);voiceEffectTone(ctx,destination,now+0.2,2.5,460,0.08,"triangle",190);}
+ else if(type==="love"){voiceEffectTone(ctx,destination,now,0.55,660,0.16,"sine",880);voiceEffectTone(ctx,destination,now+0.58,0.55,880,0.16,"sine",660);voiceEffectTone(ctx,destination,now+1.25,1.35,523,0.16,"triangle",784);voiceEffectTone(ctx,destination,now+2.1,0.65,784,0.12,"sine",1040);}
+}
+async function playVoiceEffect(type){
+ if(!joined||!room){updateStatus("ادخل الروم الأول");return;}
+ if(!isHost){updateStatus("تشغيل المؤثرات لصاحب الروم والأدمن فقط 👑");return;}
+ if(voiceEffectBusy)return;
+ const allowedTypes=["scream","laugh","clap","zaghroota","ya","whistle","ghost","love"];
+ if(!allowedTypes.includes(type))return;
+ const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+ if(!AudioContextClass){updateStatus("المتصفح لا يدعم المؤثرات الصوتية");return;}
+ voiceEffectBusy=true;
+ document.querySelectorAll("#voiceEffectList button").forEach(button=>button.disabled=true);
+ let ctx=null,track=null;
+ try{
+  ctx=new AudioContextClass();await ctx.resume();
+  const destination=ctx.createMediaStreamDestination();buildVoiceEffect(ctx,destination,type);
+  track=destination.stream.getAudioTracks()[0];if(!track)throw new Error("تعذر تجهيز الصوت");
+  await room.localParticipant.publishTrack(track,{name:"semsema-voice-effect"});
+  activeVoiceEffectTrack=track;updateStatus("🎚️ المؤثر شغال عند كل الموجودين لمدة 3 ثواني");
+  window.setTimeout(async()=>{
+   try{if(activeVoiceEffectTrack===track){await room?.localParticipant?.unpublishTrack(track);activeVoiceEffectTrack=null;}track.stop();await ctx?.close();}catch(error){console.warn("Voice effect cleanup failed",error);}
+   voiceEffectBusy=false;document.querySelectorAll("#voiceEffectList button").forEach(button=>button.disabled=!isHost);
+   updateStatus("✅ انتهى المؤثر الصوتي");
+  },3000);
+ }catch(error){
+  console.error("Voice effect playback failed",error);
+  if(track){try{await room.localParticipant.unpublishTrack(track);}catch{}track.stop();}
+  if(ctx&&ctx.state!=="closed")await ctx.close().catch(()=>{});
+  voiceEffectBusy=false;document.querySelectorAll("#voiceEffectList button").forEach(button=>button.disabled=!isHost);
+  updateStatus("تعذر تشغيل المؤثر: "+(error?.message||"حاول مرة تانية"));
+ }
+}
+document.getElementById("voiceEffectList")?.addEventListener("click",event=>{
+ const button=event.target.closest("[data-voice-effect]");if(!button)return;
+ playVoiceEffect(button.dataset.voiceEffect);
+});
+
 // Unified room tools drawer
 const roomToolsOverlay=document.getElementById("roomToolsOverlay");
-function updateRoomToolsVisibility(){const memberTools=new Set(["red-envelope","games","visual-effect","share","sound","scoreboard"]);document.querySelectorAll("#roomToolsGrid .tool-tile").forEach(tile=>{const tool=tile.dataset.roomTool;const alwaysAllowed=memberTools.has(tool)||tile.id==="semsema-enable-push";tile.style.display=(tool==="pk"?isRoomOwner:(isHost||isRoomOwner||alwaysAllowed))?"":"none";});}
+function updateRoomToolsVisibility(){const memberTools=new Set(["red-envelope","games","voice-effect","visual-effect","share","sound","scoreboard"]);document.querySelectorAll("#roomToolsGrid .tool-tile").forEach(tile=>{const tool=tile.dataset.roomTool;const alwaysAllowed=memberTools.has(tool)||tile.id==="semsema-enable-push";tile.style.display=(tool==="pk"?isRoomOwner:(isHost||isRoomOwner||alwaysAllowed))?"":"none";});}
 updateRoomToolsVisibility();
 const roomToolsNames={pk:"PK", "red-envelope":"Red Envelope",games:"Game Center",lottery:"Lottery","clean-text":"Clean Text",music:"Music","voice-effect":"Voice Effect","lock-room":"Lock Room","mic-mode":"Mic Mode",background:"Background","kick-record":"Kick Record","visual-effect":"Visual Effect",share:"Share",sound:"Sound",scoreboard:"Scoreboard"};
 function closeRoomTools(){roomToolsOverlay?.classList.remove("show");roomToolsOverlay?.setAttribute("aria-hidden","true");}
@@ -1335,6 +1435,7 @@ document.getElementById("roomToolsGrid")?.addEventListener("click",async e=>{con
  if(tool==="games"){closeRoomTools();openRoulette();return;}
  if(tool==="share"){const url=location.href;try{if(navigator.share)await navigator.share({title:"SemsemA Chat",text:"تعالى ادخل الروم معانا 💜",url});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);updateStatus("تم نسخ رابط الغرفة");}else updateStatus("رابط الغرفة: "+url);}catch(err){if(err?.name!=="AbortError")updateStatus("تعذر مشاركة الرابط");}return;}
  if(tool==="sound"){const muted=btn.dataset.muted==="1";const next=!muted;btn.dataset.muted=next?"1":"0";document.getElementById("roomSoundLabel").textContent=next?"Sound Off":"Sound On";if(room){participants().forEach(person=>{if(person===room.localParticipant)return;person.getTrackPublications().forEach(pub=>{if(pub.kind==="audio"&&pub.track?.setVolume)pub.track.setVolume(next?0:1);});});}updateStatus(next?"تم كتم صوت الغرفة على جهازك":"تم تشغيل صوت الغرفة على جهازك");return;}
+ if(tool==="voice-effect"){closeRoomTools();openVoiceEffectPanel();return;}
  if(tool==="scoreboard"){closeRoomTools();openNav("rank");return;}
  if(tool==="music"){if(!joined||!isHost){updateStatus("تشغيل الموسيقى متاح للمالك والأدمن فقط");return;}if(!canControlRoomMusic())return;if(roomMusicTracks.length){const box=document.getElementById("roomMusicMini"),list=document.getElementById("roomMusicList");if(box)box.hidden=false;if(list)list.hidden=false;updateStatus("🎵 البلاي ليست المحفوظة جاهزة — استخدم إضافة أغاني لو عايز تزودها");closeRoomTools();return;}document.getElementById("roomMusicFile")?.click();return;}
  if(tool==="clean-text"){if(!joined){updateStatus("ادخل الغرفة الأول");return;}if(!isHost){updateStatus("مسح الشات متاح للمالك والأدمن فقط 👑");return;}if(!confirm("تمسح شات الغرفة عند كل الأعضاء؟"))return;try{await sendRoomData({type:"CLEAR_ROOM_TEXT"});feedEl.innerHTML="<p>🧹 تم مسح شات الغرفة بواسطة الإدارة.</p>";try{localStorage.removeItem(messagesKey());}catch(error){console.warn("Could not clear local inbox",error);}updateStatus("تم مسح شات الغرفة عند كل الموجودين 💜");closeRoomTools();}catch(error){updateStatus("تعذر مسح الشات: "+(error?.message||"حاول مرة تانية"));}return;}
