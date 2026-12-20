@@ -300,38 +300,8 @@ async function loadMeDashboard(){
   const {data:profile,error:profileError}=await supabaseClient.from('profiles').select('public_id,display_name,avatar_url,level').eq('id',user.id).maybeSingle();if(profileError)throw profileError;
   const name=profile?.display_name||fallback;nameEl.textContent=name;idEl.textContent=profile?.public_id||makeMemberId(user.id);avatarEl.textContent=(name.trim()[0]||'S').toUpperCase();avatarEl.style.backgroundImage=profile?.avatar_url?'url("'+profile.avatar_url.replace(/["\\]/g,'')+'")':'';avatarEl.style.backgroundSize='cover';avatarEl.style.backgroundPosition='center';
   try{const wallet=await callMeWallet('balance');document.getElementById('meCoins').textContent=Number(wallet.balance||0).toLocaleString('en-US');document.getElementById('meDiamonds').textContent=Number(wallet.diamonds||0).toLocaleString('en-US');}catch(walletError){document.getElementById('meCoins').textContent='—';document.getElementById('meDiamonds').textContent='—';console.warn('Wallet balance unavailable',walletEr
-let semsemaLevelChannel=null,semsemaLevelUserId=null,semsemaLevelBaseline=null,semsemaLevelToastTimer=null;
-function showSemsemaLevelToast(track,level){
- let el=document.getElementById('semsemaLevelToast');
- if(!el){el=document.createElement('div');el.id='semsemaLevelToast';document.body.appendChild(el);}
- const charming=track==='charming';
- el.className=charming?'charming':'wealth';
- el.innerHTML='<span class="level-toast-icon">⬆</span><span>🎉 مبروك! وصلت إلى '+(charming?'مستوى Charming':'المستوى')+' <b>'+level+'</b><small>'+(charming?'Charming Level':'Wealth Level')+'</small></span>';
- requestAnimationFrame(()=>el.classList.add('show'));
- clearTimeout(semsemaLevelToastTimer);semsemaLevelToastTimer=setTimeout(()=>el.classList.remove('show'),4500);
-}
-async function connectSemsemaLevelNotifications(userId){
- if(!supabaseClient||!userId)return;
- if(semsemaLevelUserId===userId&&semsemaLevelChannel)return;
- if(semsemaLevelChannel){try{await supabaseClient.removeChannel(semsemaLevelChannel);}catch(_){}}
- semsemaLevelUserId=userId;semsemaLevelBaseline=null;
- try{
-  const {data:p,error}=await supabaseClient.from('profiles').select('level,charm_level').eq('id',userId).single();
-  if(error)throw error;
-  semsemaLevelBaseline={level:Number(p.level)||1,charm_level:Number(p.charm_level)||1};
-  semsemaLevelChannel=supabaseClient.channel('semsema-level-notice-'+userId)
-   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'profiles',filter:'id=eq.'+userId},payload=>{
-    const next=payload.new||{},old=semsemaLevelBaseline||{};
-    const wealth=Number(next.level)||1,charm=Number(next.charm_level)||1;
-    if(old.level&&wealth>old.level)showSemsemaLevelToast('wealth',wealth);
-    if(old.charm_level&&charm>old.charm_level)showSemsemaLevelToast('charming',charm);
-    semsemaLevelBaseline={level:wealth,charm_level:charm};
-    if(meLevelProfile){meLevelProfile.level=wealth;meLevelProfile.charm_level=charm;if(document.getElementById('meLevelScreen')?.classList.contains('open'))renderMeLevel();}
-   }).subscribe(status=>{if(status==='CHANNEL_ERROR')console.warn('Level notifications subscription failed');});
- }catch(error){console.warn('Could not initialize level notifications',error);}
-}
+walletError);}
 
-ror);}
   const [friends,following,followers]=await Promise.all([
    supabaseClient.from('friend_requests').select('sender_id',{count:'exact',head:true}).eq('status','accepted').or('sender_id.eq.'+user.id+',receiver_id.eq.'+user.id),
    supabaseClient.from('user_follows').select('followed_id',{count:'exact',head:true}).eq('follower_id',user.id),
@@ -871,6 +841,37 @@ async function connectGlobalCannonFeed(){
    .subscribe(status=>{if(status==="CHANNEL_ERROR")console.warn("Global cannon feed subscription failed");});
  }catch(error){console.warn("Global cannon feed unavailable",error);}
 }
+let semsemaLevelChannel=null,semsemaLevelUserId=null,semsemaLevelBaseline=null,semsemaLevelToastTimer=null;
+function showSemsemaLevelToast(track,level){
+ let el=document.getElementById('semsemaLevelToast');
+ if(!el){el=document.createElement('div');el.id='semsemaLevelToast';document.body.appendChild(el);}
+ const charming=track==='charming';
+ el.className=charming?'charming':'wealth';
+ el.innerHTML='<span class="level-toast-icon">⬆</span><span>🎉 مبروك! وصلت إلى '+(charming?'مستوى Charming':'المستوى')+' <b>'+level+'</b><small>'+(charming?'Charming Level':'Wealth Level')+'</small></span>';
+ requestAnimationFrame(()=>el.classList.add('show'));
+ clearTimeout(semsemaLevelToastTimer);semsemaLevelToastTimer=setTimeout(()=>el.classList.remove('show'),4500);
+}
+async function connectSemsemaLevelNotifications(userId){
+ if(!supabaseClient||!userId)return;
+ if(semsemaLevelUserId===userId&&semsemaLevelChannel)return;
+ if(semsemaLevelChannel){try{await supabaseClient.removeChannel(semsemaLevelChannel);}catch(_){}}
+ semsemaLevelUserId=userId;semsemaLevelBaseline=null;
+ try{
+  const {data:p,error}=await supabaseClient.from('profiles').select('level,charm_level').eq('id',userId).single();
+  if(error)throw error;
+  semsemaLevelBaseline={level:Number(p.level)||1,charm_level:Number(p.charm_level)||1};
+  semsemaLevelChannel=supabaseClient.channel('semsema-level-notice-'+userId)
+   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'profiles',filter:'id=eq.'+userId},payload=>{
+    const next=payload.new||{},old=semsemaLevelBaseline||{};
+    const wealth=Number(next.level)||1,charm=Number(next.charm_level)||1;
+    if(old.level&&wealth>old.level)showSemsemaLevelToast('wealth',wealth);
+    if(old.charm_level&&charm>old.charm_level)showSemsemaLevelToast('charming',charm);
+    semsemaLevelBaseline={level:wealth,charm_level:charm};
+    if(meLevelProfile){meLevelProfile.level=wealth;meLevelProfile.charm_level=charm;if(document.getElementById('meLevelScreen')?.classList.contains('open'))renderMeLevel();}
+   }).subscribe(status=>{if(status==='CHANNEL_ERROR')console.warn('Level notifications subscription failed');});
+ }catch(error){console.warn('Could not initialize level notifications',error);}
+}
+
 if(supabaseClient){
   supabaseClient.auth.onAuthStateChange((_event,session)=>{showSessionStatus(session);if(session?.access_token)supabaseClient.realtime.setAuth(session.access_token);loadPublicRooms();if(session){connectGlobalCannonFeed();connectSemsemaLevelNotifications(session.user.id);}else{if(semsemaLevelChannel)supabaseClient.removeChannel(semsemaLevelChannel);semsemaLevelChannel=null;semsemaLevelUserId=null;semsemaLevelBaseline=null;}});
   publicRoomsChannel=supabaseClient
