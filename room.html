@@ -67,6 +67,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .coin-transfer{border:1px solid #8b55b7;background:linear-gradient(145deg,#1c0d2b,#10071d);border-radius:15px;padding:11px;margin:10px 0}.coin-transfer h3{margin:0 0 8px;color:#ffd36a;font-size:15px}.leaderboard{border:1px solid #ffc94a;background:linear-gradient(145deg,#211035,#10071d);border-radius:15px;padding:11px;margin:10px 0;box-shadow:0 0 15px #ffc94a22}.leaderboard h3{margin:0 0 5px;color:#ffd36a;font-size:15px}.leaderboard-note{font-size:10px;color:#d9c1ef;margin:0 0 8px}.rank-row{display:flex;align-items:center;gap:9px;padding:8px 5px;border-top:1px solid #593078;font-size:12px}.rank-medal{width:25px;text-align:center;font-size:17px}.rank-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rank-coins{color:#ffd36a;font-weight:bold;white-space:nowrap}.leaderboard-empty{font-size:11px;color:#d9c1ef;text-align:center;padding:9px}.coin-transfer select,.coin-transfer input{width:100%;margin:5px 0;padding:10px;border-radius:9px;border:1px solid #74419a;background:#170b25;color:#fff}.coin-transfer button{width:100%;margin-top:6px;background:linear-gradient(135deg,#b17a19,#80500b);color:#fff;font-weight:bold;border-radius:10px;padding:10px}.coin-transfer small{display:block;color:#d9c1ef;font-size:10px;margin-top:6px}
 
 /* بطاقة الملف الشخصي لأعضاء مقاعد المايك */
+.seat-mini-backdrop{position:fixed;inset:0;z-index:10040;background:#0000;display:flex;align-items:flex-end;justify-content:center;transition:background .24s ease}.seat-mini-backdrop.open{background:#0009}.seat-mini-card{position:relative;width:min(100%,520px);padding:20px 18px calc(18px + env(safe-area-inset-bottom));color:#fff;background:linear-gradient(160deg,#35204e,#170b29 72%,#100719);border:1px solid #a65ac566;border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -14px 55px #0008;transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1)}.seat-mini-backdrop.open .seat-mini-card{transform:translateY(0)}.seat-mini-grabber{width:42px;height:4px;border-radius:9px;background:#ffffff55;margin:0 auto 16px}.seat-mini-head{display:flex;align-items:center;gap:13px}.seat-mini-avatar{width:62px;height:62px;flex:0 0 62px;border-radius:50%;object-fit:cover;background:#ffffff18;border:2px solid #d98aff;box-shadow:0 0 15px #c04aff66}.seat-mini-info{min-width:0;flex:1}.seat-mini-name{font-size:17px;font-weight:900;color:#fff;overflow-wrap:anywhere}.seat-mini-id{font-size:11px;color:#d8c2e8;margin-top:5px}.seat-mini-bio{font-size:12px;color:#e8d8f3;line-height:1.6;margin:15px 0 12px;max-height:54px;overflow:hidden;white-space:pre-wrap}.seat-mini-actions{display:flex;gap:9px}.seat-mini-action{flex:1;border:0;border-radius:24px;padding:12px 8px;color:#fff;font-size:13px;font-weight:850;background:linear-gradient(90deg,#6d35a5,#a62bc7)}.seat-mini-action.primary{background:linear-gradient(90deg,#d51ad1,#f02caa)}.seat-mini-close{position:absolute;top:13px;left:15px;border:0;border-radius:50%;width:30px;height:30px;color:#fff;background:#ffffff18;font-size:20px}
 .seat-profile-backdrop{position:fixed;inset:0;z-index:9999;background:#08020dcc;display:flex;align-items:center;justify-content:center;padding:18px}
 .seat-profile-card{width:min(340px,100%);max-height:82vh;overflow:auto;background:linear-gradient(155deg,#241039,#100719);border:1px solid #a85be0;border-radius:22px;padding:18px;color:#fff;box-shadow:0 18px 60px #000b;text-align:center}
 .seat-profile-close{float:left;border:0;background:#ffffff18;color:#fff;border-radius:50%;width:32px;height:32px;font-size:20px}
@@ -897,6 +898,38 @@ function showMemberAdminProfile(person){
  backdrop.append(card);backdrop.addEventListener("click",e=>{if(e.target===backdrop)backdrop.remove();});document.body.append(backdrop);
 }
 async function showSeatProfile(person){
+ if(!person||!person.identity)return;
+ document.getElementById("seatMiniBackdrop")?.remove();
+ const backdrop=document.createElement("div");backdrop.id="seatMiniBackdrop";backdrop.className="seat-mini-backdrop";
+ const card=document.createElement("div");card.className="seat-mini-card";
+ const grabber=document.createElement("div");grabber.className="seat-mini-grabber";
+ const close=document.createElement("button");close.type="button";close.className="seat-mini-close";close.textContent="×";close.setAttribute("aria-label","إغلاق");
+ const head=document.createElement("div");head.className="seat-mini-head";
+ const avatar=document.createElement("img");avatar.className="seat-mini-avatar";avatar.alt="صورة العضو";avatar.src=person.avatarUrl||"";
+ const info=document.createElement("div");info.className="seat-mini-info";
+ const name=document.createElement("div");name.className="seat-mini-name";name.textContent=person.name||"عضو";
+ const id=document.createElement("div");id.className="seat-mini-id";id.textContent="جاري تحميل البيانات...";
+ info.append(name,id);head.append(avatar,info);
+ const bio=document.createElement("div");bio.className="seat-mini-bio";bio.textContent=" ";
+ const actions=document.createElement("div");actions.className="seat-mini-actions";
+ const full=document.createElement("button");full.type="button";full.className="seat-mini-action primary";full.textContent="👤 عرض البروفايل";
+ const gift=document.createElement("button");gift.type="button";gift.className="seat-mini-action";gift.textContent="🎁 إرسال هدية";
+ const closeMini=()=>{backdrop.classList.remove("open");setTimeout(()=>backdrop.remove(),330);};
+ close.addEventListener("click",closeMini);backdrop.addEventListener("click",e=>{if(e.target===backdrop)closeMini();});
+ full.addEventListener("click",()=>{backdrop.remove();showFullSeatProfile(person);});
+ gift.addEventListener("click",()=>{const select=document.getElementById("giftRecipient");if(select){select.value=person.identity;document.getElementById("walletOverlay")?.classList.add("show");closeMini();}else updateStatus("افتح المحفظة لإرسال هدية");});
+ actions.append(full,gift);card.append(grabber,close,head,bio,actions);backdrop.append(card);document.body.append(backdrop);
+ requestAnimationFrame(()=>backdrop.classList.add("open"));
+ try{
+  const {data:profile,error}=await supabase.from("profiles").select("public_id,display_name,avatar_url,bio").eq("id",person.identity).maybeSingle();
+  if(error)throw error;if(!backdrop.isConnected)return;
+  name.textContent=profile?.display_name||person.name||"عضو";
+  id.textContent="ID "+(profile?.public_id||person.identity);
+  if(profile?.avatar_url){avatar.src=profile.avatar_url;avatar.onerror=()=>{avatar.removeAttribute("src");};}
+  bio.textContent=String(profile?.bio||"").trim()||"عضو في الغرفة";
+ }catch(error){id.textContent="ID "+person.identity;bio.textContent="عضو في الغرفة";console.warn("Mini profile load failed",error);}
+}
+async function showFullSeatProfile(person){
  if(!person||!person.identity)return;
  document.getElementById("seatProfileBackdrop")?.remove();
  const backdrop=document.createElement("div");backdrop.id="seatProfileBackdrop";backdrop.className="seat-profile-backdrop";
