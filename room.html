@@ -1578,11 +1578,40 @@ function updateRoomToolsVisibility(){const memberTools=new Set(["red-envelope","
 updateRoomToolsVisibility();
 const roomToolsNames={pk:"PK", "red-envelope":"Red Envelope",games:"Game Center",lottery:"Lottery","clean-text":"Clean Text",music:"Music","voice-effect":"Voice Effect","lock-room":"Lock Room","mic-mode":"Mic Mode",background:"Background","kick-record":"Kick Record","visual-effect":"Visual Effect",share:"Share",sound:"Sound",scoreboard:"Scoreboard"};
 function closeRoomTools(){roomToolsOverlay?.classList.remove("show");roomToolsOverlay?.setAttribute("aria-hidden","true");}
+async function openKickRecord(){
+ if(!joined||!isHost){updateStatus("سجل الطرد متاح لصاحب الروم والأدمن فقط 👑");return;}
+ closeRoomTools();
+ document.getElementById("kickRecordBackdrop")?.remove();
+ const backdrop=document.createElement("div");backdrop.id="kickRecordBackdrop";
+ backdrop.style.cssText="position:fixed;inset:0;z-index:1300;background:#080311d9;display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(7px)";
+ const panel=document.createElement("section");
+ panel.style.cssText="width:min(100%,520px);max-height:82vh;overflow:auto;background:linear-gradient(160deg,#211333,#100a1b);border:1px solid #76549a;border-radius:22px;padding:18px;color:#fff;box-shadow:0 18px 60px #0009";
+ const head=document.createElement("div");head.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px";
+ const title=document.createElement("h3");title.textContent="📜 سجل الطرد";title.style.margin="0";
+ const close=document.createElement("button");close.type="button";close.textContent="✕";close.style.cssText="border:0;border-radius:12px;padding:8px 12px;background:#49315e;color:#fff;font-size:18px";
+ close.onclick=()=>backdrop.remove();head.append(title,close);
+ const list=document.createElement("div");list.style.cssText="display:grid;gap:10px";
+ const loading=document.createElement("p");loading.textContent="جاري تحميل السجل...";loading.style.textAlign="center";list.append(loading);
+ panel.append(head,list);backdrop.append(panel);backdrop.addEventListener("click",e=>{if(e.target===backdrop)backdrop.remove();});document.body.append(backdrop);
+ try{
+  const data=await callMicControl("list_kick_records");list.innerHTML="";
+  if(!(data.records||[]).length){const empty=document.createElement("p");empty.textContent="لسه مفيش عمليات طرد مسجلة في الروم.";empty.style.cssText="text-align:center;color:#c9b9d9;padding:24px 8px";list.append(empty);return;}
+  data.records.forEach(record=>{
+   const item=document.createElement("article");item.style.cssText="background:#ffffff0d;border:1px solid #ffffff1c;border-radius:15px;padding:12px;display:grid;gap:7px";
+   const names=document.createElement("div");names.style.cssText="font-weight:800;line-height:1.7";names.textContent="🚪 "+(record.kicker_name||"عضو")+" طرد "+(record.kicked_name||"عضو");
+   const roomLine=document.createElement("small");roomLine.textContent="الغرفة: "+roomName;roomLine.style.color="#cbb9dc";
+   const date=document.createElement("small");date.textContent=new Date(record.created_at).toLocaleString("ar-EG",{dateStyle:"medium",timeStyle:"short"});date.style.color="#cbb9dc";
+   item.append(names,roomLine,date);list.append(item);
+  });
+ }catch(error){list.innerHTML="";const msg=document.createElement("p");msg.textContent="تعذر تحميل سجل الطرد: "+(error?.message||"حاول مرة تانية");msg.style.cssText="color:#ffb5b5;text-align:center;padding:18px";list.append(msg);}
+}
+
 document.getElementById("openRoomTools")?.addEventListener("click",()=>{roomToolsOverlay.classList.add("show");roomToolsOverlay.setAttribute("aria-hidden","false");});
 document.getElementById("closeRoomTools")?.addEventListener("click",()=>{micModePicker?.classList.remove("show");closeRoomTools();});
 roomToolsOverlay?.addEventListener("click",e=>{if(e.target===roomToolsOverlay)closeRoomTools();});
 document.getElementById("roomToolsGrid")?.addEventListener("click",async e=>{const btn=e.target.closest("[data-room-tool]");if(!btn)return;const tool=btn.dataset.roomTool;
- if(tool==="pk"){pkShowPanel();return;}
+ if(tool==="kick-record"){await openKickRecord();return;}
+  if(tool==="pk"){pkShowPanel();return;}
  if(tool==="red-envelope"){closeRoomTools();openRedEnvelopeModal();return;}
  if(tool==="games"){closeRoomTools();openRoulette();return;}
  if(tool==="share"){const url=location.href;try{if(navigator.share)await navigator.share({title:"SemsemA Chat",text:"تعالى ادخل الروم معانا 💜",url});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);updateStatus("تم نسخ رابط الغرفة");}else updateStatus("رابط الغرفة: "+url);}catch(err){if(err?.name!=="AbortError")updateStatus("تعذر مشاركة الرابط");}return;}
