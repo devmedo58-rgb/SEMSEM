@@ -1398,9 +1398,12 @@ async function playVoiceEffect(type){
  let ctx=null,track=null;
  try{
   ctx=new AudioContextClass();await ctx.resume();
-  const destination=ctx.createMediaStreamDestination();buildVoiceEffect(ctx,destination,type);
+  const destination=ctx.createMediaStreamDestination();
   track=destination.stream.getAudioTracks()[0];if(!track)throw new Error("تعذر تجهيز الصوت");
   await room.localParticipant.publishTrack(track,{name:"semsema-voice-effect"});
+  // Start generating only after LiveKit confirms publication, so the short effect
+  // is not consumed while the network publication is still in progress.
+  buildVoiceEffect(ctx,destination,type);
   activeVoiceEffectTrack=track;updateStatus("🎚️ المؤثر شغال عند كل الموجودين لمدة 3 ثواني");
   window.setTimeout(async()=>{
    try{if(activeVoiceEffectTrack===track){await room?.localParticipant?.unpublishTrack(track);activeVoiceEffectTrack=null;}track.stop();await ctx?.close();}catch(error){console.warn("Voice effect cleanup failed",error);}
