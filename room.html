@@ -1650,7 +1650,8 @@ document.getElementById("roomToolsGrid")?.addEventListener("click",async e=>{con
  if(tool==="visual-effect"){const active=document.body.classList.toggle("semsema-visual-effect");btn.dataset.active=active?"1":"0";updateStatus(active?"تم تشغيل اللمعة البصرية على جهازك ✨":"تم إيقاف اللمعة البصرية");return;}
  updateStatus("أداة "+(roomToolsNames[tool]||tool)+" لسه محتاجة تنفيذ وربط.");
 });
-const roomBackgroundFile=document.getElementById("roomBackgroundFile");roomBackgroundFile?.addEventListener("change",()=>{const file=roomBackgroundFile.files?.[0];if(file)uploadRoomBackground(file);});\nconst roomMusicFile=document.getElementById("roomMusicFile");
+const roomBackgroundFile=document.getElementById("roomBackgroundFile");roomBackgroundFile?.addEventListener("change",()=>{const file=roomBackgroundFile.files?.[0];if(file)uploadRoomBackground(file);});
+const roomMusicFile=document.getElementById("roomMusicFile");
 let roomMusicTracks=[],roomMusicIndex=0,roomMusicSyncing=false,roomMusicBroadcastTrack=null;
 let roomMusicPanelVisible=true;
 const roomMusicPlayer=document.getElementById("roomMusicAudio");
