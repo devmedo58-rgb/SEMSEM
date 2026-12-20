@@ -299,8 +299,7 @@ async function loadMeDashboard(){
   const fallback=user.user_metadata?.display_name||'عضو سمسم';
   const {data:profile,error:profileError}=await supabaseClient.from('profiles').select('public_id,display_name,avatar_url,level').eq('id',user.id).maybeSingle();if(profileError)throw profileError;
   const name=profile?.display_name||fallback;nameEl.textContent=name;idEl.textContent=profile?.public_id||makeMemberId(user.id);avatarEl.textContent=(name.trim()[0]||'S').toUpperCase();avatarEl.style.backgroundImage=profile?.avatar_url?'url("'+profile.avatar_url.replace(/["\\]/g,'')+'")':'';avatarEl.style.backgroundSize='cover';avatarEl.style.backgroundPosition='center';
-  try{const wallet=await callMeWallet('balance');document.getElementById('meCoins').textContent=Number(wallet.balance||0).toLocaleString('en-US');document.getElementById('meDiamonds').textContent=Number(wallet.diamonds||0).toLocaleString('en-US');}catch(walletError){document.getElementById('meCoins').textContent='—';document.getElementById('meDiamonds').textContent='—';console.warn('Wallet balance unavailable',walletEr
-walletError);}
+  try{const wallet=await callMeWallet('balance');document.getElementById('meCoins').textContent=Number(wallet.balance||0).toLocaleString('en-US');document.getElementById('meDiamonds').textContent=Number(wallet.diamonds||0).toLocaleString('en-US');}catch(walletError){document.getElementById('meCoins').textContent='—';document.getElementById('meDiamonds').textContent='—';console.warn('Wallet balance unavailable',walletError);}
 
   const [friends,following,followers]=await Promise.all([
    supabaseClient.from('friend_requests').select('sender_id',{count:'exact',head:true}).eq('status','accepted').or('sender_id.eq.'+user.id+',receiver_id.eq.'+user.id),
