@@ -122,9 +122,58 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 .room-music-mini{margin:10px 12px;padding:10px;border:1px solid #9b65c9;border-radius:15px;background:linear-gradient(135deg,#241039,#12091d);color:#fff;box-shadow:0 5px 18px #0005}.room-music-now{display:flex;align-items:center;gap:9px}.room-music-now>span{font-size:23px}.room-music-now>div{min-width:0;flex:1}.room-music-now b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.room-music-now small{display:block;color:#cdb4e5;font-size:10px}.room-music-mini button{border:1px solid #8b5ab0;border-radius:9px;background:#3b2054;color:#fff;padding:7px 10px}.room-music-controls{display:flex;align-items:center;gap:8px;margin-top:8px}.room-music-controls button{min-width:38px;font-size:14px}.room-music-controls #roomMusicSeek{flex:1;min-width:55px;max-width:180px;accent-color:#d49cff;height:22px}.room-music-controls span{font-size:10px;color:#d9c4eb;white-space:nowrap}.room-music-list{max-height:180px;overflow:auto;margin-top:8px;border-top:1px solid #694582;padding-top:6px}.room-music-track{display:flex;width:100%;align-items:center;gap:8px;text-align:right;margin:4px 0}.room-music-track.active{background:#69408a;border-color:#e3b7ff}.room-music-track span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.room-music-volume{display:flex;align-items:center;gap:7px;margin-top:8px;padding-top:7px;border-top:1px solid #694582}.room-music-volume button{padding:6px 8px;font-size:11px;white-space:nowrap}.room-music-volume input{flex:1;min-width:45px;accent-color:#d49cff;height:22px}.room-music-volume small{min-width:34px;text-align:center;color:#e5caff;font-size:10px}
 /* دخول تلقائي بمجرد فتح الغرفة */
 #joinBtn{display:none!important}
+
+/* Roulette Game Center */
+.roulette-overlay{display:none;position:fixed;inset:0;z-index:10050;background:#05020cf5;padding:14px 10px calc(18px + env(safe-area-inset-bottom));overflow:auto;align-items:center;justify-content:center}
+.roulette-overlay.show{display:flex}
+.roulette-card{width:min(500px,100%);max-height:92vh;overflow:auto;border:1px solid #d7a84d;border-radius:20px;padding:14px;background:radial-gradient(ellipse at 50% 0,#422052,#160b24 55%,#0c0614);box-shadow:0 15px 55px #000c}
+.roulette-head{display:flex;align-items:center;justify-content:space-between;color:#ffd36a;font-weight:800;font-size:17px;margin-bottom:8px}
+.roulette-close{width:32px;height:32px;border-radius:50%;background:#39204e;border:1px solid #8d36d4;font-size:19px}
+.roulette-subtitle{text-align:center;color:#d9c1ef;font-size:11px;margin:4px 0 12px}
+.roulette-stage{display:flex;align-items:center;justify-content:center;margin:8px auto 13px}
+.roulette-wheel{width:170px;height:170px;border-radius:50%;border:8px solid #d8b05c;background:repeating-conic-gradient(#c52b43 0deg 9.73deg,#17151e 9.73deg 19.46deg,#c52b43 19.46deg 29.19deg,#17151e 29.19deg 38.92deg);box-shadow:0 0 0 5px #4a2a17,0 0 22px #ffc94a66;display:grid;place-items:center;position:relative}
+.roulette-wheel:before{content:"";position:absolute;inset:12px;border:2px solid #e8c77c;border-radius:50%;background:radial-gradient(circle,#2d1740 0 42%,#0c0711 43% 100%)}
+.roulette-wheel:after{content:"";position:absolute;top:-13px;left:calc(50% - 9px);border-left:9px solid transparent;border-right:9px solid transparent;border-top:20px solid #ffe18a;filter:drop-shadow(0 2px 3px #000)}
+.roulette-wheel span{position:relative;z-index:1;font-size:27px;color:#ffd36a;text-shadow:0 2px 7px #000}
+.roulette-wheel.spinning{animation:rouletteSpin 1.35s cubic-bezier(.12,.75,.16,1)}
+@keyframes rouletteSpin{from{transform:rotate(0)}to{transform:rotate(1440deg)}}
+.roulette-result{display:flex;align-items:center;justify-content:center;gap:12px;min-height:54px;padding:9px;border:1px solid #8b5ab0;border-radius:13px;background:#0d0717;margin:8px 0 12px;text-align:center}
+.roulette-result-number{width:43px;height:43px;border-radius:50%;display:grid;place-items:center;font-size:21px;font-weight:900;border:2px solid #e7c875}
+.roulette-result-number.red{background:#b51f39}.roulette-result-number.black{background:#17151e}.roulette-result-number.green{background:#13844e}
+.roulette-result-text{font-size:12px;color:#f4e6ff}.roulette-result-text b{display:block;color:#ffd36a;font-size:14px;margin-bottom:3px}
+.roulette-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.roulette-field{display:grid;gap:5px;font-size:11px;color:#e7d4f6}
+.roulette-field select,.roulette-field input{width:100%;min-width:0;padding:11px;border-radius:10px;border:1px solid #8052a5;background:#0e0719;color:#fff}
+.roulette-field.amount{grid-column:1/-1}
+.roulette-play{width:100%;margin-top:10px;padding:12px;border-radius:13px;background:linear-gradient(135deg,#b58a30,#74501a);color:#fff;font-weight:900;box-shadow:0 5px 16px #0006}
+.roulette-play:disabled{opacity:.5}
+.roulette-rules{margin-top:10px;padding:9px;border-radius:11px;background:#ffffff08;border:1px solid #ffffff18;color:#d6c0e8;font-size:10px;line-height:1.7}
+.roulette-rules b{color:#ffd36a}
+.roulette-history{margin-top:10px;font-size:11px;color:#e9d8ff}
+.roulette-history-row{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #ffffff18;padding:6px 2px}
+.roulette-win{color:#86e3a6}.roulette-loss{color:#ff9ba8}
+
 </style>
 </head>
 <body>
+
+<div class="roulette-overlay" id="rouletteOverlay" aria-hidden="true">
+ <section class="roulette-card">
+  <div class="roulette-head"><span>🎰 Roulette – الروليت الأوروبي</span><button type="button" class="roulette-close" id="rouletteClose">×</button></div>
+  <p class="roulette-subtitle">عجلة واحدة برقم أخضر 0 — رهان بعملات SemsemA الافتراضية فقط 💎</p>
+  <div class="roulette-stage"><div class="roulette-wheel" id="rouletteWheel"><span>🎰</span></div></div>
+  <div class="roulette-result" id="rouletteResult"><div class="roulette-result-number black" id="rouletteResultNumber">—</div><div class="roulette-result-text"><b id="rouletteResultTitle">جاهز للجولة؟</b><span id="rouletteResultDetail">اختار رهانك واضغط لف العجلة</span></div></div>
+  <div class="roulette-form">
+   <label class="roulette-field">نوع الرهان<select id="rouletteBetType"><option value="color">اللون – أحمر / أسود</option><option value="parity">فردي / زوجي</option><option value="half">1–18 / 19–36</option><option value="dozen">الدستة</option><option value="number">رقم محدد</option><option value="zero">الصفر الأخضر</option></select></label>
+   <label class="roulette-field">اختيارك<select id="rouletteBetValue"></select></label>
+   <label class="roulette-field amount">قيمة الرهان (10 إلى 5,000 كوين)<input id="rouletteAmount" type="number" min="10" max="5000" step="10" value="100" inputmode="numeric"></label>
+  </div>
+  <button type="button" class="roulette-play" id="roulettePlay">🎯 لف العجلة</button>
+  <div class="roulette-rules"><b>المكافآت:</b> اللون أو فردي/زوجي أو النصف = 2× إجمالي الرهان، الدستة = 3×، الرقم المحدد أو الصفر = 36×. الصفر يخسر رهانات اللون والفردي/الزوجي والنصف والدستات. النتيجة عشوائية، والحد الأقصى للرهان 5,000 كوين.</div>
+  <div class="roulette-history" id="rouletteHistory"><b>📜 آخر جولاتك</b><div class="nav-muted">لسه مفيش جولات.</div></div>
+ </section>
+</div>
+
 <button id="globalCannonBanner" class="global-cannon-banner" type="button" aria-live="polite"></button>
 <div id="cannonBlast" class="cannon-blast" aria-hidden="true"><div class="cannon-blast-card"><div class="cannon-blast-icon">💥🎆</div><b id="cannonBlastTitle">المدفع ضرب!</b><span>هدايا خفيفة لكل الموجودين 🎁</span></div></div>
 <div class="app">
@@ -318,7 +367,7 @@ function renderCoinHistory(items=[]){
  if(!items.length){box.insertAdjacentHTML("beforeend","<p>لا توجد عمليات بعد.</p>");return;}
  items.forEach(item=>{
   const p=document.createElement("p"),amount=Math.abs(Number(item.amount)||0).toLocaleString("en-US");
-  const label=item.kind==="gift"?"🎁 إرسال هدية":item.kind==="transfer_in"?"📥 استلام تحويل":item.kind==="demo_topup"?"🎉 شحن باقة تجريبية":"📤 تحويل كوينز";
+  const label=item.kind==="gift"?"🎁 إرسال هدية":item.kind==="transfer_in"?"📥 استلام تحويل":item.kind==="demo_topup"?"🎉 شحن باقة تجريبية":item.kind==="roulette_bet"?"🎰 رهان Roulette":item.kind==="roulette_win"?"🏆 مكسب Roulette":"📤 تحويل كوينز";
   const date=item.created_at?new Date(item.created_at).toLocaleString("ar-EG"):"";
   p.textContent=label+" – "+amount+" كوين "+date;box.append(p);
  });
@@ -462,6 +511,58 @@ async function transferCoins(){
  }catch(err){updateStatus("تعذر تحويل الكوينز: "+(err?.message||"حاول مرة تانية"));console.error("Coin transfer error:",err);}
  finally{btn.disabled=false;}
 }
+
+
+const rouletteOverlay=document.getElementById("rouletteOverlay");
+const rouletteBetType=document.getElementById("rouletteBetType");
+const rouletteBetValue=document.getElementById("rouletteBetValue");
+const rouletteWheel=document.getElementById("rouletteWheel");
+const rouletteRecent=[];
+const rouletteOptions={
+ color:[["red","🔴 أحمر"],["black","⚫ أسود"]],
+ parity:[["odd","فردي"],["even","زوجي"]],
+ half:[["low","من 1 إلى 18"],["high","من 19 إلى 36"]],
+ dozen:[["1","الدستة الأولى 1–12"],["2","الدستة الثانية 13–24"],["3","الدستة الثالثة 25–36"]],
+ number:Array.from({length:37},(_,n)=>[String(n),"رقم "+n]),
+ zero:[["0","🟢 الصفر 0"]]
+};
+function updateRouletteChoices(){
+ rouletteBetValue.innerHTML="";
+ (rouletteOptions[rouletteBetType.value]||[]).forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;rouletteBetValue.append(option);});
+}
+rouletteBetType.addEventListener("change",updateRouletteChoices);updateRouletteChoices();
+function openRoulette(){if(!joined){updateStatus("ادخل الغرفة الأول عشان تلعب Roulette");return;}rouletteOverlay.classList.add("show");rouletteOverlay.setAttribute("aria-hidden","false");}
+function closeRoulette(){rouletteOverlay.classList.remove("show");rouletteOverlay.setAttribute("aria-hidden","true");}
+document.getElementById("rouletteClose").addEventListener("click",closeRoulette);
+rouletteOverlay.addEventListener("click",e=>{if(e.target===rouletteOverlay)closeRoulette();});
+function rouletteColor(number){if(number===0)return "green";return [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].includes(number)?"red":"black";}
+function renderRouletteHistory(){
+ const box=document.getElementById("rouletteHistory");box.innerHTML="<b>📜 آخر جولاتك</b>";
+ if(!rouletteRecent.length){box.insertAdjacentHTML("beforeend",'<div class="nav-muted">لسه مفيش جولات.</div>');return;}
+ rouletteRecent.slice(0,5).forEach(item=>{const row=document.createElement("div");row.className="roulette-history-row";const left=document.createElement("span");left.textContent="رقم "+item.result+" • "+item.bet;const right=document.createElement("b");right.className=item.won?"roulette-win":"roulette-loss";right.textContent=item.won?"+"+Math.max(0,item.payout-item.stake).toLocaleString("en-US")+" 💎":"-"+item.stake.toLocaleString("en-US")+" 💎";row.append(left,right);box.append(row);});
+}
+document.getElementById("roulettePlay").addEventListener("click",async()=>{
+ if(!joined||!currentUser){updateStatus("سجل دخولك وادخل الغرفة الأول");return;}
+ const amount=Number(document.getElementById("rouletteAmount").value);
+ if(!Number.isSafeInteger(amount)||amount<10||amount>5000){updateStatus("الرهان لازم يكون من 10 إلى 5,000 كوين");return;}
+ const button=document.getElementById("roulettePlay"),type=rouletteBetType.value,value=rouletteBetValue.value;
+ button.disabled=true;button.textContent="🎰 العجلة بتلف...";rouletteWheel.classList.remove("spinning");void rouletteWheel.offsetWidth;rouletteWheel.classList.add("spinning");
+ try{
+  const roundId=crypto.randomUUID();
+  const result=await callWallet("roulette",{roundId,betType:type,betValue:value,amount});
+  await new Promise(resolve=>setTimeout(resolve,1350));rouletteWheel.classList.remove("spinning");
+  if(result.duplicate){await loadWallet();updateStatus("الجولة دي اتسجلت قبل كده");return;}
+  const number=Number(result.result),color=rouletteColor(number),numberEl=document.getElementById("rouletteResultNumber");
+  numberEl.textContent=String(number);numberEl.className="roulette-result-number "+color;
+  document.getElementById("rouletteResultTitle").textContent=result.won?"🎉 مبروك! كسبت":"حظ أوفر في الجولة الجاية";
+  const profit=Number(result.payout||0)-amount;
+  document.getElementById("rouletteResultDetail").textContent=result.won?"رجعلك "+Number(result.payout).toLocaleString("en-US")+" كوين (صافي المكسب "+profit.toLocaleString("en-US")+")":"الرهان اتخصم: "+amount.toLocaleString("en-US")+" كوين";
+  balance=Number(result.balance)||0;saveWallet();await loadWalletHistory();
+  rouletteRecent.unshift({result:number,bet:(rouletteOptions[type]||[]).find(x=>x[0]===value)?.[1]||value,won:!!result.won,payout:Number(result.payout)||0,stake:amount});renderRouletteHistory();
+  updateStatus(result.won?"🎉 كسبت في Roulette!":"انتهت الجولة — حظ أوفر 💜");
+ }catch(error){rouletteWheel.classList.remove("spinning");updateStatus("تعذر تشغيل Roulette: "+(error?.message||"حاول تاني"));}
+ finally{button.disabled=false;button.textContent="🎯 لف العجلة";}
+});
 
 function renderLeaderboard(){
  const box=document.getElementById("leaderboardList");if(!box)return;
@@ -1097,6 +1198,7 @@ document.getElementById("openRoomTools")?.addEventListener("click",()=>{roomTool
 document.getElementById("closeRoomTools")?.addEventListener("click",()=>{micModePicker?.classList.remove("show");closeRoomTools();});
 roomToolsOverlay?.addEventListener("click",e=>{if(e.target===roomToolsOverlay)closeRoomTools();});
 document.getElementById("roomToolsGrid")?.addEventListener("click",async e=>{const btn=e.target.closest("[data-room-tool]");if(!btn)return;const tool=btn.dataset.roomTool;
+ if(tool==="games"){closeRoomTools();openRoulette();return;}
  if(tool==="share"){const url=location.href;try{if(navigator.share)await navigator.share({title:"SemsemA Chat",text:"تعالى ادخل الروم معانا 💜",url});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);updateStatus("تم نسخ رابط الغرفة");}else updateStatus("رابط الغرفة: "+url);}catch(err){if(err?.name!=="AbortError")updateStatus("تعذر مشاركة الرابط");}return;}
  if(tool==="sound"){const muted=btn.dataset.muted==="1";const next=!muted;btn.dataset.muted=next?"1":"0";document.getElementById("roomSoundLabel").textContent=next?"Sound Off":"Sound On";if(room){participants().forEach(person=>{if(person===room.localParticipant)return;person.getTrackPublications().forEach(pub=>{if(pub.kind==="audio"&&pub.track?.setVolume)pub.track.setVolume(next?0:1);});});}updateStatus(next?"تم كتم صوت الغرفة على جهازك":"تم تشغيل صوت الغرفة على جهازك");return;}
  if(tool==="scoreboard"){closeRoomTools();openNav("rank");return;}
