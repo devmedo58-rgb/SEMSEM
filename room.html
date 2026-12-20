@@ -100,6 +100,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .seat-profile-stat b{display:block;color:#ffd36a;font-size:17px;margin-top:5px}
 .seat-profile-section{margin:20px 0 10px}.seat-profile-section-title{font-size:15px;font-weight:900;margin-bottom:10px}
 .seat-profile-badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start;margin-top:8px}
+.seat-profile-gift-wall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.seat-profile-gift-item{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid #ffffff20;border-radius:13px;background:#ffffff0d}.seat-profile-gift-icon{font-size:27px;flex:0 0 auto}.seat-profile-gift-info{min-width:0;font-size:11px;color:#e7d8f3}.seat-profile-gift-info b{display:block;color:#fff;font-size:12px;overflow-wrap:anywhere}.seat-profile-gift-info small{display:block;color:#ffd36a;margin-top:4px}.seat-profile-gift-total{color:#ffd36a;font-size:11px;margin:-3px 0 10px}
 .seat-profile-badge{background:#ffffff10;border:1px solid #ffffff18;border-radius:13px;padding:9px;min-width:76px;text-align:center;font-size:11px}
 .seat-profile-badge strong{display:block;font-size:24px;margin-bottom:3px}
 .seat-profile-actions{position:fixed;z-index:6;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,520px);display:flex;gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#10051aee,#080311)}
@@ -911,7 +912,12 @@ async function showSeatProfile(person){
  const section=document.createElement("section");section.className="seat-profile-section";
  const sectionTitle=document.createElement("div");sectionTitle.className="seat-profile-section-title";sectionTitle.textContent="🏆 Achievement";
  const badges=document.createElement("div");badges.className="seat-profile-badges";section.append(sectionTitle,badges);
- content.append(name,idLine,chips,bio,stats,section);
+ const giftSection=document.createElement("section");giftSection.className="seat-profile-section";
+ const giftTitle=document.createElement("div");giftTitle.className="seat-profile-section-title";giftTitle.textContent="🎁 Gift Wall";
+ const giftSummary=document.createElement("div");giftSummary.className="seat-profile-gift-total";giftSummary.textContent="جاري تحميل الهدايا...";
+ const giftWall=document.createElement("div");giftWall.className="seat-profile-gift-wall";
+ giftSection.append(giftTitle,giftSummary,giftWall);
+ content.append(name,idLine,chips,bio,stats,giftSection,section);
  const actions=document.createElement("div");actions.className="seat-profile-actions";
  const chat=document.createElement("button");chat.type="button";chat.className="seat-profile-action";chat.textContent="💬 Chat";chat.onclick=()=>{backdrop.remove();updateStatus("افتح قائمة الأصدقاء لبدء محادثة مع "+(person.name||"العضو"));};
  const gift=document.createElement("button");gift.type="button";gift.className="seat-profile-action gift";gift.textContent="🎁 Send Gift";gift.onclick=()=>{const select=document.getElementById("giftRecipient");if(select){select.value=person.identity;document.getElementById("walletOverlay")?.classList.add("show");backdrop.remove();updateStatus("اختار الهدية اللي عايز تبعتها لـ "+(person.name||"العضو"));}else updateStatus("افتح المحفظة لإرسال هدية");};
@@ -930,7 +936,25 @@ async function showSeatProfile(person){
   const {data:earned,error:badgeError}=await supabase.from("user_badges").select("badge_id,badge_definitions(name,description,icon)").eq("user_id",person.identity);if(badgeError)throw badgeError;
   if(earned?.length){earned.forEach(item=>{const def=item.badge_definitions;if(!def)return;const b=document.createElement("div");b.className="seat-profile-badge";const icon=document.createElement("strong");icon.textContent=def.icon||"🏅";const title=document.createElement("span");title.textContent=def.name||"شارة";b.title=def.description||"";b.append(icon,title);badges.append(b);});}
   else{const empty=document.createElement("div");empty.className="seat-profile-muted";empty.textContent="لا توجد إنجازات أو شارات مكتسبة حتى الآن";badges.append(empty);}
- }catch(error){if(backdrop.isConnected){idLine.textContent="ID: "+person.identity;bio.textContent="تعذر تحميل بعض بيانات البروفايل";console.warn("Seat profile load failed",error);}}
+  const {data:giftRows,error:giftError}=await supabase.rpc("get_profile_gift_wall",{target_user_id:person.identity});
+  if(giftError)throw giftError;
+  const gifts=Array.isArray(giftRows)?giftRows:[];
+  const totalCount=gifts.reduce((sum,item)=>sum+Number(item.gift_count||0),0);
+  const totalValue=gifts.reduce((sum,item)=>sum+Number(item.total_value||0),0);
+  giftSummary.textContent="إجمالي الهدايا: "+totalCount.toLocaleString("en-US")+" 🎁  •  القيمة: "+totalValue.toLocaleString("en-US")+" 💎";
+  if(gifts.length){
+   const giftIcons={"وردة":"🌹","قلب":"💗","تاج":"👑","نجمة":"⭐","ماسة":"💎"};
+   gifts.forEach(item=>{
+    const tile=document.createElement("div");tile.className="seat-profile-gift-item";
+    const icon=document.createElement("strong");icon.className="seat-profile-gift-icon";icon.textContent=giftIcons[item.gift_name]||"🎁";
+    const info=document.createElement("div");info.className="seat-profile-gift-info";
+    const giftName=document.createElement("b");giftName.textContent=item.gift_name||"هدية";
+    const count=document.createElement("span");count.textContent="العدد: "+Number(item.gift_count||0).toLocaleString("en-US");
+    const value=document.createElement("small");value.textContent="القيمة: "+Number(item.total_value||0).toLocaleString("en-US")+" 💎";
+    info.append(giftName,count,value);tile.append(icon,info);giftWall.append(tile);
+   });
+  }else{const empty=document.createElement("div");empty.className="seat-profile-muted";empty.textContent="لسه العضو مستلمش هدايا";giftWall.append(empty);}
+ }catch(error){if(backdrop.isConnected){idLine.textContent="ID: "+person.identity;bio.textContent="تعذر تحميل بعض بيانات البروفايل";giftSummary.textContent="تعذر تحميل حائط الهدايا";console.warn("Seat profile load failed",error);}}
 }
 function formatSeatTime(ms){const total=Math.max(0,Math.floor(ms/1000));const h=Math.floor(total/3600),m=Math.floor((total%3600)/60),sec=total%60;return h?String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"):String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");}
 function updateSeatCounterDisplays(){const now=Date.now();document.querySelectorAll(".seat-counter[data-identity]").forEach(el=>{const id=el.dataset.identity,start=seatStartedAt.get(id);const timeEl=el.querySelector(".counter-time"),pointsEl=el.querySelector(".counter-points");if(timeEl&&start)timeEl.textContent="⏱ "+formatSeatTime(now-start);if(pointsEl)pointsEl.textContent="💎 "+(seatGiftPoints.get(id)||0).toLocaleString("en-US");});}
