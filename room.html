@@ -102,6 +102,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .seat-profile-badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start;margin-top:8px}
 .seat-profile-gift-wall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.seat-profile-gift-item{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid #ffffff20;border-radius:13px;background:#ffffff0d}.seat-profile-gift-icon{font-size:27px;flex:0 0 auto}.seat-profile-gift-info{min-width:0;font-size:11px;color:#e7d8f3}.seat-profile-gift-info b{display:block;color:#fff;font-size:12px;overflow-wrap:anywhere}.seat-profile-gift-info small{display:block;color:#ffd36a;margin-top:4px}.seat-profile-gift-total{color:#ffd36a;font-size:11px;margin:-3px 0 10px}
 .seat-profile-moments-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.seat-profile-moment{position:relative;aspect-ratio:1/1;border-radius:12px;overflow:hidden;background:#ffffff12;border:1px solid #ffffff20}.seat-profile-moment img{width:100%;height:100%;object-fit:cover;display:block}.seat-profile-moment-caption{font-size:10px;color:#f1e5fa;padding:5px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.seat-profile-moment-delete{position:absolute;top:5px;right:5px;border:0;border-radius:50%;width:25px;height:25px;background:#a90036e8;color:white;font-size:15px}.seat-profile-moment-add{border:0;border-radius:20px;padding:9px 14px;margin:0 0 10px;background:linear-gradient(90deg,#a31bd5,#e42eaa);color:#fff;font-weight:800}.seat-profile-moment-empty{font-size:12px;color:#cbb5dc;padding:8px 0}.seat-profile-moment-viewer{position:fixed;inset:0;z-index:11000;background:#05020cf2;display:flex;align-items:center;justify-content:center;padding:18px}.seat-profile-moment-viewer img{max-width:100%;max-height:90vh;object-fit:contain;border-radius:12px}
+.seat-profile-moment-entry{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:right;color:#fff;font-size:15px;font-weight:850;cursor:pointer;padding:15px 16px;background:linear-gradient(110deg,#51216d,#26153d);border:1px solid #a85bce;border-radius:14px}.seat-profile-moments-overlay{position:fixed;inset:0;z-index:11000;background:#07020deF;display:flex;align-items:center;justify-content:center;padding:16px}.seat-profile-moments-panel{width:min(520px,100%);max-height:88vh;overflow:auto;background:linear-gradient(160deg,#241334,#100b1b);border:1px solid #a65ac5;border-radius:20px;padding:16px;box-shadow:0 18px 70px #000b}.seat-profile-moments-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;color:#fff;font-size:18px}.seat-profile-moments-close{width:34px;height:34px;border:0;border-radius:50%;background:#ffffff18;color:white;font-size:25px}
 .seat-profile-badge{background:#ffffff10;border:1px solid #ffffff18;border-radius:13px;padding:9px;min-width:76px;text-align:center;font-size:11px}
 .seat-profile-badge strong{display:block;font-size:24px;margin-bottom:3px}
 .seat-profile-actions{position:fixed;z-index:6;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,520px);display:flex;gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#10051aee,#080311)}
@@ -918,12 +919,20 @@ async function showSeatProfile(person){
  const giftSummary=document.createElement("div");giftSummary.className="seat-profile-gift-total";giftSummary.textContent="جاري تحميل الهدايا...";
  const giftWall=document.createElement("div");giftWall.className="seat-profile-gift-wall";
  giftSection.append(giftTitle,giftSummary,giftWall);
- const momentSection=document.createElement("section");momentSection.className="seat-profile-section";
- const momentTitle=document.createElement("div");momentTitle.className="seat-profile-section-title";momentTitle.textContent="📸 Moment";
+ const momentSection=document.createElement("button");momentSection.type="button";momentSection.className="seat-profile-section seat-profile-moment-entry";momentSection.textContent="📸  Moment  ›";
+ const momentOverlay=document.createElement("div");momentOverlay.className="seat-profile-moments-overlay";
+ const momentPanel=document.createElement("div");momentPanel.className="seat-profile-moments-panel";
+ const momentHeader=document.createElement("div");momentHeader.className="seat-profile-moments-header";
+ const momentTitle=document.createElement("strong");momentTitle.textContent="📸 Moment";
+ const momentClose=document.createElement("button");momentClose.type="button";momentClose.className="seat-profile-moments-close";momentClose.textContent="×";
+ momentHeader.append(momentTitle,momentClose);
  const momentAdd=document.createElement("button");momentAdd.type="button";momentAdd.className="seat-profile-moment-add";momentAdd.textContent="＋ إضافة لحظة";
  const momentInput=document.createElement("input");momentInput.type="file";momentInput.accept="image/jpeg,image/png,image/webp,image/gif";momentInput.hidden=true;
  const momentGrid=document.createElement("div");momentGrid.className="seat-profile-moments-grid";
- momentSection.append(momentTitle,momentAdd,momentInput,momentGrid);
+ momentPanel.append(momentHeader,momentAdd,momentInput,momentGrid);momentOverlay.append(momentPanel);
+ const closeMomentPage=()=>momentOverlay.remove();
+ momentClose.addEventListener("click",closeMomentPage);momentOverlay.addEventListener("click",e=>{if(e.target===momentOverlay)closeMomentPage();});
+ momentSection.addEventListener("click",()=>{if(!momentOverlay.isConnected)document.body.append(momentOverlay);});
  content.append(name,idLine,chips,bio,stats,momentSection,giftSection,section);
  const actions=document.createElement("div");actions.className="seat-profile-actions";
  const chat=document.createElement("button");chat.type="button";chat.className="seat-profile-action";chat.textContent="💬 Chat";chat.onclick=()=>{backdrop.remove();updateStatus("افتح قائمة الأصدقاء لبدء محادثة مع "+(person.name||"العضو"));};
