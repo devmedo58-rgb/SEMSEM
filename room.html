@@ -650,7 +650,7 @@ document.getElementById("roulettePlay").addEventListener("click",async()=>{
   const roundId=crypto.randomUUID();
   const result=await callWallet("roulette",{roundId,betType:type,betValue:value,amount});
   await new Promise(resolve=>setTimeout(resolve,1350));rouletteWheel.classList.remove("spinning");
-  if(result.duplicate){await loadWallet();await loadActiveRedEnvelope();updateStatus("الجولة دي اتسجلت قبل كده");return;}
+  if(result.duplicate){await loadWallet();updateStatus("الجولة دي اتسجلت قبل كده");return;}
   const number=Number(result.result),color=rouletteColor(number),numberEl=document.getElementById("rouletteResultNumber");
   numberEl.textContent=String(number);numberEl.className="roulette-result-number "+color;
   document.getElementById("rouletteResultTitle").textContent=result.won?"🎉 مبروك! كسبت":"حظ أوفر في الجولة الجاية";
