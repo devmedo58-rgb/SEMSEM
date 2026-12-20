@@ -613,6 +613,7 @@ async function updateAuthStatus(){
   const {data:{session},error}=await supabaseClient.auth.getSession();
   if(error){showMessage('تعذر التحقق من الحساب: '+error.message);return;}
   showSessionStatus(session);
+  if(session?.access_token){supabaseClient.realtime.setAuth(session.access_token);connectSemsemaLevelNotifications(session.user.id);}
 }
 function showSessionStatus(session){
   const signedIn=!!session;
