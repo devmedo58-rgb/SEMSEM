@@ -101,6 +101,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .seat-profile-section{margin:20px 0 10px}.seat-profile-section-title{font-size:15px;font-weight:900;margin-bottom:10px}
 .seat-profile-badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start;margin-top:8px}
 .seat-profile-gift-wall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.seat-profile-gift-item{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid #ffffff20;border-radius:13px;background:#ffffff0d}.seat-profile-gift-icon{font-size:27px;flex:0 0 auto}.seat-profile-gift-info{min-width:0;font-size:11px;color:#e7d8f3}.seat-profile-gift-info b{display:block;color:#fff;font-size:12px;overflow-wrap:anywhere}.seat-profile-gift-info small{display:block;color:#ffd36a;margin-top:4px}.seat-profile-gift-total{color:#ffd36a;font-size:11px;margin:-3px 0 10px}
+.seat-profile-moments-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.seat-profile-moment{position:relative;aspect-ratio:1/1;border-radius:12px;overflow:hidden;background:#ffffff12;border:1px solid #ffffff20}.seat-profile-moment img{width:100%;height:100%;object-fit:cover;display:block}.seat-profile-moment-caption{font-size:10px;color:#f1e5fa;padding:5px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.seat-profile-moment-delete{position:absolute;top:5px;right:5px;border:0;border-radius:50%;width:25px;height:25px;background:#a90036e8;color:white;font-size:15px}.seat-profile-moment-add{border:0;border-radius:20px;padding:9px 14px;margin:0 0 10px;background:linear-gradient(90deg,#a31bd5,#e42eaa);color:#fff;font-weight:800}.seat-profile-moment-empty{font-size:12px;color:#cbb5dc;padding:8px 0}.seat-profile-moment-viewer{position:fixed;inset:0;z-index:11000;background:#05020cf2;display:flex;align-items:center;justify-content:center;padding:18px}.seat-profile-moment-viewer img{max-width:100%;max-height:90vh;object-fit:contain;border-radius:12px}
 .seat-profile-badge{background:#ffffff10;border:1px solid #ffffff18;border-radius:13px;padding:9px;min-width:76px;text-align:center;font-size:11px}
 .seat-profile-badge strong{display:block;font-size:24px;margin-bottom:3px}
 .seat-profile-actions{position:fixed;z-index:6;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,520px);display:flex;gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#10051aee,#080311)}
@@ -917,7 +918,13 @@ async function showSeatProfile(person){
  const giftSummary=document.createElement("div");giftSummary.className="seat-profile-gift-total";giftSummary.textContent="جاري تحميل الهدايا...";
  const giftWall=document.createElement("div");giftWall.className="seat-profile-gift-wall";
  giftSection.append(giftTitle,giftSummary,giftWall);
- content.append(name,idLine,chips,bio,stats,giftSection,section);
+ const momentSection=document.createElement("section");momentSection.className="seat-profile-section";
+ const momentTitle=document.createElement("div");momentTitle.className="seat-profile-section-title";momentTitle.textContent="📸 Moment";
+ const momentAdd=document.createElement("button");momentAdd.type="button";momentAdd.className="seat-profile-moment-add";momentAdd.textContent="＋ إضافة لحظة";
+ const momentInput=document.createElement("input");momentInput.type="file";momentInput.accept="image/jpeg,image/png,image/webp,image/gif";momentInput.hidden=true;
+ const momentGrid=document.createElement("div");momentGrid.className="seat-profile-moments-grid";
+ momentSection.append(momentTitle,momentAdd,momentInput,momentGrid);
+ content.append(name,idLine,chips,bio,stats,momentSection,giftSection,section);
  const actions=document.createElement("div");actions.className="seat-profile-actions";
  const chat=document.createElement("button");chat.type="button";chat.className="seat-profile-action";chat.textContent="💬 Chat";chat.onclick=()=>{backdrop.remove();updateStatus("افتح قائمة الأصدقاء لبدء محادثة مع "+(person.name||"العضو"));};
  const gift=document.createElement("button");gift.type="button";gift.className="seat-profile-action gift";gift.textContent="🎁 Send Gift";gift.onclick=()=>{const select=document.getElementById("giftRecipient");if(select){select.value=person.identity;document.getElementById("walletOverlay")?.classList.add("show");backdrop.remove();updateStatus("اختار الهدية اللي عايز تبعتها لـ "+(person.name||"العضو"));}else updateStatus("افتح المحفظة لإرسال هدية");};
@@ -936,6 +943,45 @@ async function showSeatProfile(person){
   const {data:earned,error:badgeError}=await supabase.from("user_badges").select("badge_id,badge_definitions(name,description,icon)").eq("user_id",person.identity);if(badgeError)throw badgeError;
   if(earned?.length){earned.forEach(item=>{const def=item.badge_definitions;if(!def)return;const b=document.createElement("div");b.className="seat-profile-badge";const icon=document.createElement("strong");icon.textContent=def.icon||"🏅";const title=document.createElement("span");title.textContent=def.name||"شارة";b.title=def.description||"";b.append(icon,title);badges.append(b);});}
   else{const empty=document.createElement("div");empty.className="seat-profile-muted";empty.textContent="لا توجد إنجازات أو شارات مكتسبة حتى الآن";badges.append(empty);}
+  const ownsMomentProfile=!!currentUser?.id&&currentUser.id===person.identity;
+  momentAdd.hidden=!ownsMomentProfile;
+  const showMomentEmpty=()=>{momentGrid.innerHTML="";const empty=document.createElement("div");empty.className="seat-profile-moment-empty";empty.textContent="لا توجد لحظات منشورة حتى الآن";momentGrid.append(empty);};
+  const loadProfileMoments=async()=>{
+   const {data:rows,error}=await supabase.from("profile_moments").select("id,user_id,image_path,caption,created_at").eq("user_id",person.identity).order("created_at",{ascending:false}).limit(18);
+   if(error)throw error;
+   momentGrid.innerHTML="";
+   if(!rows?.length){showMomentEmpty();return;}
+   rows.forEach(row=>{
+    const tile=document.createElement("div");tile.className="seat-profile-moment";
+    const {data:urlData}=supabase.storage.from("profile-moments").getPublicUrl(row.image_path);
+    const img=document.createElement("img");img.src=urlData.publicUrl;img.alt=row.caption||"Moment";img.loading="lazy";
+    img.addEventListener("click",()=>{const viewer=document.createElement("div");viewer.className="seat-profile-moment-viewer";const large=document.createElement("img");large.src=urlData.publicUrl;large.alt=row.caption||"Moment";viewer.append(large);viewer.addEventListener("click",()=>viewer.remove());document.body.append(viewer);});
+    tile.append(img);
+    if(row.caption){const caption=document.createElement("div");caption.className="seat-profile-moment-caption";caption.textContent=row.caption;tile.append(caption);}
+    if(ownsMomentProfile){const del=document.createElement("button");del.type="button";del.className="seat-profile-moment-delete";del.textContent="×";del.title="حذف اللحظة";del.addEventListener("click",async(event)=>{event.stopPropagation();if(!confirm("تحذف اللحظة دي؟"))return;del.disabled=true;try{const {error:deleteError}=await supabase.from("profile_moments").delete().eq("id",row.id).eq("user_id",currentUser.id);if(deleteError)throw deleteError;await supabase.storage.from("profile-moments").remove([row.image_path]);tile.remove();if(!momentGrid.children.length)showMomentEmpty();updateStatus("تم حذف اللحظة");}catch(error){del.disabled=false;updateStatus("تعذر حذف اللحظة: "+(error?.message||"حاول مرة تانية"));}});tile.append(del);}
+    momentGrid.append(tile);
+   });
+  };
+  momentAdd.addEventListener("click",()=>momentInput.click());
+  momentInput.addEventListener("change",async()=>{
+   const file=momentInput.files?.[0];if(!file)return;
+   momentAdd.disabled=true;momentAdd.textContent="جاري رفع الصورة...";
+   try{
+    if(!ownsMomentProfile)throw new Error("تقدر تضيف لحظات على بروفايلك فقط");
+    if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type))throw new Error("اختار صورة JPG أو PNG أو WEBP أو GIF");
+    if(file.size>8*1024*1024)throw new Error("حجم الصورة لازم يكون 8 ميجابايت أو أقل");
+    const caption=(prompt("اكتب وصف للحظة (اختياري):")||"").trim().slice(0,180);
+    const ext=({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif"})[file.type];
+    const path=currentUser.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+ext;
+    const {error:uploadError}=await supabase.storage.from("profile-moments").upload(path,file,{contentType:file.type,upsert:false});
+    if(uploadError)throw uploadError;
+    const {error:insertError}=await supabase.from("profile_moments").insert({user_id:currentUser.id,image_path:path,caption});
+    if(insertError){await supabase.storage.from("profile-moments").remove([path]);throw insertError;}
+    await loadProfileMoments();updateStatus("📸 تم نشر اللحظة على بروفايلك");
+   }catch(error){updateStatus("تعذر نشر اللحظة: "+(error?.message||"حاول مرة تانية"));console.warn("Moment upload failed",error);}
+   finally{momentAdd.disabled=false;momentAdd.textContent="＋ إضافة لحظة";momentInput.value="";}
+  });
+  await loadProfileMoments();
   const {data:giftRows,error:giftError}=await supabase.rpc("get_profile_gift_wall",{target_user_id:person.identity});
   if(giftError)throw giftError;
   const gifts=Array.isArray(giftRows)?giftRows:[];
