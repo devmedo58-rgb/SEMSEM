@@ -80,6 +80,32 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .seat-profile-badge{background:#ffffff12;border:1px solid #ffffff20;border-radius:12px;padding:8px;min-width:78px;font-size:11px}
 .seat-profile-badge strong{display:block;font-size:22px}
 .seat-profile-muted{color:#cbb5dc;font-size:12px}
+/* Reference-inspired full-screen member profile */
+.seat-profile-backdrop{position:fixed;inset:0;z-index:10050;background:#07020df2;display:flex;align-items:stretch;justify-content:center;padding:0;overflow:hidden}
+.seat-profile-card{position:relative;width:min(100%,520px);height:100%;max-height:100dvh;overflow-y:auto;background:linear-gradient(180deg,#32104b,#170824 42%,#0b0417);border:0;border-radius:0;padding:0 0 94px;color:#fff;box-shadow:none;text-align:left}
+.seat-profile-close{position:absolute;z-index:5;top:14px;left:14px;border:0;background:#09040a99;color:#fff;border-radius:50%;width:38px;height:38px;font-size:24px}
+.seat-profile-hero{height:300px;position:relative;background:linear-gradient(180deg,#140a1a00 45%,#1b0929 100%);overflow:hidden}
+.seat-profile-cover{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.08)}
+.seat-profile-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0002 25%,#1b0929 100%)}
+.seat-profile-hero-avatar{position:absolute;z-index:2;bottom:12px;left:22px;width:76px;height:76px;object-fit:cover;border-radius:50%;border:3px solid #e7a8ff;box-shadow:0 0 18px #d94dff88}
+.seat-profile-content{position:relative;z-index:2;padding:0 20px}
+.seat-profile-name{font-size:21px;font-weight:900;margin:0 0 12px;color:#fff}
+.seat-profile-id{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#ead7ff;font-size:13px;margin-bottom:12px}
+.seat-profile-copy{border:0;border-radius:8px;padding:3px 8px;background:#ffffff1c;color:#fff}
+.seat-profile-chips{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 14px}
+.seat-profile-chip{border-radius:20px;padding:5px 10px;background:linear-gradient(90deg,#6825a7,#d52aab);font-size:11px;font-weight:800}
+.seat-profile-bio{color:#f1e5fa;background:transparent;border:0;padding:8px 0;margin:8px 0 16px;font-size:13px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.seat-profile-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
+.seat-profile-stat{background:#ffffff0d;border:1px solid #ffffff14;border-radius:13px;padding:12px 10px;font-size:12px;color:#d8c2e8}
+.seat-profile-stat b{display:block;color:#ffd36a;font-size:17px;margin-top:5px}
+.seat-profile-section{margin:20px 0 10px}.seat-profile-section-title{font-size:15px;font-weight:900;margin-bottom:10px}
+.seat-profile-badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start;margin-top:8px}
+.seat-profile-badge{background:#ffffff10;border:1px solid #ffffff18;border-radius:13px;padding:9px;min-width:76px;text-align:center;font-size:11px}
+.seat-profile-badge strong{display:block;font-size:24px;margin-bottom:3px}
+.seat-profile-actions{position:fixed;z-index:6;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,520px);display:flex;gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#10051aee,#080311)}
+.seat-profile-action{flex:1;border:0;border-radius:28px;padding:14px 8px;font-size:15px;font-weight:900;color:#fff;background:linear-gradient(90deg,#087fe4,#2699ff)}
+.seat-profile-action.gift{background:linear-gradient(90deg,#d51ad1,#f02caa)}
+
 
 
 .cannon-panel{margin:14px 0;padding:13px;border:1px solid #9d63d6;border-radius:16px;background:linear-gradient(145deg,#21103a,#120820);box-shadow:0 8px 24px #0005}
@@ -869,46 +895,42 @@ function showMemberAdminProfile(person){
 }
 async function showSeatProfile(person){
  if(!person||!person.identity)return;
- const old=document.getElementById("seatProfileBackdrop");if(old)old.remove();
+ document.getElementById("seatProfileBackdrop")?.remove();
  const backdrop=document.createElement("div");backdrop.id="seatProfileBackdrop";backdrop.className="seat-profile-backdrop";
  const card=document.createElement("div");card.className="seat-profile-card";
- const close=document.createElement("button");close.type="button";close.className="seat-profile-close";close.textContent="×";close.setAttribute("aria-label","إغلاق");close.addEventListener("click",()=>backdrop.remove());
- const avatar=document.createElement("img");avatar.className="seat-profile-avatar";avatar.alt="صورة العضو";avatar.src="";avatar.style.display="none";
+ const close=document.createElement("button");close.type="button";close.className="seat-profile-close";close.textContent="×";close.setAttribute("aria-label","إغلاق");close.onclick=()=>backdrop.remove();
+ const hero=document.createElement("div");hero.className="seat-profile-hero";
+ const cover=document.createElement("img");cover.className="seat-profile-cover";cover.alt="";cover.style.display="none";
+ const avatar=document.createElement("img");avatar.className="seat-profile-hero-avatar";avatar.alt="صورة العضو";avatar.style.display="none";hero.append(cover,avatar);
+ const content=document.createElement("div");content.className="seat-profile-content";
  const name=document.createElement("div");name.className="seat-profile-name";name.textContent=person.name||"عضو";
  const idLine=document.createElement("div");idLine.className="seat-profile-id";idLine.textContent="جاري تحميل بيانات العضو...";
+ const chips=document.createElement("div");chips.className="seat-profile-chips";
  const bio=document.createElement("div");bio.className="seat-profile-bio";
  const stats=document.createElement("div");stats.className="seat-profile-stats";
- const badgesTitle=document.createElement("div");badgesTitle.className="seat-profile-muted";badgesTitle.textContent="🏅 الشارات";
- const badges=document.createElement("div");badges.className="seat-profile-badges";
- card.append(close,avatar,name,idLine,bio,stats,badgesTitle,badges);backdrop.append(card);
- backdrop.addEventListener("click",e=>{if(e.target===backdrop)backdrop.remove();});
- document.body.append(backdrop);
+ const section=document.createElement("section");section.className="seat-profile-section";
+ const sectionTitle=document.createElement("div");sectionTitle.className="seat-profile-section-title";sectionTitle.textContent="🏆 Achievement";
+ const badges=document.createElement("div");badges.className="seat-profile-badges";section.append(sectionTitle,badges);
+ content.append(name,idLine,chips,bio,stats,section);
+ const actions=document.createElement("div");actions.className="seat-profile-actions";
+ const chat=document.createElement("button");chat.type="button";chat.className="seat-profile-action";chat.textContent="💬 Chat";chat.onclick=()=>{backdrop.remove();updateStatus("افتح قائمة الأصدقاء لبدء محادثة مع "+(person.name||"العضو"));};
+ const gift=document.createElement("button");gift.type="button";gift.className="seat-profile-action gift";gift.textContent="🎁 Send Gift";gift.onclick=()=>{const select=document.getElementById("giftRecipient");if(select){select.value=person.identity;document.getElementById("walletOverlay")?.classList.add("show");backdrop.remove();updateStatus("اختار الهدية اللي عايز تبعتها لـ "+(person.name||"العضو"));}else updateStatus("افتح المحفظة لإرسال هدية");};
+ actions.append(chat,gift);card.append(close,hero,content,actions);backdrop.append(card);
+ backdrop.addEventListener("click",e=>{if(e.target===backdrop)backdrop.remove();});document.body.append(backdrop);
  const addStat=(label,value)=>{const box=document.createElement("div");box.className="seat-profile-stat";const l=document.createElement("span");l.textContent=label;const v=document.createElement("b");v.textContent=value;box.append(l,v);stats.append(box);};
  try{
-  const {data:profile,error}=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio,gender,level,charm_level").eq("id",person.identity).maybeSingle();
-  if(error)throw error;
-  if(!backdrop.isConnected)return;
-  if(profile){
-   name.textContent=profile.display_name||person.name||"عضو";
-   idLine.textContent="ID: "+(profile.public_id||profile.id||person.identity);
-   bio.textContent=String(profile.bio||"").trim();
-   if(profile.avatar_url){avatar.src=profile.avatar_url;avatar.style.display="block";avatar.onerror=()=>{avatar.style.display="none";};}
-   addStat("Level",profile.level==null?"غير متاح":String(Math.min(100,Number(profile.level)||0)));
-   addStat("الجنس",profile.gender||"غير محدد");
-   addStat("Charm Level",profile.charm_level==null?"غير متاح":String(profile.charm_level));
-   addStat("حالة المايك",person.isMicrophoneEnabled?"🎙️ مفتوح":"🔇 مغلق");
-   const {data:earned,error:badgeError}=await supabase.from("user_badges").select("badge_id,badge_definitions(name,description,icon)").eq("user_id",person.identity);
-   if(badgeError)throw badgeError;
-   if(earned&&earned.length){earned.forEach(item=>{const def=item.badge_definitions;if(!def)return;const b=document.createElement("div");b.className="seat-profile-badge";const icon=document.createElement("strong");icon.textContent=def.icon||"🏅";const title=document.createElement("span");title.textContent=def.name||"شارة";b.title=def.description||"";b.append(icon,title);badges.append(b);});}
-   else{const empty=document.createElement("div");empty.className="seat-profile-muted";empty.textContent="لا توجد شارات مكتسبة حتى الآن";badges.append(empty);}
-  }else{
-   idLine.textContent="ID: "+person.identity;
-   addStat("حالة المايك",person.isMicrophoneEnabled?"🎙️ مفتوح":"🔇 مغلق");
-   const empty=document.createElement("div");empty.className="seat-profile-muted";empty.textContent="بيانات الملف الشخصي غير متاحة";badges.append(empty);
-  }
- }catch(error){
-  if(backdrop.isConnected){idLine.textContent="ID: "+person.identity;const msg=document.createElement("div");msg.className="seat-profile-muted";msg.textContent="تعذر تحميل بعض بيانات البروفايل";badges.append(msg);console.warn("Seat profile load failed",error);}
- }
+  const {data:profile,error}=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio,gender,level,charm_level").eq("id",person.identity).maybeSingle();if(error)throw error;if(!backdrop.isConnected)return;
+  name.textContent=profile?.display_name||person.name||"عضو";const publicId=profile?.public_id||profile?.id||person.identity;idLine.textContent="ID "+publicId;
+  const copy=document.createElement("button");copy.type="button";copy.className="seat-profile-copy";copy.textContent="نسخ";copy.onclick=async()=>{try{await navigator.clipboard.writeText(String(publicId));updateStatus("تم نسخ رقم العضوية");}catch{updateStatus("رقم العضوية: "+publicId);}};idLine.append(copy);
+  if(profile?.avatar_url){cover.src=profile.avatar_url;cover.style.display="block";avatar.src=profile.avatar_url;avatar.style.display="block";cover.onerror=()=>cover.style.display="none";avatar.onerror=()=>avatar.style.display="none";}
+  const chip=t=>{const el=document.createElement("span");el.className="seat-profile-chip";el.textContent=t;chips.append(el);};
+  if(profile?.level!=null)chip("⭐ Level "+profile.level);if(profile?.charm_level!=null)chip("💎 Charm "+profile.charm_level);chip(person.isMicrophoneEnabled?"🎙️ على المايك":"💜 عضو في الروم");
+  bio.textContent=String(profile?.bio||"").trim()||"لا توجد نبذة شخصية حتى الآن.";
+  addStat("Level",profile?.level==null?"—":String(profile.level));addStat("الجنس",profile?.gender||"غير محدد");addStat("Charm Level",profile?.charm_level==null?"—":String(profile.charm_level));addStat("حالة المايك",person.isMicrophoneEnabled?"🎙️ مفتوح":"🔇 مغلق");
+  const {data:earned,error:badgeError}=await supabase.from("user_badges").select("badge_id,badge_definitions(name,description,icon)").eq("user_id",person.identity);if(badgeError)throw badgeError;
+  if(earned?.length){earned.forEach(item=>{const def=item.badge_definitions;if(!def)return;const b=document.createElement("div");b.className="seat-profile-badge";const icon=document.createElement("strong");icon.textContent=def.icon||"🏅";const title=document.createElement("span");title.textContent=def.name||"شارة";b.title=def.description||"";b.append(icon,title);badges.append(b);});}
+  else{const empty=document.createElement("div");empty.className="seat-profile-muted";empty.textContent="لا توجد إنجازات أو شارات مكتسبة حتى الآن";badges.append(empty);}
+ }catch(error){if(backdrop.isConnected){idLine.textContent="ID: "+person.identity;bio.textContent="تعذر تحميل بعض بيانات البروفايل";console.warn("Seat profile load failed",error);}}
 }
 function formatSeatTime(ms){const total=Math.max(0,Math.floor(ms/1000));const h=Math.floor(total/3600),m=Math.floor((total%3600)/60),sec=total%60;return h?String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"):String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");}
 function updateSeatCounterDisplays(){const now=Date.now();document.querySelectorAll(".seat-counter[data-identity]").forEach(el=>{const id=el.dataset.identity,start=seatStartedAt.get(id);const timeEl=el.querySelector(".counter-time"),pointsEl=el.querySelector(".counter-points");if(timeEl&&start)timeEl.textContent="⏱ "+formatSeatTime(now-start);if(pointsEl)pointsEl.textContent="💎 "+(seatGiftPoints.get(id)||0).toLocaleString("en-US");});}
