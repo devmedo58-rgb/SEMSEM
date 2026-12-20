@@ -125,7 +125,7 @@ button{cursor:pointer}
 .me-promo{width:100%;display:flex;align-items:center;justify-content:space-between;margin:12px 0;padding:12px;border:1px solid #f5c66a;border-radius:13px;background:linear-gradient(100deg,#f0b14b,#f6d17c,#b66b32);color:#3a1a37;font-size:13px;box-shadow:0 4px 15px #e5a73b33}.me-promo>span{font-size:20px}.me-menu-list{display:grid;gap:7px;margin-top:10px}.me-menu-list button{display:flex;align-items:center;gap:10px;width:100%;padding:13px 12px;border:1px solid #30203e;border-radius:12px;background:#171023;color:#f4eafa;text-align:right}.me-menu-list button>span{width:22px;color:#d4b7f3;font-size:17px}.me-menu-list button>b{flex:1;font-size:12px}.me-menu-list button>i{font-style:normal;color:#a78bb9;font-size:22px}@media(max-width:380px){.me-feature-grid{gap:5px;padding:9px 5px}.me-feature>b{font-size:8px}.me-feature-icon{width:33px;height:33px}}
 </style>
 <style>
-.me-panel-overlay{display:none;position:fixed;inset:0;z-index:10050;background:#08030dcc;align-items:flex-end;justify-content:center;padding:12px}.me-panel-overlay.open{display:flex}.me-panel-card{width:min(100%,520px);max-height:82vh;overflow:auto;border:1px solid #75449a;border-radius:20px 20px 14px 14px;background:linear-gradient(145deg,#241333,#100819);color:#fff;padding:16px;box-shadow:0 12px 50px #0009}.me-panel-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #513364;padding-bottom:10px}.me-panel-head b{font-size:17px}.me-panel-head button{border:0;border-radius:50%;width:32px;height:32px;background:#432653;color:#fff;font-size:22px}.me-panel-body{padding-top:12px}.me-panel-balance{font-size:30px;font-weight:900;color:#f5cf75;text-align:center;padding:16px}.me-panel-sub{font-size:11px;color:#bda9d1;text-align:center}.me-panel-row{display:flex;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid #392448;font-size:12px}.me-panel-action{display:block;width:100%;margin:8px 0;padding:11px;border:1px solid #765098;border-radius:11px;background:#321b46;color:#fff;font-weight:700}.me-panel-action.gold{background:linear-gradient(100deg,#d89c3e,#f0cf78);color:#29152e;border:0}.me-panel-empty{padding:18px;text-align:center;color:#c5afd5;font-size:13px}
+.me-panel-overlay{display:none;position:fixed;inset:0;z-index:10050;background:#08030dcc;align-items:flex-end;justify-content:center;padding:12px}.me-panel-overlay.open{display:flex}.me-panel-card{width:min(100%,520px);max-height:82vh;overflow:auto;border:1px solid #75449a;border-radius:20px 20px 14px 14px;background:linear-gradient(145deg,#241333,#100819);color:#fff;padding:16px;box-shadow:0 12px 50px #0009}.me-panel-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #513364;padding-bottom:10px}.me-panel-head b{font-size:17px}.me-panel-head button{border:0;border-radius:50%;width:32px;height:32px;background:#432653;color:#fff;font-size:22px}.me-panel-body{padding-top:12px}.me-panel-balance{font-size:30px;font-weight:900;color:#f5cf75;text-align:center;padding:16px}.me-panel-sub{font-size:11px;color:#bda9d1;text-align:center}.me-panel-row{display:flex;justify-content:space-between;gap:10px;padding:10px 2px;border-bottom:1px solid #392448;font-size:12px}.me-panel-action{display:block;width:100%;margin:8px 0;padding:11px;border:1px solid #765098;border-radius:11px;background:#321b46;color:#fff;font-weight:700}.me-panel-action.gold{background:linear-gradient(100deg,#d89c3e,#f0cf78);color:#29152e;border:0}.me-panel-empty{padding:18px;text-align:center;color:#c5afd5;font-size:13px}.me-social-person{display:flex;align-items:center;gap:11px;padding:11px 4px;border-bottom:1px solid #392448}.me-social-person-avatar{width:43px;height:43px;flex:0 0 43px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,#9b35f5,#542080);border:1px solid #d18aff;font-weight:bold}.me-social-person-avatar img{width:100%;height:100%;object-fit:cover}.me-social-person-info{min-width:0;flex:1}.me-social-person-info b,.me-social-person-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.me-social-person-info b{font-size:13px}.me-social-person-info small{font-size:10px;color:#bda9d1;margin-top:4px}
 </style>
 </head>
 <body>
@@ -191,7 +191,7 @@ button{cursor:pointer}
 <section id="meView" class="tab-view secondary-view me-dashboard" hidden>
  <div class="me-topbar"><span class="me-brand-mark">✦</span><span class="me-top-title">My Space</span><button type="button" class="me-search" onclick="openProfileFromMe()" aria-label="الملف الشخصي">⌕</button></div>
  <button type="button" class="me-identity" onclick="openProfileFromMe()"><span class="me-avatar-wrap"><span class="me-avatar" id="meAvatar">DS</span><i>›</i></span><span class="me-identity-copy"><b id="meDisplayName">ضيف SemsemA</b><small id="mePublicId">سجل الدخول لعرض رقم العضوية</small><span class="me-tags"><em>💠 Member</em><em>⭐ Level 1</em></span></span><span class="me-identity-arrow">›</span></button>
- <div class="me-social-stats"><button type="button" onclick="openProfileFromMe()"><b id="meFriendsCount">0</b><small>Friends</small></button><button type="button" onclick="openProfileFromMe()"><b id="meFollowingCount">0</b><small>Following</small></button><button type="button" onclick="openProfileFromMe()"><b id="meFollowersCount">0</b><small>Followers</small></button></div>
+ <div class="me-social-stats"><button type="button" onclick="openMeSocialList('friends')"><b id="meFriendsCount">0</b><small>Friends</small></button><button type="button" onclick="openMeSocialList('following')"><b id="meFollowingCount">0</b><small>Following</small></button><button type="button" onclick="openMeSocialList('followers')"><b id="meFollowersCount">0</b><small>Followers</small></button></div>
  <div class="me-wallet-row"><button type="button" class="me-wallet-card" onclick="openMeWallet()"><span class="me-coin-icon">◉</span><span><small>Xcoins</small><b id="meCoins">—</b></span><i>›</i></button><button type="button" class="me-wallet-card" onclick="openMeDiamonds()"><span class="me-diamond-icon">◆</span><span><small>Diamonds</small><b id="meDiamonds">—</b></span><i>›</i></button></div>
  <div class="me-feature-grid">
   <button type="button" class="me-feature" onclick="openProfileFromMe()"><span class="me-feature-icon vip">VIP</span><b>VIP Center</b></button><button type="button" class="me-feature" onclick="openProfileFromMe()"><span class="me-feature-icon noble">♛</span><b>Noble</b></button><button type="button" class="me-feature" onclick="openProfileFromMe()"><span class="me-feature-icon level">⬟</span><b>Level</b></button><button type="button" class="me-feature" onclick="showMeNotice('Group')"><span class="me-feature-icon group">♟♟</span><b>Group</b></button>
@@ -295,6 +295,37 @@ async function loadMeDashboard(){
  }catch(error){console.warn('Me dashboard load failed:',error);idEl.textContent='تعذر تحميل بيانات الحساب';}
 }
 function showMeNotice(feature){alert(feature+' لسه محتاجين نبني نظامه ونربطه بقاعدة البيانات. مش هنعرض بيانات وهمية 💜');}
+async function openMeSocialList(type){
+ const config={friends:{title:'👥 الأصدقاء',empty:'لسه مفيش أصدقاء عندك.'},followers:{title:'💜 المتابعون',empty:'لسه مفيش متابعين عندك.'},following:{title:'✨ الأشخاص اللي بتتابعهم',empty:'إنت لسه مش بتتابع حد.'}};
+ const selected=config[type];if(!selected)return;
+ showMePanel(selected.title,'<div class="me-panel-empty">جاري تحميل القائمة...</div>');
+ try{
+  const {data:{user},error:userError}=await supabaseClient.auth.getUser();
+  if(userError)throw userError;if(!user)throw new Error('سجل الدخول الأول عشان تشوف القائمة.');
+  let ids=[];
+  if(type==='friends'){
+   const {data,error}=await supabaseClient.from('friend_requests').select('sender_id,receiver_id').eq('status','accepted').or('sender_id.eq.'+user.id+',receiver_id.eq.'+user.id);
+   if(error)throw error;
+   ids=[...new Set((data||[]).map(row=>row.sender_id===user.id?row.receiver_id:row.sender_id).filter(id=>id&&id!==user.id))];
+  }else{
+   const field=type==='following'?'followed_id':'follower_id',ownField=type==='following'?'follower_id':'followed_id';
+   const {data,error}=await supabaseClient.from('user_follows').select(field).eq(ownField,user.id);
+   if(error)throw error;
+   ids=[...new Set((data||[]).map(row=>row[field]).filter(id=>id&&id!==user.id))];
+  }
+  if(!ids.length){showMePanel(selected.title,'<div class="me-panel-empty">'+selected.empty+'</div>');return;}
+  const {data:profiles,error:profileError}=await supabaseClient.from('profiles').select('id,public_id,display_name,avatar_url').in('id',ids);
+  if(profileError)throw profileError;
+  const byId=new Map((profiles||[]).map(p=>[p.id,p]));
+  const rows=ids.map(id=>{
+   const p=byId.get(id);if(!p)return '';
+   const name=escapeMeText(p.display_name||'عضو سمسم'),publicId=escapeMeText(p.public_id||'عضو SemsemA');
+   const avatar=p.avatar_url?'<img src="'+escapeMeText(p.avatar_url)+'" alt="" loading="lazy">':escapeMeText((p.display_name||'S').trim()[0]||'S');
+   return '<div class="me-social-person"><span class="me-social-person-avatar">'+avatar+'</span><span class="me-social-person-info"><b>'+name+'</b><small>'+publicId+'</small></span></div>';
+  }).join('');
+  showMePanel(selected.title,rows||'<div class="me-panel-empty">'+selected.empty+'</div>');
+ }catch(error){showMePanel(selected.title,'<div class="me-panel-empty">تعذر تحميل القائمة: '+escapeMeText(error.message)+'</div>');}
+}
 function closeMePanel(){document.getElementById('mePanelOverlay')?.classList.remove('open');}
 function escapeMeText(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function showMePanel(title,html){document.getElementById('mePanelTitle').textContent=title;document.getElementById('mePanelBody').innerHTML=html;document.getElementById('mePanelOverlay').classList.add('open');}
