@@ -1397,17 +1397,32 @@ async function playVoiceEffect(type){
  document.querySelectorAll("#voiceEffectList button").forEach(button=>button.disabled=true);
  let ctx=null,track=null;
  try{
-  ctx=new AudioContextClass();await ctx.resume();
+  ctx=new AudioContextClass();
+  await ctx.resume();
   const destination=ctx.createMediaStreamDestination();
-  track=destination.stream.getAudioTracks()[0];if(!track)throw new Error("تعذر تجهيز الصوت");
+  track=destination.stream.getAudioTracks()[0];
+  if(!track)throw new Error("تعذر تجهيز مسار الصوت");
+  // Publish the generated audio stream to the room, and also monitor it locally.
   await room.localParticipant.publishTrack(track,{name:"semsema-voice-effect"});
-  // Start generating only after LiveKit confirms publication, so the short effect
-  // is not consumed while the network publication is still in progress.
+  await ctx.resume();
+  const monitor=document.createElement("audio");
+  monitor.autoplay=true;monitor.setAttribute("playsinline","");
+  monitor.srcObject=destination.stream;
+  monitor.volume=1;
+  monitor.style.display="none";
+  document.body.appendChild(monitor);
+  try{await monitor.play();}catch(playError){console.warn("Local effect monitor blocked",playError);}
   buildVoiceEffect(ctx,destination,type);
-  activeVoiceEffectTrack=track;updateStatus("🎚️ المؤثر شغال عند كل الموجودين لمدة 3 ثواني");
+  activeVoiceEffectTrack=track;
+  updateStatus("🎚️ جاري تشغيل المؤثر الصوتي لمدة 3 ثواني");
   window.setTimeout(async()=>{
-   try{if(activeVoiceEffectTrack===track){await room?.localParticipant?.unpublishTrack(track);activeVoiceEffectTrack=null;}track.stop();await ctx?.close();}catch(error){console.warn("Voice effect cleanup failed",error);}
-   voiceEffectBusy=false;document.querySelectorAll("#voiceEffectList button").forEach(button=>button.disabled=!isHost);
+   try{
+    if(activeVoiceEffectTrack===track){await room?.localParticipant?.unpublishTrack(track);activeVoiceEffectTrack=null;}
+    track.stop();monitor.pause();monitor.srcObject=null;monitor.remove();
+    if(ctx&&ctx.state!=="closed")await ctx.close();
+   }catch(error){console.warn("Voice effect cleanup failed",error);}
+   voiceEffectBusy=false;
+   document.querySelectorAll("#voiceEffectList button").forEach(button=>button.disabled=!isHost);
    updateStatus("✅ انتهى المؤثر الصوتي");
   },3000);
  }catch(error){
