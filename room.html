@@ -532,7 +532,7 @@ async function createRedEnvelope(amount){
   const data=await callWallet("red_envelope_create",{amount:Number(amount)});
   balance=Number.isFinite(Number(data.balance))?Number(data.balance):balance;updateWallet();publishMyBalance();await loadWalletHistory();
   closeRedEnvelopeModal();
-  renderRedEnvelopeCard({envelopeId:data.envelopeId,total:data.total,remaining:data.total,claimCount:0,maxClaims:30});
+  renderRedEnvelopeCard({envelopeId:data.envelopeId,total:data.total,remaining:data.total,claimCount:0,maxClaims:Number(data.maxClaims)||30});
   updateStatus("🧧 رميت صندوق "+Number(data.total).toLocaleString("en-US")+" كوين في الروم!");
  }catch(error){updateStatus(error?.message||"تعذر رمي صندوق العملات");}
  finally{buttons.forEach(b=>b.disabled=false);}
@@ -556,7 +556,7 @@ function showRedEnvelopeBanner(event){
  banner.textContent="🧧 صندوق عملات "+Number(data.total||0).toLocaleString("en-US")+" 💎 في "+String(data.roomTitle||"غرفة صوتية")+" — دوس هنا وادخل الروم!";
  banner.classList.add("show");
  banner.onclick=()=>{if(roomId===roomName){banner.classList.remove("show");return;}location.href="room.html?room="+encodeURIComponent(roomId)+"&autojoin=1&redEnvelope="+encodeURIComponent(String(data.envelopeId||""));};
- if(roomId===roomName)renderRedEnvelopeCard({envelopeId:data.envelopeId,total:data.total,remaining:data.total,claimCount:0,maxClaims:30});
+ if(roomId===roomName)renderRedEnvelopeCard({envelopeId:data.envelopeId,total:data.total,remaining:data.total,claimCount:0,maxClaims:Number(data.maxClaims)||30});
  if(globalBannerTimer)clearTimeout(globalBannerTimer);globalBannerTimer=setTimeout(()=>banner.classList.remove("show"),30000);
 }
 function showCannonBlast(level){
