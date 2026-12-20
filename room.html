@@ -568,6 +568,7 @@ function renderCannonState(cannons){
  });
 }
 function addFeed(message){const p=document.createElement("p");p.textContent=message;feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
+function addJoinFeed(person){const p=document.createElement("p");p.append(document.createTextNode("💜 "));const name=document.createElement("button");name.type="button";name.textContent=participantLabel(person);name.style.cssText="border:0;background:transparent;color:#e9b5ff;font:inherit;font-weight:900;text-decoration:underline;padding:0 2px;cursor:pointer";name.addEventListener("click",()=>showSeatMemberMenu(person));p.append(name,document.createTextNode(" انضم إلى الروم"));feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
 function cannonLevelLabel(level){return ({1:"500 ألف",2:"المليون",3:"المليون ونص",4:"4 مليون"})[Number(level)]||String(level||"الغرفة");}
 let currentRedEnvelopeId=null;
 function closeRedEnvelopeModal(){
@@ -1344,7 +1345,7 @@ async function joinRoom(){
    track.detach().forEach(element=>element.remove());
   });
   room.on(RoomEvent.DataReceived,(payload,participant)=>handleRoomData(payload,participant));
-  room.on(RoomEvent.ParticipantConnected,p=>{refreshParticipantDisplayNames().then(()=>{addFeed("💜 "+participantLabel(p)+" انضم إلى الروم");renderGiftRecipients();renderTransferRecipients();}).catch(()=>addFeed("💜 عضو جديد انضم إلى الروم"));drawSeats();if(room?.localParticipant?.isMicrophoneEnabled&&micSeatPreferences.has(myIdentity()))sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber:micSeatPreferences.get(myIdentity())}).catch(()=>{});sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[p.identity]).catch(()=>{});if(isRoomOwner)announceHost();publishMyBalance();});
+  room.on(RoomEvent.ParticipantConnected,p=>{refreshParticipantDisplayNames().then(()=>{addJoinFeed(p);renderGiftRecipients();renderTransferRecipients();}).catch(()=>addJoinFeed(p));drawSeats();if(room?.localParticipant?.isMicrophoneEnabled&&micSeatPreferences.has(myIdentity()))sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber:micSeatPreferences.get(myIdentity())}).catch(()=>{});sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[p.identity]).catch(()=>{});if(isRoomOwner)announceHost();publishMyBalance();});
   room.on(RoomEvent.ParticipantDisconnected,p=>{const leavingName=participantLabel(p);addFeed("🚪 "+leavingName+" غادر الروم");participantDisplayNames.delete(p.identity);participantProfiles.delete(p.identity);micSeatPreferences.delete(p.identity);drawSeats();});
   room.on(RoomEvent.TrackMuted,drawSeats);room.on(RoomEvent.TrackUnmuted,drawSeats);room.on(RoomEvent.LocalTrackPublished,drawSeats);room.on(RoomEvent.LocalTrackUnpublished,drawSeats);
   room.on(RoomEvent.ActiveSpeakersChanged,speakers=>{activeSpeakerIdentities.clear();(speakers||[]).forEach(speaker=>{if(speaker?.identity)activeSpeakerIdentities.add(speaker.identity);});drawSeats();});
