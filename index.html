@@ -192,7 +192,7 @@ button{cursor:pointer}
  <div class="me-topbar"><span class="me-brand-mark">✦</span><span class="me-top-title">My Space</span><button type="button" class="me-search" onclick="openProfileFromMe()" aria-label="الملف الشخصي">⌕</button></div>
  <button type="button" class="me-identity" onclick="openProfileFromMe()"><span class="me-avatar-wrap"><span class="me-avatar" id="meAvatar">DS</span><i>›</i></span><span class="me-identity-copy"><b id="meDisplayName">ضيف SemsemA</b><small id="mePublicId">سجل الدخول لعرض رقم العضوية</small><span class="me-tags"><em>💠 Member</em><em>⭐ Level 1</em></span></span><span class="me-identity-arrow">›</span></button>
  <div class="me-social-stats"><button type="button" onclick="openProfileFromMe()"><b id="meFriendsCount">0</b><small>Friends</small></button><button type="button" onclick="openProfileFromMe()"><b id="meFollowingCount">0</b><small>Following</small></button><button type="button" onclick="openProfileFromMe()"><b id="meFollowersCount">0</b><small>Followers</small></button></div>
- <div class="me-wallet-row"><button type="button" class="me-wallet-card" onclick="openMeWallet()"><span class="me-coin-icon">◉</span><span><small>Xcoins</small><b id="meCoins">—</b></span><i>›</i></button><button type="button" class="me-wallet-card" onclick="showMeNotice('الألماس')"><span class="me-diamond-icon">◆</span><span><small>Diamonds</small><b id="meDiamonds">—</b></span><i>›</i></button></div>
+ <div class="me-wallet-row"><button type="button" class="me-wallet-card" onclick="openMeWallet()"><span class="me-coin-icon">◉</span><span><small>Xcoins</small><b id="meCoins">—</b></span><i>›</i></button><button type="button" class="me-wallet-card" onclick="openMeDiamonds()"><span class="me-diamond-icon">◆</span><span><small>Diamonds</small><b id="meDiamonds">—</b></span><i>›</i></button></div>
  <div class="me-feature-grid">
   <button type="button" class="me-feature" onclick="openProfileFromMe()"><span class="me-feature-icon vip">VIP</span><b>VIP Center</b></button><button type="button" class="me-feature" onclick="openProfileFromMe()"><span class="me-feature-icon noble">♛</span><b>Noble</b></button><button type="button" class="me-feature" onclick="openProfileFromMe()"><span class="me-feature-icon level">⬟</span><b>Level</b></button><button type="button" class="me-feature" onclick="showMeNotice('Group')"><span class="me-feature-icon group">♟♟</span><b>Group</b></button>
   <button type="button" class="me-feature" onclick="showMeNotice('Relationship')"><span class="me-feature-icon relation">♥</span><b>Relationship</b></button><button type="button" class="me-feature" onclick="showMeNotice('Store')"><span class="me-feature-icon store">▣</span><b>Store</b></button><button type="button" class="me-feature" onclick="openMeBackpack()"><span class="me-feature-icon bag">🎒</span><b>Backpack</b></button><button type="button" class="me-feature" onclick="showMeNotice('Game Center')"><span class="me-feature-icon games">🎮</span><b>Game Center</b></button>
@@ -285,7 +285,7 @@ async function loadMeDashboard(){
   const fallback=user.user_metadata?.display_name||'عضو سمسم';
   const {data:profile,error:profileError}=await supabaseClient.from('profiles').select('public_id,display_name,avatar_url,level').eq('id',user.id).maybeSingle();if(profileError)throw profileError;
   const name=profile?.display_name||fallback;nameEl.textContent=name;idEl.textContent=profile?.public_id||makeMemberId(user.id);avatarEl.textContent=(name.trim()[0]||'S').toUpperCase();avatarEl.style.backgroundImage=profile?.avatar_url?'url("'+profile.avatar_url.replace(/["\\]/g,'')+'")':'';avatarEl.style.backgroundSize='cover';avatarEl.style.backgroundPosition='center';
-  try{const wallet=await callMeWallet('balance');document.getElementById('meCoins').textContent=Number(wallet.balance||0).toLocaleString('en-US');}catch(walletError){document.getElementById('meCoins').textContent='—';console.warn('Wallet balance unavailable',walletError);}
+  try{const wallet=await callMeWallet('balance');document.getElementById('meCoins').textContent=Number(wallet.balance||0).toLocaleString('en-US');document.getElementById('meDiamonds').textContent=Number(wallet.diamonds||0).toLocaleString('en-US');}catch(walletError){document.getElementById('meCoins').textContent='—';document.getElementById('meDiamonds').textContent='—';console.warn('Wallet balance unavailable',walletError);}
   const [friends,following,followers]=await Promise.all([
    supabaseClient.from('friend_requests').select('sender_id',{count:'exact',head:true}).eq('status','accepted').or('sender_id.eq.'+user.id+',receiver_id.eq.'+user.id),
    supabaseClient.from('user_follows').select('followed_id',{count:'exact',head:true}).eq('follower_id',user.id),
@@ -319,6 +319,41 @@ async function openMeWallet(){
 async function claimMeCoins(amount){
  try{const result=await callMeWallet('claim',{amount});await openMeWallet();alert(result?.message||'تم استلام الباقة التجريبية بنجاح 💜');}
  catch(error){alert(error.message||'تعذر استلام الباقة');}
+}
+async function openMeDiamonds(){
+ showMePanel('💠 محفظة الألماس','<div class="me-panel-empty">جاري تحميل رصيد الألماس...</div>');
+ try{
+  const balance=await callMeWallet('balance');
+  const diamonds=Number(balance.diamonds||0);
+  document.getElementById('meDiamonds').textContent=diamonds.toLocaleString('en-US');
+  showMePanel('💠 محفظة الألماس',
+   '<div class="me-panel-balance">'+diamonds.toLocaleString('en-US')+' <small>Diamonds</small></div>'+
+   '<div class="me-panel-sub">كل 100 ألماسة = 70 Xcoins، والنظام يحتفظ بنسبة 30٪. أقل تحويل 100 ألماسة.</div>'+
+   '<label style="display:block;margin:14px 0 6px">عدد الألماس المراد تحويله</label>'+
+   '<input id="diamondConvertAmount" type="number" min="100" step="1" inputmode="numeric" placeholder="مثال: 150" style="width:100%;padding:12px;border-radius:10px;border:1px solid #49345e;background:#10091a;color:#fff">'+
+   '<div class="me-panel-sub" id="diamondConvertPreview">150 ألماسة = 105 Xcoins، والنظام يحتفظ بـ45 ألماسة.</div>'+
+   '<button class="me-panel-action gold" onclick="convertMeDiamonds()">تحويل إلى Xcoins</button>');
+  const input=document.getElementById('diamondConvertAmount');
+  input.addEventListener('input',()=>{
+   const n=Number(input.value);
+   const preview=document.getElementById('diamondConvertPreview');
+   if(!Number.isSafeInteger(n)||n<100){preview.textContent='أقل تحويل 100 ألماسة.';return;}
+   const coins=Math.floor(n*70/100);
+   preview.textContent=n.toLocaleString('en-US')+' ألماسة = '+coins.toLocaleString('en-US')+' Xcoins، والنظام يحتفظ بـ'+(n-coins).toLocaleString('en-US')+' ألماسة.';
+  });
+ }catch(error){showMePanel('💠 محفظة الألماس','<div class="me-panel-empty">'+escapeMeText(error.message)+'</div>');}
+}
+async function convertMeDiamonds(){
+ const input=document.getElementById('diamondConvertAmount');
+ const amount=Number(input?.value);
+ if(!Number.isSafeInteger(amount)||amount<100){alert('أقل تحويل 100 ألماسة.');return;}
+ if(!confirm('تحويل '+amount.toLocaleString('en-US')+' ألماسة إلى '+Math.floor(amount*70/100).toLocaleString('en-US')+' Xcoins؟'))return;
+ try{
+  const result=await callMeWallet('convert_diamonds',{amount});
+  await loadMeDashboard();
+  await openMeDiamonds();
+  alert('تم التحويل بنجاح! أضفنا '+Number(result.xcoins_received||0).toLocaleString('en-US')+' Xcoins إلى محفظتك 💜');
+ }catch(error){alert(error.message||'تعذر تحويل الألماس');}
 }
 async function openMeBackpack(){
  showMePanel('🎒 الحقيبة','<div class="me-panel-empty">جاري تحميل الهدايا...</div>');
