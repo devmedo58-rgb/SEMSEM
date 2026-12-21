@@ -1076,7 +1076,7 @@ function showNobleEntrance(person,profile){
   wrap.append(tag,label);entry.append(wrap);document.body.append(entry);battle.querySelectorAll("video").forEach(v=>v.play().catch(()=>{}));
   setTimeout(()=>{if(entry.isConnected)entry.remove();},4300);
  }
-function showMicNobleCard(person,seatNumber){
+async function showMicNobleCard(person,seatNumber){
  if(!person||!person.identity||!supabase)return;
  document.getElementById("micNobleCardBackdrop")?.remove();
  const backdrop=document.createElement("div");backdrop.id="micNobleCardBackdrop";
