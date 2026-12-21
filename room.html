@@ -57,7 +57,15 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .emoji-category{flex:0 0 42px;height:42px;border-radius:12px;background:transparent;color:#fff;font-size:23px}.emoji-category.active{background:#554276;box-shadow:0 0 0 1px #9872c5}
 .emoji-picker-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;overflow-y:auto;align-content:start;padding:2px 3px 8px}
 .emoji-choice{min-height:67px;border-radius:12px;background:transparent;font-size:39px;display:grid;place-items:center}.emoji-choice:active{background:#ffffff18;transform:scale(.96)}
-.seat .avatar{overflow:visible}.seat-emoji-reaction{position:absolute;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);font-size:43px;line-height:1;white-space:nowrap;pointer-events:none;filter:drop-shadow(0 3px 5px #0009);animation:seatEmojiPop 7s ease-out forwards}
+.seat .avatar{overflow:visible}
+.mic-effect-ring{position:absolute;inset:-8px;border:3px solid;border-radius:50%;pointer-events:none;z-index:6;box-sizing:border-box}
+.mic-effect-ring.mic_fire{border-color:#ff8a36;box-shadow:0 0 7px 3px #ff5a1f,0 0 16px 5px #ff9d36;animation:micFireAura .85s ease-in-out infinite alternate}
+.mic-effect-ring.mic_ice{border-color:#8ceaff;box-shadow:0 0 7px 3px #42cfff,0 0 16px 5px #83eaff;animation:micIceAura 1.2s ease-in-out infinite alternate}
+.mic-effect-ring.mic_neon{border-color:#45ffe0;box-shadow:0 0 7px 3px #19eacb,0 0 17px 6px #20b9ff;animation:micNeonAura 1s linear infinite}
+@keyframes micFireAura{from{transform:scale(.97);filter:brightness(.9)}to{transform:scale(1.08);filter:brightness(1.35)}}
+@keyframes micIceAura{from{transform:scale(1);filter:brightness(.85)}to{transform:scale(1.06);filter:brightness(1.35)}}
+@keyframes micNeonAura{0%{transform:rotate(0deg) scale(1)}50%{transform:rotate(180deg) scale(1.06)}100%{transform:rotate(360deg) scale(1)}}
+.seat-emoji-reaction{position:absolute;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);font-size:43px;line-height:1;white-space:nowrap;pointer-events:none;filter:drop-shadow(0 3px 5px #0009);animation:seatEmojiPop 7s ease-out forwards}
 @keyframes seatEmojiPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.35)}8%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}18%{transform:translate(-50%,-50%) scale(1)}88%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(.82)}}
 
 .nav-overlay{display:none;position:fixed;inset:0;z-index:20;background:#05020cf2;padding:18px 12px calc(20px + env(safe-area-inset-bottom));overflow:auto}.nav-overlay.show{display:block}.nav-sheet{max-width:520px;min-height:60vh;margin:18px auto;background:linear-gradient(145deg,#211035,#0d0618);border:1px solid #8d36d4;border-radius:18px;padding:14px;box-shadow:0 0 25px #8d36d455}.nav-head{display:flex;align-items:center;justify-content:space-between;color:var(--gold);font-weight:bold;margin-bottom:12px}.nav-close{background:#32134b;border:1px solid #8d36d4;border-radius:50%;width:34px;height:34px;font-size:18px}.nav-content{font-size:13px;color:#f1e4ff}.nav-card{background:#160a25;border:1px solid #61318a;border-radius:12px;padding:11px;margin:8px 0}.nav-card button{background:linear-gradient(135deg,#9222dc,#53118a);border-radius:12px;padding:8px 12px;margin:5px 3px 0 0}.nav-muted{color:#cbb4e0;font-size:11px}.nav-row{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #42245c;padding:10px 2px}.nav-row:last-child{border:0}.nav-row button{white-space:nowrap}
@@ -953,6 +961,19 @@ async function moveToMicSeat(seatNumber){
 // Resolve LiveKit identities to the display names saved in Supabase profiles.
 const participantDisplayNames=new Map();
 const participantProfiles=new Map();
+const micCosmeticsByIdentity=new Map();
+async function refreshRoomCosmeticEffects(){
+ if(!joined||!room)return;
+ try{
+  const data=await callWallet("room_cosmetic_effects");
+  micCosmeticsByIdentity.clear();
+  (data.effects||[]).forEach(effect=>{
+   if(effect.user_id&&["mic_fire","mic_ice","mic_neon"].includes(effect.item_code))micCosmeticsByIdentity.set(effect.user_id,effect.item_code);
+  });
+  drawSeats();
+ }catch(error){console.warn("Room mic cosmetic effects refresh failed",error);}
+}
+
 function participantLabel(person){
  if(!person)return "عضو";
  const savedName=participantDisplayNames.get(person.identity);
@@ -975,6 +996,7 @@ async function refreshParticipantDisplayNames(){
    if(profile.id)participantProfiles.set(profile.id,profile);
   });
   drawSeats();
+  await refreshRoomCosmeticEffects();
  }catch(error){
   console.warn("Could not load participant display names:",error);
  }
@@ -1315,6 +1337,12 @@ function drawSeats(){
   const avatar=document.createElement("div");avatar.className="avatar";
    const savedProfile=person?participantProfiles.get(person.identity):null;
    if(person)avatar.dataset.nobleLevel=String(Math.max(0,Math.min(5,Number(savedProfile?.noble_level)||0)));
+   const micEffect=person?micCosmeticsByIdentity.get(person.identity):null;
+   if(micEffect){
+    avatar.dataset.micEffect=micEffect;
+    avatar.style.overflow="visible";
+    const ring=document.createElement("span");ring.className="mic-effect-ring "+micEffect;ring.setAttribute("aria-hidden","true");avatar.append(ring);
+   }
     if(person&&(activeSpeakerIdentities.has(person.identity)||(person.isLocal&&roomMusicBroadcastTrack&&!roomMusicPlayer?.paused)))avatar.classList.add("sound-active");
    if(person&&savedProfile?.avatar_url){const photo=document.createElement("img");photo.src=savedProfile.avatar_url;photo.alt="";photo.loading="lazy";photo.style.cssText="position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:cover;object-position:center;border-radius:50%;display:block";avatar.style.overflow="hidden";avatar.style.display="block";avatar.append(photo);photo.onerror=()=>{photo.remove();avatar.style.overflow="visible";avatar.textContent=person.isLocal?"👑":"👤";};}
    else avatar.textContent=person?(person.isLocal?"👑":"👤"):(seatMuted?"🔇":(seatLocked?"🔒🪑":(openMicSeats.has(i+1)?"🔓🎙️":"🪑")));
@@ -1540,15 +1568,15 @@ async function joinRoom(){
    track.detach().forEach(element=>element.remove());
   });
   room.on(RoomEvent.DataReceived,(payload,participant)=>handleRoomData(payload,participant));
-  room.on(RoomEvent.ParticipantConnected,p=>{refreshParticipantDisplayNames().then(()=>{addJoinFeed(p);renderGiftRecipients();renderTransferRecipients();}).catch(()=>addJoinFeed(p));drawSeats();if(room?.localParticipant?.isMicrophoneEnabled&&micSeatPreferences.has(myIdentity()))sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber:micSeatPreferences.get(myIdentity())}).catch(()=>{});sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[p.identity]).catch(()=>{});if(isRoomOwner)announceHost();publishMyBalance();});
-  room.on(RoomEvent.ParticipantDisconnected,p=>{const leavingName=participantLabel(p);addFeed("🚪 "+leavingName+" غادر الروم");participantDisplayNames.delete(p.identity);participantProfiles.delete(p.identity);micSeatPreferences.delete(p.identity);drawSeats();});
+  room.on(RoomEvent.ParticipantConnected,p=>{refreshParticipantDisplayNames().then(()=>{addJoinFeed(p);renderGiftRecipients();renderTransferRecipients();}).catch(()=>addJoinFeed(p));refreshRoomCosmeticEffects();drawSeats();if(room?.localParticipant?.isMicrophoneEnabled&&micSeatPreferences.has(myIdentity()))sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber:micSeatPreferences.get(myIdentity())}).catch(()=>{});sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[p.identity]).catch(()=>{});if(isRoomOwner)announceHost();publishMyBalance();});
+  room.on(RoomEvent.ParticipantDisconnected,p=>{const leavingName=participantLabel(p);addFeed("🚪 "+leavingName+" غادر الروم");participantDisplayNames.delete(p.identity);participantProfiles.delete(p.identity);micCosmeticsByIdentity.delete(p.identity);micSeatPreferences.delete(p.identity);drawSeats();});
   room.on(RoomEvent.TrackMuted,drawSeats);room.on(RoomEvent.TrackUnmuted,drawSeats);room.on(RoomEvent.LocalTrackPublished,drawSeats);room.on(RoomEvent.LocalTrackUnpublished,drawSeats);
   room.on(RoomEvent.ActiveSpeakersChanged,speakers=>{activeSpeakerIdentities.clear();(speakers||[]).forEach(speaker=>{if(speaker?.identity)activeSpeakerIdentities.add(speaker.identity);});drawSeats();});
   room.on(RoomEvent.Disconnected,()=>{joined=false;participantDisplayNames.clear();micOn=false;if(micRefreshTimer){clearInterval(micRefreshTimer);micRefreshTimer=null;}micBtn.disabled=true;micBtn.textContent="🎙️ فتح المايك";joinBtn.disabled=false;joinBtn.textContent="🚪 دخول الغرفة";updateStatus("انقطع الاتصال بالغرفة");drawSeats();});
-  await room.connect(serverUrl,participantToken);joined=true;await loadRoomBackground();await loadRoomMusicState();await refreshChatMutes();await refreshSeatMutes();await refreshRoomAdmins();for(const person of room.remoteParticipants.values())sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[person.identity]).catch(()=>{});await refreshParticipantDisplayNames();try{await callMicControl("sync_permissions");}catch(syncError){console.warn("Initial microphone permission sync failed",syncError);}await loadWallet();await loadActiveRedEnvelope();await loadCannonState();await loadGiftInventory();if(isRoomOwner){hostGiftCoins=Number(localStorage.getItem(hostGiftKey())||0)||0;updateHostGiftTotal();announceHost();}joinBtn.textContent="✅ أنت داخل الغرفة";micApproved=!!tokenData.microphoneAllowed;micOpenForAll=!!tokenData.micOpenForAll;micBtn.disabled=!isHost&&!micApproved;
+  await room.connect(serverUrl,participantToken);joined=true;await loadRoomBackground();await loadRoomMusicState();await refreshChatMutes();await refreshSeatMutes();await refreshRoomAdmins();for(const person of room.remoteParticipants.values())sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[person.identity]).catch(()=>{});await refreshParticipantDisplayNames();await refreshRoomCosmeticEffects();try{await callMicControl("sync_permissions");}catch(syncError){console.warn("Initial microphone permission sync failed",syncError);}await loadWallet();await loadActiveRedEnvelope();await loadCannonState();await loadGiftInventory();if(isRoomOwner){hostGiftCoins=Number(localStorage.getItem(hostGiftKey())||0)||0;updateHostGiftTotal();announceHost();}joinBtn.textContent="✅ أنت داخل الغرفة";micApproved=!!tokenData.microphoneAllowed;micOpenForAll=!!tokenData.micOpenForAll;micBtn.disabled=!isHost&&!micApproved;
   document.getElementById("requestHint").textContent=isRoomOwner?"أنت مالك الغرفة 👑":isHost?"أنت أدمن معين من مالك الغرفة 👑":micApproved?"اضغط على مقعد فاضي للصعود للمايك 🎙️":"اضغط على مقعد فاضي لطلب المايك 🎙️";
   const toggle=document.getElementById("toggleMicAllBtn");if(toggle)toggle.textContent=micOpenForAll?"🔒 قفل المايك للجميع":"🎙️ فتح المايك للجميع";
-  updateStatus("متصل بالغرفة Room-"+roomOwnerDisplayName);addJoinFeed(room.localParticipant);publishMyBalance();sendRoomData({type:"COIN_STATUS_REQUEST"});drawSeats();renderRequests();await refreshMicStatus();await refreshSeatMutes();await refreshRoomLock();if(isHost)await refreshMicRequests();if(!micRefreshTimer)micRefreshTimer=setInterval(()=>{refreshMicStatus();refreshSeatMutes();refreshRoomAdmins();refreshRoomLock();if(isHost)refreshMicRequests();loadCannonState();loadGiftInventory();},5000);
+  updateStatus("متصل بالغرفة Room-"+roomOwnerDisplayName);addJoinFeed(room.localParticipant);publishMyBalance();sendRoomData({type:"COIN_STATUS_REQUEST"});drawSeats();renderRequests();await refreshMicStatus();await refreshSeatMutes();await refreshRoomLock();if(isHost)await refreshMicRequests();if(!micRefreshTimer)micRefreshTimer=setInterval(()=>{refreshMicStatus();refreshSeatMutes();refreshRoomAdmins();refreshRoomLock();if(isHost)refreshMicRequests();loadCannonState();loadGiftInventory();refreshRoomCosmeticEffects();},5000);
  }catch(err){console.error(err);updateStatus("تعذر الاتصال: "+(err?.message||"خطأ غير معروف"));joinBtn.disabled=false;addFeed("⚠️ فشل دخول الغرفة، راجع الاتصال وحاول مرة أخرى");}
 }
 async function toggleMic(){
