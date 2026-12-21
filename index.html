@@ -87,7 +87,7 @@ button{cursor:pointer}
 .profile-avatar{position:relative}
 .profile-upload-label{display:block;margin:7px 0;padding:10px;border:1px solid #75419b;border-radius:10px;background:#170b27;color:#ead5fa;text-align:center;font-size:12px}
 .profile-upload-label input{display:block;width:100%;font-size:12px;margin-top:7px}
-.profile-name{text-align:center;font-size:20px;font-weight:bold;margin:0 0 5px}
+.profile-noble-badge{display:inline-flex;align-items:center;justify-content:center;margin:3px auto 8px;padding:5px 12px;border:1px solid #d8aa5e;border-radius:20px;background:linear-gradient(110deg,#382216,#795020,#382216);color:#ffe4a0;font-size:10px;font-weight:900;letter-spacing:1px;box-shadow:0 0 12px #d9a64b33}.profile-noble-badge[hidden]{display:none}.profile-name{text-align:center;font-size:20px;font-weight:bold;margin:0 0 5px}
 .profile-email{text-align:center;color:#c9b6dc;font-size:12px;overflow-wrap:anywhere;margin-bottom:15px}
 .profile-data{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:15px 0}
 .profile-item{background:#170b27;border:1px solid #50306c;border-radius:13px;padding:12px;text-align:center}
@@ -257,6 +257,7 @@ button{cursor:pointer}
   <label class="profile-upload-label">📷 تغيير الصورة الشخصية<input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="uploadProfileImage('avatar',this)"></label>
   <label class="profile-upload-label">🖼️ تغيير غلاف الملف<input id="profileCoverFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="uploadProfileImage('cover',this)"></label>
   <p class="profile-name" id="profileName">عضو سمسم</p>
+  <div class="profile-noble-badge" id="profileNobleBadge" hidden>♛ NOBLE N0</div>
   <p class="profile-email" id="profileEmail"></p>
   <div class="profile-data">
    <div class="profile-item"><b id="profileId">—</b><small>رقم العضوية ID</small></div>
@@ -788,10 +789,14 @@ async function openProfile(){
   document.getElementById('profileBox').style.display='flex';
   try{
     await syncProfileRow(user,name);
-    const {data:profile,error:profileError}=await supabaseClient.from('profiles').select('avatar_url,cover_url,bio,level').eq('id',user.id).maybeSingle();
+    const {data:profile,error:profileError}=await supabaseClient.from('profiles').select('avatar_url,cover_url,bio,level,noble_level').eq('id',user.id).maybeSingle();
     if(profileError)throw profileError;
     document.getElementById('profileBio').value=profile?.bio||'';
     document.getElementById('profileLevel').textContent=profile?.level||1;
+    const nobleBadge=document.getElementById('profileNobleBadge');
+    const nobleLevel=Math.max(0,Math.min(5,Number(profile?.noble_level)||0));
+    nobleBadge.hidden=nobleLevel===0;
+    nobleBadge.textContent='♛ NOBLE N'+nobleLevel;
     setProfileImage('profileAvatar',profile?.avatar_url,(name.trim()[0]||'S').toUpperCase());
     setProfileImage('profileCover',profile?.cover_url,'');
     const [friends,followers]=await Promise.all([
