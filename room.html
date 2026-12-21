@@ -63,7 +63,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .mic-effect-ring.mic_ice{border-color:#8ceaff;box-shadow:0 0 7px 3px #42cfff,0 0 16px 5px #83eaff;animation:micIceAura 1.2s ease-in-out infinite alternate}
 .mic-effect-ring.mic_neon{border-color:#45ffe0;box-shadow:0 0 7px 3px #19eacb,0 0 17px 6px #20b9ff;animation:micNeonAura 1s linear infinite}.mic-effect-ring.vip16_mic_effect{border:4px solid #f5d77b;background:conic-gradient(from 0deg,#fff0a6,#9d5cff,#40e5ff,#ff65c9,#fff0a6);box-shadow:0 0 8px 4px #f5d77b,0 0 20px 8px #c76cff,0 0 30px 12px #42dfff88;animation:vip16MicAura 1.6s linear infinite}
 .room-entrance-effect{position:fixed;z-index:12000;left:50%;top:34%;transform:translate(-50%,-18px) scale(.78);opacity:0;pointer-events:none;min-width:210px;max-width:86vw;padding:18px 24px;border-radius:20px;text-align:center;background:linear-gradient(145deg,#26113d,#0b0614);border:2px solid #b77bff;box-shadow:0 0 22px #a34bff99,0 12px 40px #000b;display:flex;flex-direction:column;align-items:center;gap:5px}
-.room-entrance-effect.show{animation:roomEntranceShow 3.2s ease both}
+.room-entrance-effect.vehicle{min-width:260px;border:2px solid #f7d47b;background:radial-gradient(ellipse at center,#493414,#100b12 75%);box-shadow:0 0 25px #f7d47b,0 0 60px #a56cff88}.room-entrance-effect.vehicle .room-entrance-icon{font-size:72px;animation:vipVehicleDrive 2.8s ease-in-out both}@keyframes vipVehicleDrive{0%{transform:translateX(130px) scale(.55);opacity:0}35%{opacity:1}75%{transform:translateX(-5px) scale(1.08)}100%{transform:translateX(0) scale(1)}}.room-entrance-effect.show{animation:roomEntranceShow 3.2s ease both}
 .room-entrance-effect .room-entrance-icon{font-size:48px;filter:drop-shadow(0 0 12px currentColor)}
 .room-entrance-effect b{font-size:18px;color:#fff;text-shadow:0 0 10px #d6a4ff}
 .room-entrance-effect small{font-size:11px;color:#ead4ff}
@@ -1007,7 +1007,7 @@ async function refreshRoomCosmeticEffects(){
   (data.effects||[]).forEach(effect=>{
    if(!effect.user_id)return;
    if(effect.category==="mic_effect"&&["mic_fire","mic_ice","mic_neon","vip16_mic_effect"].includes(effect.item_code))micCosmeticsByIdentity.set(effect.user_id,effect.item_code);
-   if(effect.category==="entrance"&&(["entrance_spark","entrance_shadow","entrance_dragon","vip_entrance_4"].includes(effect.item_code)||/^noble_entrance_[1-5]$/.test(effect.item_code))&&!entranceCosmeticsByIdentity.has(effect.user_id))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);
+   if((effect.category==="entrance"&&(["entrance_spark","entrance_shadow","entrance_dragon","vip_entrance_4"].includes(effect.item_code)||/^noble_entrance_[1-5]$/.test(effect.item_code))||effect.category==="vip_vehicle"&&/^vip18_vehicle_(sport|luxury|supercar|royal)$/.test(effect.item_code))&&!entranceCosmeticsByIdentity.has(effect.user_id))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);
    if(effect.category==="chat_bubble"&&["bubble_gold","bubble_rainbow","bubble_royal","vip_bubble_2"].includes(effect.item_code)&&!chatBubbleCosmeticsByIdentity.has(effect.user_id))chatBubbleCosmeticsByIdentity.set(effect.user_id,effect.item_code);
     if(effect.category==="frame"&&["vip_frame_1","vip_frame_16"].includes(effect.item_code))vipFramesByIdentity.set(effect.user_id,effect.item_code);
    if(effect.category==="vip_card_background"&&effect.item_code==="vip_card_background_17")vipCardBackgroundByIdentity.add(effect.user_id);
@@ -1025,7 +1025,7 @@ let roomEntranceTimer=null;
 function showRoomEntrance(identity){
  const code=entranceCosmeticsByIdentity.get(identity);if(!code)return;
  const person=participants().find(p=>p.identity===identity),name=participantLabel(person);
- const styles={entrance_spark:{icon:"✨",title:"دخولية الشرارة",className:"spark"},entrance_shadow:{icon:"🌑",title:"دخولية الظل",className:"shadow"},entrance_dragon:{icon:"🐉",title:"دخولية التنين",className:"dragon"},vip_entrance_4:{icon:"👑",title:"VIP Entrance",className:"vip"}};
+ const styles={entrance_spark:{icon:"✨",title:"دخولية الشرارة",className:"spark"},entrance_shadow:{icon:"🌑",title:"دخولية الظل",className:"shadow"},entrance_dragon:{icon:"🐉",title:"دخولية التنين",className:"dragon"},vip_entrance_4:{icon:"👑",title:"VIP Entrance",className:"vip"},vip18_vehicle_sport:{icon:"🏎️",title:"VIP 18 · Sport Vehicle",className:"vehicle"},vip18_vehicle_luxury:{icon:"🚙",title:"VIP 18 · Luxury Vehicle",className:"vehicle"},vip18_vehicle_supercar:{icon:"🏁🏎️",title:"VIP 18 · Supercar",className:"vehicle"},vip18_vehicle_royal:{icon:"🚘👑",title:"VIP 18 · Royal Vehicle",className:"vehicle"}};
  const style=styles[code];if(!style)return;
  let banner=document.getElementById("roomEntranceEffect");
  if(!banner){banner=document.createElement("div");banner.id="roomEntranceEffect";banner.className="room-entrance-effect";document.body.appendChild(banner);}
