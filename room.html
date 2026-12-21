@@ -243,6 +243,16 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 .noble-entry-battle .noble-battle-scene .noble-beast.lion{object-position:center 38%}
 .noble-entry-battle .noble-battle-scene .noble-beast.wolf{width:78%;height:82%;right:-4%;bottom:-6%}
 
+/* Battle scene sizing and layering override */
+.noble-battle-scene .noble-beast.lion{z-index:1!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center 42%!important;opacity:1!important;mask-image:none!important}
+.noble-battle-scene .noble-beast.wolf{z-index:2!important;width:43%!important;height:48%!important;right:-2%!important;bottom:-2%!important;top:auto!important;left:auto!important;object-fit:cover!important;opacity:1!important;mask-image:radial-gradient(ellipse at center,#000 48%,#000c 67%,transparent 84%)!important}
+.noble-entry{padding:0!important;background:#020504!important}
+.noble-entry .noble-entry-video-wrap{position:absolute!important;inset:0!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.noble-entry .noble-entry-video-wrap:after{background:linear-gradient(0deg,#020806b8,transparent 34%,#02080630)!important}
+.noble-entry .noble-entry-tag{top:calc(env(safe-area-inset-top,0px) + 22px)!important;right:18px!important}
+.noble-entry .noble-entry-label{bottom:calc(env(safe-area-inset-bottom,0px) + 30px)!important;font-size:clamp(22px,5vw,34px)!important}
+
+
 .noble-forest[data-level="1"]{background:linear-gradient(180deg,#071323,#163c32 60%,#07130e)}
 .noble-forest[data-level="1"] .noble-moon{background:radial-gradient(circle,#e7eaff,#a5b6e488 48%,transparent 72%)}
 .noble-forest[data-level="2"]{background:linear-gradient(180deg,#101b31,#28513a 58%,#102016)}
@@ -1052,10 +1062,10 @@ async function showSeatProfile(person){
 function buildNobleForest(level){
  const scene=document.createElement("div");scene.className="noble-forest noble-battle-scene";scene.dataset.level=String(Math.max(1,Math.min(5,Number(level)||1)));
  const lion=document.createElement("video");lion.className="noble-beast lion";lion.autoplay=true;lion.muted=true;lion.loop=true;lion.playsInline=true;lion.preload="auto";lion.setAttribute("aria-label","أسد في مشهد مواجهة");
- const lionSource=document.createElement("source");lionSource.src="https://videos.pexels.com/video-files/9557835/9557835-hd_1920_1080_25fps.mp4";lionSource.type="video/mp4";lion.append(lionSource);
+ const lionSource=document.createElement("source");lionSource.src="https://videos.pexels.com/video-files/7710515/7710515-hd_1920_1080_25fps.mp4";lionSource.type="video/mp4";lion.append(lionSource);
  const wolves=document.createElement("video");wolves.className="noble-beast wolf";wolves.autoplay=true;wolves.muted=true;wolves.loop=true;wolves.playsInline=true;wolves.preload="auto";wolves.setAttribute("aria-label","مجموعة ذئاب في البرية");
  const wolfSource=document.createElement("source");wolfSource.src="https://videos.pexels.com/video-files/7577203/7577203-hd_1920_1080_25fps.mp4";wolfSource.type="video/mp4";wolves.append(wolfSource);
- for(const video of [lion,wolves]){video.addEventListener("error",()=>video.classList.add("video-unavailable"),{once:true});scene.addEventListener("pointerdown",()=>video.play().catch(()=>{}));}
+ for(const video of [lion,wolves]){video.playbackRate=1.35;video.addEventListener("loadedmetadata",()=>{video.playbackRate=1.35;},{once:true});video.addEventListener("error",()=>video.classList.add("video-unavailable"),{once:true});scene.addEventListener("pointerdown",()=>video.play().catch(()=>{}));}
  scene.append(lion,wolves);return scene;
 }
 async function getNobleProfile(identity){
@@ -1083,7 +1093,7 @@ async function showMicNobleCard(person,seatNumber){
  backdrop.style.cssText="position:fixed;inset:0;z-index:12050;background:#05020cdd;display:flex;align-items:center;justify-content:center;padding:22px;overflow:auto";
  const card=document.createElement("section");card.style.cssText="position:relative;width:min(360px,100%);max-height:86dvh;overflow:auto;border:1px solid #a96be0;border-radius:24px;padding:16px 16px 18px;background:linear-gradient(155deg,#28103f,#100719 78%);box-shadow:0 18px 65px #000c;text-align:center;color:#fff";
  const close=document.createElement("button");close.type="button";close.textContent="×";close.setAttribute("aria-label","إغلاق");close.style.cssText="position:absolute;z-index:5;top:10px;left:10px;width:34px;height:34px;border:0;border-radius:50%;background:#09040acc;color:white;font-size:24px";
- const visual=document.createElement("div");visual.style.cssText="height:190px;margin:-16px -16px 0;position:relative;overflow:hidden;border-radius:23px 23px 0 0;background:#07110b;box-shadow:inset 0 -24px 32px #0008";
+ const visual=document.createElement("div");visual.style.cssText="height:250px;margin:-16px -16px 0;position:relative;overflow:hidden;border-radius:23px 23px 0 0;background:#07110b;box-shadow:inset 0 -24px 32px #0008";
  const avatarWrap=document.createElement("div");avatarWrap.style.cssText="position:relative;width:100px;height:100px;margin:-54px auto 9px;z-index:2;border-radius:50%;padding:5px;background:linear-gradient(135deg,#b56aff,#f5d47a,#8d36d4);box-shadow:0 0 0 3px #170824,0 0 22px #d99aff99";
  const avatar=document.createElement("img");avatar.alt="صورة العضو";avatar.style.cssText="width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;background:#28103f;border:2px solid #16091f";avatar.src=person.avatarUrl||"";avatarWrap.append(avatar);
  const name=document.createElement("div");name.textContent=person.name||"عضو";name.style.cssText="font-size:19px;font-weight:900;margin:4px 0 5px;overflow-wrap:anywhere";
