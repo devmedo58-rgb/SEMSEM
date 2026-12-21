@@ -460,6 +460,20 @@ import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2
 const SUPABASE_URL="https://phjqluxvybldyfeqekaw.supabase.co";
 const SUPABASE_KEY="sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
+let semsemaOnlinePresenceTimer=null;
+async function touchSemsemaOnlinePresence(){
+ try{const {data:{session}}=await supabase.auth.getSession();if(!session)return;const {error}=await supabase.rpc("touch_semsema_online_presence");if(error)throw error;}
+ catch(error){console.warn("Online presence heartbeat failed",error);}
+}
+function setSemsemaOnlinePresence(session){
+ if(semsemaOnlinePresenceTimer){clearInterval(semsemaOnlinePresenceTimer);semsemaOnlinePresenceTimer=null;}
+ if(!session)return;
+ touchSemsemaOnlinePresence();
+ semsemaOnlinePresenceTimer=setInterval(touchSemsemaOnlinePresence,30000);
+}
+supabase.auth.onAuthStateChange((_event,session)=>setSemsemaOnlinePresence(session));
+supabase.auth.getSession().then(({data})=>setSemsemaOnlinePresence(data?.session||null)).catch(error=>console.warn("Online presence session check failed",error));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)touchSemsemaOnlinePresence();});
 const params=new URLSearchParams(location.search);
 const roomName=params.get("room")||"semsema-lobby";
 const seatsEl=document.getElementById("seats"),statusEl=document.getElementById("status"),countEl=document.getElementById("count"),feedEl=document.getElementById("feed"),joinBtn=document.getElementById("joinBtn"),micBtn=document.getElementById("micBtn");
