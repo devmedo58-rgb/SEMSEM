@@ -155,6 +155,26 @@ button{cursor:pointer}
 .moment-composer{padding:14px;border:1px solid #70448b;border-radius:18px;background:linear-gradient(145deg,#241039,#14091f);margin-bottom:16px}.moment-composer-title{font-weight:800;color:#f7cb69;font-size:13px;margin-bottom:10px}.moment-composer textarea{width:100%;min-height:75px;resize:vertical;padding:12px;border:1px solid #55366e;border-radius:12px;background:#10051f;color:#fff;font:13px Arial,Tahoma,sans-serif;outline:none}.moment-composer-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}.moment-file-label{padding:9px 11px;border:1px solid #8753a8;border-radius:10px;background:#321747;color:#f2dfff;font-size:11px;font-weight:bold}.moment-file-label input{display:none}.moment-composer-actions>span{flex:1;min-width:90px;color:#bda9ce;font-size:10px;overflow-wrap:anywhere}.moment-composer-actions>button{padding:10px 14px;border:0;border-radius:10px;background:linear-gradient(110deg,#f2c96c,#d99a35);color:#29133a;font-weight:900}.moment-composer-actions>button:disabled{opacity:.5}.moment-composer #homeMomentStatus{font-size:11px;color:#f7cb69;margin-top:8px;min-height:15px}
 .home-moment-card{margin:0 0 15px;border:1px solid #49305f;border-radius:18px;background:linear-gradient(145deg,#20112f,#12091d);overflow:hidden;box-shadow:0 7px 20px #0005}.home-moment-author{display:flex;align-items:center;gap:10px;padding:12px}.home-moment-avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:linear-gradient(145deg,#9b35f5,#542080);border:1px solid #d18aff;font-weight:bold;color:#fff}.home-moment-author-info{flex:1;min-width:0}.home-moment-author-info b,.home-moment-author-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.home-moment-author-info b{font-size:12px}.home-moment-author-info small{font-size:10px;color:#bda9ce;margin-top:4px}.home-moment-delete{border:0;background:#4a1930;color:#ffb5c6;border-radius:9px;padding:7px 10px}.home-moment-media{display:block;width:100%;max-height:520px;object-fit:contain;background:#08040e}.home-moment-caption{padding:11px 13px 5px;font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}.home-moment-actions{display:flex;align-items:center;gap:14px;padding:10px 13px;border-bottom:1px solid #382447}.home-moment-actions button{border:0;background:transparent;color:#e8d6f7;font-size:12px;padding:4px}.home-moment-actions button.liked{color:#ff75b7}.home-moment-comments{padding:10px 12px}.home-moment-comment{font-size:11px;line-height:1.6;color:#e7d8f3;padding:5px 0;overflow-wrap:anywhere}.home-moment-comment b{color:#f7cb69;margin-left:5px}.home-moment-comment time{color:#9d89ad;font-size:9px;margin-right:5px}.home-moment-comment-form{display:flex;gap:7px;margin-top:8px}.home-moment-comment-form input{flex:1;min-width:0;padding:10px;border:1px solid #503466;border-radius:10px;background:#10051f;color:#fff;font-size:12px}.home-moment-comment-form button{border:0;border-radius:10px;padding:0 13px;background:#8131b5;color:#fff;font-weight:bold}.home-moment-empty{padding:28px 12px;text-align:center;color:#c9b6dc;background:#170b27;border:1px dashed #65417c;border-radius:16px;font-size:12px;line-height:1.9}
 </style>
+<style>
+.cosmetic-balance{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;margin-bottom:12px;border:1px solid #79532f;border-radius:13px;background:linear-gradient(110deg,#2b1b30,#392719);font-size:12px}
+.cosmetic-balance span{color:#d9c6e8}.cosmetic-balance b{color:#f6d17c;font-size:13px}
+.cosmetic-shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.cosmetic-shop-tile{min-height:122px;padding:12px 8px;border:1px solid #684181;border-radius:15px;background:linear-gradient(145deg,#2c1741,#160c23);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center}
+.cosmetic-shop-tile>span{font-size:28px}.cosmetic-shop-tile>b{font-size:12px}.cosmetic-shop-tile>small{font-size:10px;line-height:1.5;color:#c9b6dc}
+.cosmetic-shop-note{text-align:center;font-size:10px;color:#bda9d1;margin-top:12px;line-height:1.7}
+.cosmetic-items-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.cosmetic-item{min-width:0;padding:10px 8px;border:1px solid #55346e;border-radius:14px;background:#1b1029;display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px}
+.cosmetic-item-icon{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:30px;border:2px solid #ffffff66;box-shadow:0 0 15px #a34bdd44}
+.cosmetic-chat-preview{width:100%;padding:12px 4px;border-radius:10px;color:#fff;font-size:11px;font-weight:bold;text-shadow:0 1px 3px #000;overflow:hidden}
+.cosmetic-item>b{font-size:12px}.cosmetic-item>small{min-height:29px;font-size:10px;line-height:1.45;color:#c9b6dc}
+.cosmetic-item>strong{font-size:10px;color:#f7d17b}
+.cosmetic-item>button{width:100%;padding:9px 4px;border:0;border-radius:9px;background:#7440a1;color:#fff;font-weight:bold;font-size:11px}
+.cosmetic-item>button.buy{background:linear-gradient(100deg,#d89c3e,#f0cf78);color:#29152e}
+.cosmetic-item>button:disabled{background:#284c39;color:#b9f4d0;opacity:1}
+.cosmetic-owned-row{display:flex;align-items:center;gap:7px;padding:10px 2px;border-bottom:1px solid #392448;font-size:12px}
+.cosmetic-owned-row>span{flex:1}.cosmetic-owned-row>b{font-size:10px;color:#f6d17c}
+.cosmetic-owned-row>button{border:1px solid #765098;border-radius:8px;padding:6px 9px;background:#321b46;color:#fff;font-size:10px}
+</style>
 </head>
 <body>
 <button id="globalCannonBanner" class="global-cannon-banner" type="button" aria-live="polite"></button>
@@ -606,14 +626,86 @@ async function convertMeDiamonds(){
   alert('تم التحويل بنجاح! أضفنا '+Number(result.xcoins_received||0).toLocaleString('en-US')+' Xcoins إلى محفظتك 💜');
  }catch(error){alert(error.message||'تعذر تحويل الألماس');}
 }
+const meCosmeticCategories = {
+ frame:{title:"شراء الإطارات",icon:"🖼️",description:"إطارات تزيّن صورتك الشخصية"},
+ entrance:{title:"شراء الدخوليات",icon:"✨",description:"تأثير يظهر عند دخولك الغرفة"},
+ mic_effect:{title:"شراء تأثيرات المايك",icon:"🎙️",description:"هالات وتأثيرات حول المايك"},
+ chat_bubble:{title:"شراء Chat Bubble",icon:"💬",description:"شريط ملون يظهر خلف رسائلك في الشات"}
+};
 async function openMeBackpack(){
- showMePanel('🎒 الحقيبة','<div class="me-panel-empty">جاري تحميل الهدايا...</div>');
+ showMePanel("🎒 Backpack",'<div class="me-panel-empty">جاري تحميل المتجر...</div>');
+ try{renderMeBackpack(await callMeWallet("cosmetic_catalog"));}
+ catch(error){showMePanel("🎒 Backpack",'<div class="me-panel-empty">'+escapeMeText(error.message)+'</div>');}
+}
+function renderMeBackpack(data){
+ const owned=data.owned||[];
+ const tiles=Object.entries(meCosmeticCategories).map(([key,cat])=>
+  '<button type="button" class="cosmetic-shop-tile" onclick="openMeCosmeticCategory(\''+key+'\')"><span>'+cat.icon+'</span><b>'+cat.title+'</b><small>'+cat.description+'</small></button>'
+ ).join("");
+ showMePanel("🎒 Backpack",
+  '<div class="cosmetic-balance"><span>رصيدك</span><b>🪙 '+Number(data.balance||0).toLocaleString("en-US")+' Xcoins</b></div>'+
+  '<div class="cosmetic-shop-grid">'+tiles+'</div>'+
+  '<button type="button" class="me-panel-action" onclick="openMeCosmeticInventory()">🎒 مخزوني · '+owned.length+' عنصر</button>'+
+  '<button type="button" class="me-panel-action" onclick="openMeGiftInventory()">🎁 هداياي</button>'+
+  '<div class="cosmetic-shop-note">كل المشتريات افتراضية داخل SemsemA، وبتتحفظ على حسابك.</div>');
+}
+async function openMeCosmeticCategory(category){
+ const cat=meCosmeticCategories[category];if(!cat)return;
+ showMePanel(cat.title,'<div class="me-panel-empty">جاري تحميل العناصر...</div>');
  try{
-  const data=await callMeWallet('inventory');
-  const labels={rose:'وردة 🌹',heart:'قلب ❤️',star:'نجمة ⭐',balloon:'بالون 🎈'};
-  const rows=(data.items||[]).map(item=>'<div class="me-panel-row"><span>'+labels[item.gift_code]+'</span><b>× '+Number(item.quantity||0).toLocaleString('en-US')+'</b></div>').join('');
-  showMePanel('🎒 الحقيبة',rows||'<div class="me-panel-empty">الحقيبة فاضية حالياً. الهدايا اللي تكسبها هتظهر هنا.</div>');
- }catch(error){showMePanel('🎒 الحقيبة','<div class="me-panel-empty">'+escapeMeText(error.message)+'</div>');}
+  const data=await callMeWallet("cosmetic_catalog"),ownedMap=new Map((data.owned||[]).map(x=>[x.item_code,x]));
+  const items=(data.catalog||[]).filter(x=>x.category===category);
+  const cards=items.map(item=>{
+   const owned=ownedMap.get(item.code);
+   const action=owned?(owned.equipped?'<button type="button" disabled>✓ مفعّل حالياً</button>':'<button type="button" onclick="equipMeCosmetic(\''+item.code+'\')">تفعيل</button>'):'<button type="button" class="buy" onclick="buyMeCosmetic(\''+item.code+'\','+Number(item.price)+')">شراء</button>';
+   const preview=category==="chat_bubble"?'<div class="cosmetic-chat-preview" style="background:'+escapeMeText(item.color)+'">رسالتك هنا 💬</div>':'<div class="cosmetic-item-icon" style="background:'+escapeMeText(item.color)+'">'+escapeMeText(item.icon)+'</div>';
+   return '<article class="cosmetic-item">'+preview+'<b>'+escapeMeText(item.name)+'</b><small>'+escapeMeText(item.description)+'</small><strong>🪙 '+Number(item.price).toLocaleString("en-US")+' Xcoins</strong>'+action+'</article>';
+  }).join("");
+  showMePanel(cat.title,
+   '<div class="cosmetic-balance"><span>رصيدك الحالي</span><b>🪙 '+Number(data.balance||0).toLocaleString("en-US")+' Xcoins</b></div>'+
+   '<div class="cosmetic-items-grid">'+(cards||'<div class="me-panel-empty">مفيش عناصر في القسم ده حالياً.</div>')+'</div>'+
+   '<button type="button" class="me-panel-action" onclick="openMeBackpack()">‹ رجوع للحقيبة</button>');
+ }catch(error){showMePanel(cat.title,'<div class="me-panel-empty">'+escapeMeText(error.message)+'</div>');}
+}
+async function buyMeCosmetic(itemCode,price){
+ if(!confirm('تأكيد شراء العنصر مقابل '+Number(price).toLocaleString('en-US')+' Xcoins؟'))return;
+ try{
+  await callMeWallet("purchase_cosmetic",{itemCode});
+  alert("تم الشراء بنجاح! العنصر بقى في مخزونك 💜");
+  const category=itemCode.startsWith("frame_")?"frame":itemCode.startsWith("entrance_")?"entrance":itemCode.startsWith("mic_")?"mic_effect":"chat_bubble";
+  await openMeCosmeticCategory(category);
+ }catch(error){alert(error.message||"تعذر إتمام الشراء");}
+}
+async function equipMeCosmetic(itemCode){
+ try{
+  await callMeWallet("equip_cosmetic",{itemCode});
+  const category=itemCode.startsWith("frame_")?"frame":itemCode.startsWith("entrance_")?"entrance":itemCode.startsWith("mic_")?"mic_effect":"chat_bubble";
+  await openMeCosmeticCategory(category);
+ }catch(error){alert(error.message||"تعذر تفعيل العنصر");}
+}
+async function openMeCosmeticInventory(){
+ showMePanel("🎒 مخزوني",'<div class="me-panel-empty">جاري تحميل المشتريات...</div>');
+ try{
+  const data=await callMeWallet("cosmetic_catalog"),catalog=new Map((data.catalog||[]).map(x=>[x.code,x]));
+  const rows=(data.owned||[]).map(owned=>{
+   const item=catalog.get(owned.item_code);if(!item)return "";
+   return '<div class="cosmetic-owned-row"><span>'+escapeMeText(item.icon)+' '+escapeMeText(item.name)+'</span><b>'+(owned.equipped?'✓ مفعّل':'مملوك')+'</b>'+(owned.equipped?'':'<button type="button" onclick="equipMeCosmetic(\''+item.code+'\')">تفعيل</button>')+'</div>';
+  }).join("");
+  showMePanel("🎒 مخزوني",
+   '<div class="cosmetic-balance"><span>رصيدك</span><b>🪙 '+Number(data.balance||0).toLocaleString("en-US")+' Xcoins</b></div>'+
+   (rows||'<div class="me-panel-empty">لسه مشتريتش عناصر. اختار قسم من المتجر وابدأ 💜</div>')+
+   '<button type="button" class="me-panel-action" onclick="openMeBackpack()">‹ رجوع للحقيبة</button>');
+ }catch(error){showMePanel("🎒 مخزوني",'<div class="me-panel-empty">'+escapeMeText(error.message)+'</div>');}
+}
+async function openMeGiftInventory(){
+ showMePanel("🎁 هداياي",'<div class="me-panel-empty">جاري تحميل الهدايا...</div>');
+ try{
+  const data=await callMeWallet("inventory");
+  const labels={rose:"وردة 🌹",heart:"قلب ❤️",star:"نجمة ⭐",balloon:"بالون 🎈"};
+  const rows=(data.items||[]).map(item=>'<div class="me-panel-row"><span>'+labels[item.gift_code]+'</span><b>× '+Number(item.quantity||0).toLocaleString("en-US")+'</b></div>').join("");
+  showMePanel("🎁 هداياي",rows||'<div class="me-panel-empty">مفيش هدايا في مخزونك حالياً.</div>') ;
+  document.getElementById("mePanelBody").insertAdjacentHTML("beforeend",'<button type="button" class="me-panel-action" onclick="openMeBackpack()">‹ رجوع للحقيبة</button>');
+ }catch(error){showMePanel("🎁 هداياي",'<div class="me-panel-empty">'+escapeMeText(error.message)+'</div>');}
 }
 async function openMyRoom(){
  if(!supabaseClient){openAuth();return;}
