@@ -223,7 +223,7 @@ button{cursor:pointer}
  </div>
 </section>
 <section id="meView" class="tab-view secondary-view me-dashboard" hidden>
- <div class="me-topbar"><span class="me-brand-mark">✦</span><span class="me-top-title">My Space</span><button type="button" class="me-search" onclick="openProfileFromMe()" aria-label="الملف الشخصي">⌕</button></div>
+ <div class="me-topbar"><span class="me-brand-mark">✦</span><span class="me-top-title">My Space</span><button type="button" class="me-search" onclick="openMeIdSearch()" aria-label="البحث عن عضو برقم ID" title="بحث عن عضو">⌕</button></div>
  <button type="button" class="me-identity" onclick="openProfileFromMe()"><span class="me-avatar-wrap"><span class="me-avatar" id="meAvatar">DS</span><i>›</i></span><span class="me-identity-copy"><b id="meDisplayName">ضيف SemsemA</b><small id="mePublicId">سجل الدخول لعرض رقم العضوية</small><span class="me-tags"><em>💠 Member</em><em>⭐ Level 1</em></span></span><span class="me-identity-arrow">›</span></button>
  <div class="me-social-stats"><button type="button" onclick="openMeSocialList('friends')"><b id="meFriendsCount">0</b><small>Friends</small></button><button type="button" onclick="openMeSocialList('following')"><b id="meFollowingCount">0</b><small>Following</small></button><button type="button" onclick="openMeSocialList('followers')"><b id="meFollowersCount">0</b><small>Followers</small></button></div>
  <div class="me-wallet-row"><button type="button" class="me-wallet-card" onclick="openMeWallet()"><span class="me-coin-icon">◉</span><span><small>Xcoins</small><b id="meCoins">—</b></span><i>›</i></button><button type="button" class="me-wallet-card" onclick="openMeDiamonds()"><span class="me-diamond-icon">◆</span><span><small>Diamonds</small><b id="meDiamonds">—</b></span><i>›</i></button></div>
@@ -425,6 +425,31 @@ async function loadMeDashboard(){
  }catch(error){console.warn('Me dashboard load failed:',error);idEl.textContent='تعذر تحميل بيانات الحساب';}
 }
 function showMeNotice(feature){alert(feature+' لسه محتاجين نبني نظامه ونربطه بقاعدة البيانات. مش هنعرض بيانات وهمية 💜');}
+function openMeIdSearch(){
+ showMePanel('🔎 البحث عن عضو','<div class="me-panel-sub">اكتب رقم ID العضو للبحث عن حسابه في SemsemA</div>'+
+  '<input id="meMemberIdInput" type="text" inputmode="numeric" autocomplete="off" maxlength="32" placeholder="اكتب رقم ID هنا" style="width:100%;padding:13px;margin:12px 0 8px;border:1px solid #75419b;border-radius:11px;background:#10051f;color:#fff;font-size:16px;direction:ltr;text-align:center">'+
+  '<button class="me-panel-action gold" onclick="searchMeMemberById()">🔍 بحث عن العضو</button>'+
+  '<div id="meMemberSearchResult" class="me-panel-empty">البحث بيتم برقم العضوية فقط.</div>');
+ setTimeout(()=>{const input=document.getElementById('meMemberIdInput');if(input){input.focus();input.addEventListener('keydown',event=>{if(event.key==='Enter')searchMeMemberById();});}},50);
+}
+async function searchMeMemberById(){
+ const input=document.getElementById('meMemberIdInput'),result=document.getElementById('meMemberSearchResult');
+ const memberId=String(input?.value||'').trim();
+ if(!result)return;
+ if(!memberId){result.textContent='اكتب رقم ID الأول.';return;}
+ if(!/^\d{1,32}$/.test(memberId)){result.textContent='رقم ID لازم يكون أرقام فقط.';return;}
+ result.textContent='جاري البحث عن العضو...';
+ try{
+  const {data:p,error}=await supabaseClient.from('profiles').select('id,public_id,display_name,avatar_url').eq('public_id',memberId).maybeSingle();
+  if(error)throw error;
+  if(!p){result.textContent='ملقيناش عضو برقم ID ده. راجع الرقم وجرب تاني.';return;}
+  const name=escapeMeText(p.display_name||'عضو SemsemA'),pid=escapeMeText(p.public_id||memberId);
+  const avatar=p.avatar_url?'<img src="'+escapeMeText(p.avatar_url)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':escapeMeText((p.display_name||'S').trim()[0]||'S');
+  result.innerHTML='<div class="me-social-person" style="text-align:right"><span class="me-social-person-avatar">'+avatar+'</span><span class="me-social-person-info"><b>'+name+'</b><small>ID: '+pid+'</small></span></div>'+
+   '<button class="me-panel-action gold" onclick="openMePublicProfile(\''+String(p.id)+'\')">👤 فتح الملف الشخصي</button>';
+ }catch(error){result.textContent='تعذر البحث: '+(error.message||'حاول مرة تانية');}
+}
+
 async function openMeSocialList(type){
  const config={friends:{title:'👥 الأصدقاء',empty:'لسه مفيش أصدقاء عندك.'},followers:{title:'💜 المتابعون',empty:'لسه مفيش متابعين عندك.'},following:{title:'✨ الأشخاص اللي بتتابعهم',empty:'إنت لسه مش بتتابع حد.'}};
  const selected=config[type];if(!selected)return;
