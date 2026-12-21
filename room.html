@@ -231,9 +231,9 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 .noble-forest:after{z-index:5;height:28%;top:auto;background:linear-gradient(0deg,#020806e8,transparent);}
 .noble-forest .noble-moon{position:absolute;z-index:0;width:48px;height:48px;right:15%;top:12%;border-radius:50%;background:radial-gradient(circle,#fff6ce,#e2d79b88 48%,transparent 72%);filter:drop-shadow(0 0 18px #d9edb688)}
 .noble-forest .noble-mist{position:absolute;z-index:3;left:-30%;right:-30%;bottom:12%;height:27%;background:linear-gradient(90deg,transparent,#c7e6d022,#efffe52b,transparent);filter:blur(8px);animation:nobleMist 8s linear infinite}
-.noble-forest .noble-beast{position:absolute;z-index:1;top:0;bottom:0;width:68%;height:100%;object-fit:cover;object-position:center center;border:0;border-radius:0;filter:saturate(1.16) contrast(1.08) brightness(.86);opacity:1;pointer-events:none;user-select:none}
-.noble-forest .noble-beast.wolf{left:-7%;mask-image:linear-gradient(90deg,#000 0%,#000 68%,transparent 100%);object-position:54% center}
-.noble-forest .noble-beast.lion{right:-7%;mask-image:linear-gradient(270deg,#000 0%,#000 68%,transparent 100%);object-position:48% center}
+.noble-forest .noble-beast{position:absolute;z-index:1;top:0;bottom:0;width:100%;height:100%;object-fit:cover;object-position:center center;border:0;border-radius:0;filter:saturate(1.16) contrast(1.08) brightness(.86);opacity:1;pointer-events:none;user-select:none}
+.noble-forest .noble-beast.wolf{left:0;opacity:.72;mask-image:linear-gradient(90deg,#000 0%,#000 62%,transparent 100%);object-position:54% center}
+.noble-forest .noble-beast.lion{right:0;mask-image:linear-gradient(270deg,#000 0%,#000 62%,transparent 100%);object-position:48% center}
 .noble-forest .noble-beast.video-unavailable{display:none}
 .noble-forest[data-level="1"]{background:linear-gradient(180deg,#071323,#163c32 60%,#07130e)}
 .noble-forest[data-level="1"] .noble-moon{background:radial-gradient(circle,#e7eaff,#a5b6e488 48%,transparent 72%)}
@@ -250,13 +250,15 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 @keyframes nobleMist{from{transform:translateX(-22%)}to{transform:translateX(22%)}}
 @keyframes nobleBeastWalk{0%{transform:translateX(0) scaleX(1)}48%{transform:translateX(155px) scaleX(1)}49%{transform:translateX(155px) scaleX(-1)}100%{transform:translateX(0) scaleX(-1)}}
 @keyframes nobleBeastWalkReverse{0%{transform:translateX(0) scaleX(-1)}50%{transform:translateX(-155px) scaleX(-1)}51%{transform:translateX(-155px) scaleX(1)}100%{transform:translateX(0) scaleX(1)}}
- .noble-entry{position:fixed;z-index:13000;left:50%;top:42%;transform:translate(-50%,-50%) scale(.82);width:min(370px,92vw);height:200px;border:1px solid #e6c36b;border-radius:20px;overflow:hidden;box-shadow:0 12px 55px #000c,0 0 24px #eac45b66;opacity:0;animation:nobleEntryIn .55s ease forwards,nobleEntryOut .65s ease 3.2s forwards;pointer-events:none}
-.noble-entry .noble-entry-label{position:absolute;z-index:8;inset:auto 10px 12px;text-align:center;font-weight:900;color:#fff3c4;text-shadow:0 2px 5px #000;font-size:16px}
-.noble-entry .noble-entry-tag{position:absolute;z-index:8;top:10px;right:12px;padding:5px 10px;border-radius:18px;background:#080a0caa;border:1px solid #f8d77e;color:#ffe7a2;font-size:12px;font-weight:900}
-.noble-entry .noble-entry-avatar{position:absolute;z-index:7;width:65px;height:65px;left:50%;top:43%;transform:translate(-50%,-50%);border-radius:50%;padding:4px;background:linear-gradient(135deg,#fff0a3,#d18a27,#fff5bd);box-shadow:0 0 0 3px #17100b,0 0 22px #ffd36a}
-.noble-entry .noble-entry-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
-@keyframes nobleEntryIn{to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
-@keyframes nobleEntryOut{to{opacity:0;transform:translate(-50%,-58%) scale(1.05)}}
+ .noble-entry{position:fixed;z-index:13000;inset:0;display:flex;align-items:center;justify-content:center;padding:24px 12px;background:radial-gradient(ellipse at center,#07150de8 0%,#020504f5 72%);opacity:0;animation:nobleEntryScreenIn .45s ease forwards,nobleEntryScreenOut .65s ease 3.5s forwards;pointer-events:none}
+.noble-entry:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 25%,#000b 100%);pointer-events:none}
+.noble-entry .noble-entry-video-wrap{position:relative;width:min(760px,94vw);height:min(70vh,620px);min-height:300px;overflow:hidden;border:2px solid #e6c36b;border-radius:26px;background:#030806;box-shadow:0 18px 90px #000,0 0 45px #eac45b88}
+.noble-entry .noble-entry-video{width:100%;height:100%;display:block;object-fit:cover;object-position:center;filter:saturate(1.2) contrast(1.1) brightness(.95)}
+.noble-entry .noble-entry-video-wrap:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#020806e8,transparent 40%,#02080630);pointer-events:none}
+.noble-entry .noble-entry-label{position:absolute;z-index:3;left:12px;right:12px;bottom:22px;text-align:center;font-weight:950;color:#fff3c4;text-shadow:0 3px 9px #000;font-size:clamp(18px,4vw,26px)}
+.noble-entry .noble-entry-tag{position:absolute;z-index:4;top:16px;right:16px;padding:7px 13px;border-radius:18px;background:#080a0cbb;border:1px solid #f8d77e;color:#ffe7a2;font-size:14px;font-weight:950;box-shadow:0 0 18px #e9b94b66}
+@keyframes nobleEntryScreenIn{from{opacity:0}to{opacity:1}}
+@keyframes nobleEntryScreenOut{to{opacity:0}}}
 .seat-mini-forest{height:112px;margin:-20px -18px 14px;border-radius:22px 22px 0 0;overflow:hidden}
 .seat-mini-forest .noble-forest{border-radius:0}
 .seat-mini-noble{display:inline-block;margin-top:5px;padding:3px 9px;border:1px solid #e4c06a;border-radius:14px;color:#ffe4a0;background:#39250c;font-size:10px;font-weight:900}
@@ -1058,16 +1060,18 @@ async function getNobleProfile(identity){
  if(error)throw error;if(data)participantProfiles.set(identity,data);return data;
 }
 function showNobleEntrance(person,profile){
- const level=Math.max(0,Math.min(5,Number(profile?.noble_level)||0));if(!level)return;
- document.querySelector(".noble-entry")?.remove();
- const entry=document.createElement("div");entry.className="noble-entry";
- const scene=buildNobleForest(level);scene.style.position="absolute";scene.style.inset="0";entry.append(scene);
- const tag=document.createElement("div");tag.className="noble-entry-tag";tag.textContent="♛ NOBLE N"+level;
- const avatar=document.createElement("div");avatar.className="noble-entry-avatar";const img=document.createElement("img");img.alt="";img.src=profile?.avatar_url||person?.avatarUrl||"";avatar.append(img);
- const label=document.createElement("div");label.className="noble-entry-label";label.textContent=(profile?.display_name||participantLabel(person))+" دخل الغرفة";
- entry.append(tag,avatar,label);document.body.append(entry);setTimeout(()=>entry.remove(),4000);
-}
-async function showMicNobleCard(person,seatNumber){
+  const level=Math.max(0,Math.min(5,Number(profile?.noble_level)||0));if(!level)return;
+  document.querySelector(".noble-entry")?.remove();
+  const entry=document.createElement("div");entry.className="noble-entry";entry.dataset.level=String(level);
+  const wrap=document.createElement("div");wrap.className="noble-entry-video-wrap";
+  const lion=document.createElement("video");lion.className="noble-entry-video";lion.autoplay=true;lion.muted=true;lion.loop=true;lion.playsInline=true;lion.preload="auto";lion.setAttribute("aria-label","دخولية الأسد الملكية");
+  const source=document.createElement("source");source.src="https://videos.pexels.com/video-files/7710515/7710515-hd_1920_1080_25fps.mp4";source.type="video/mp4";lion.append(source);lion.addEventListener("error",()=>{wrap.style.background="radial-gradient(ellipse at center,#76501e,#080c08 75%)";},{once:true});wrap.append(lion);
+  const tag=document.createElement("div");tag.className="noble-entry-tag";tag.textContent="♛ NOBLE N"+level;
+  const label=document.createElement("div");label.className="noble-entry-label";label.textContent=(profile?.display_name||participantLabel(person))+" دخل الغرفة";
+  wrap.append(tag,label);entry.append(wrap);document.body.append(entry);lion.play().catch(()=>{});
+  setTimeout(()=>{if(entry.isConnected)entry.remove();},4300);
+ }
+function showMicNobleCard(person,seatNumber){
  if(!person||!person.identity||!supabase)return;
  document.getElementById("micNobleCardBackdrop")?.remove();
  const backdrop=document.createElement("div");backdrop.id="micNobleCardBackdrop";
