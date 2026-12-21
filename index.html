@@ -174,6 +174,16 @@ button{cursor:pointer}
 .cosmetic-owned-row{display:flex;align-items:center;gap:7px;padding:10px 2px;border-bottom:1px solid #392448;font-size:12px}
 .cosmetic-owned-row>span{flex:1}.cosmetic-owned-row>b{font-size:10px;color:#f6d17c}
 .cosmetic-owned-row>button{border:1px solid #765098;border-radius:8px;padding:6px 9px;background:#321b46;color:#fff;font-size:10px}
+.cosmetic-inventory-tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0 12px;scrollbar-width:none}
+.cosmetic-inventory-tab{flex:0 0 auto;padding:8px 11px;border:1px solid #765098;border-radius:18px;background:#21102f;color:#e9d8ff;font-size:10px}
+.cosmetic-inventory-tab.active{background:linear-gradient(110deg,#7434a5,#a34bdd);border-color:#d5a4ff;color:#fff}
+.cosmetic-owned-card{display:flex;align-items:center;gap:9px;padding:10px 2px;border-bottom:1px solid #392448}
+.cosmetic-inventory-icon{width:43px;height:43px;flex:0 0 43px;border-radius:50%;display:grid;place-items:center;font-size:22px;border:1px solid #ffffff66}
+.cosmetic-inventory-preview{width:58px;flex:0 0 58px;padding:9px 3px;border-radius:8px;text-align:center;font-size:9px;font-weight:bold;color:white;text-shadow:0 1px 3px #000}
+.cosmetic-owned-info{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.cosmetic-owned-info b{font-size:11px}.cosmetic-owned-info small{font-size:9px;color:#cbb6e0}.cosmetic-owned-info strong{font-size:9px;color:#f6d17c}
+.cosmetic-owned-card>button{flex:0 0 auto;border:1px solid #765098;border-radius:8px;padding:7px 9px;background:#321b46;color:#fff;font-size:10px}
+.cosmetic-owned-card>button:disabled{background:#284c39;border-color:#47765c;color:#b9f4d0}
 </style>
 </head>
 <body>
@@ -645,7 +655,7 @@ function renderMeBackpack(data){
  showMePanel("🎒 Backpack",
   '<div class="cosmetic-balance"><span>رصيدك</span><b>🪙 '+Number(data.balance||0).toLocaleString("en-US")+' Xcoins</b></div>'+
   '<div class="cosmetic-shop-grid">'+tiles+'</div>'+
-  '<button type="button" class="me-panel-action" onclick="openMeCosmeticInventory()">🎒 مخزوني · '+owned.length+' عنصر</button>'+
+  '<button type="button" class="me-panel-action" onclick="openMeCosmeticInventory()">🎒 مؤثراتي · '+owned.length+' عنصر</button>'+
   '<button type="button" class="me-panel-action" onclick="openMeGiftInventory()">🎁 هداياي</button>'+
   '<div class="cosmetic-shop-note">كل المشتريات افتراضية داخل SemsemA، وبتتحفظ على حسابك.</div>');
 }
@@ -683,19 +693,21 @@ async function equipMeCosmetic(itemCode){
   await openMeCosmeticCategory(category);
  }catch(error){alert(error.message||"تعذر تفعيل العنصر");}
 }
-async function openMeCosmeticInventory(){
- showMePanel("🎒 مخزوني",'<div class="me-panel-empty">جاري تحميل المشتريات...</div>');
+async function openMeCosmeticInventory(filter="all"){
+ showMePanel("🎒 مؤثراتي",'<div class="me-panel-empty">جاري تحميل كل العناصر اللي معاك...</div>');
  try{
   const data=await callMeWallet("cosmetic_catalog"),catalog=new Map((data.catalog||[]).map(x=>[x.code,x]));
-  const rows=(data.owned||[]).map(owned=>{
-   const item=catalog.get(owned.item_code);if(!item)return "";
-   return '<div class="cosmetic-owned-row"><span>'+escapeMeText(item.icon)+' '+escapeMeText(item.name)+'</span><b>'+(owned.equipped?'✓ مفعّل':'مملوك')+'</b>'+(owned.equipped?'':'<button type="button" onclick="equipMeCosmetic(\''+item.code+'\')">تفعيل</button>')+'</div>';
+  const owned=(data.owned||[]).map(x=>({...x,item:catalog.get(x.item_code)})).filter(x=>x.item);
+  const filters=[["all","الكل"],["frame","الإطارات"],["entrance","الدخوليات"],["mic_effect","تأثيرات المايك"],["chat_bubble","Chat Bubble"]];
+  const tabs=filters.map(([key,label])=>'<button type="button" class="cosmetic-inventory-tab '+(filter===key?'active':'')+'" onclick="openMeCosmeticInventory(\''+key+'\')">'+label+'</button>').join("");
+  const shown=filter==="all"?owned:owned.filter(x=>x.category===filter);
+  const rows=shown.map(entry=>{
+   const item=entry.item;
+   const preview=entry.category==="chat_bubble"?'<div class="cosmetic-inventory-preview" style="background:'+escapeMeText(item.color)+'">رسالتك هنا 💬</div>':'<span class="cosmetic-inventory-icon" style="background:'+escapeMeText(item.color)+'">'+escapeMeText(item.icon)+'</span>';
+   return '<article class="cosmetic-owned-card">'+preview+'<div class="cosmetic-owned-info"><b>'+escapeMeText(item.name)+'</b><small>'+escapeMeText(meCosmeticCategories[entry.category]?.title||entry.category)+'</small><strong>'+(entry.equipped?'✓ مفعّل حالياً':'موجود في مخزونك')+'</strong></div>'+(entry.equipped?'<button type="button" disabled>مفعّل</button>':'<button type="button" onclick="equipMeCosmetic(\''+item.code+'\')">تفعيل</button>')+'</article>';
   }).join("");
-  showMePanel("🎒 مخزوني",
-   '<div class="cosmetic-balance"><span>رصيدك</span><b>🪙 '+Number(data.balance||0).toLocaleString("en-US")+' Xcoins</b></div>'+
-   (rows||'<div class="me-panel-empty">لسه مشتريتش عناصر. اختار قسم من المتجر وابدأ 💜</div>')+
-   '<button type="button" class="me-panel-action" onclick="openMeBackpack()">‹ رجوع للحقيبة</button>');
- }catch(error){showMePanel("🎒 مخزوني",'<div class="me-panel-empty">'+escapeMeText(error.message)+'</div>');}
+  showMePanel("🎒 مؤثراتي",'<div class="cosmetic-balance"><span>كل العناصر المملوكة</span><b>'+owned.length+' عنصر</b></div><div class="cosmetic-inventory-tabs">'+tabs+'</div>'+(rows||'<div class="me-panel-empty">مفيش عناصر في القسم ده لسه.</div>')+'<button type="button" class="me-panel-action" onclick="openMeBackpack()">‹ رجوع للحقيبة</button>');
+ }catch(error){showMePanel("🎒 مؤثراتي",'<div class="me-panel-empty">'+escapeMeText(error.message)+'</div>');}
 }
 async function openMeGiftInventory(){
  showMePanel("🎁 هداياي",'<div class="me-panel-empty">جاري تحميل الهدايا...</div>');
