@@ -403,10 +403,10 @@ async function loadHomeMoments(){
   rows.forEach(row=>{
    const profile=profiles.get(row.user_id)||{},card=document.createElement('article');card.className='home-moment-card';
    const head=document.createElement('div');head.className='home-moment-author';
-   const avatar=profile.avatar_url?document.createElement('img'):document.createElement('div');avatar.className='home-moment-avatar';
+   const authorAnonymous=!!profile.vip20_anonymous_everywhere&&profile.id!==user.id;const shownAuthor=authorAnonymous?'Anonymous':(profile.display_name||'عضو سمسم');
+   const avatar=profile.avatar_url&&!authorAnonymous?document.createElement('img'):document.createElement('div');avatar.className='home-moment-avatar';
    if(profile.avatar_url&&!authorAnonymous){avatar.src=profile.avatar_url;avatar.alt='';}else avatar.textContent=authorAnonymous?'👤':(shownAuthor||'S').trim()[0]||'S';
    const info=document.createElement('div');info.className='home-moment-author-info';
-   const authorAnonymous=!!profile.vip20_anonymous_everywhere&&profile.id!==user.id;const shownAuthor=authorAnonymous?'Anonymous':(profile.display_name||'عضو سمسم');
    const name=document.createElement('b');name.textContent=shownAuthor;
    const date=document.createElement('small');date.textContent=new Date(row.created_at).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'});
    info.append(name,date);head.append(avatar,info);
@@ -1019,7 +1019,7 @@ async function loadPublicRooms(){
  if(error){list.innerHTML='<p class="room-loading">تعذر تحميل الغرف: '+String(error.message||"حاول تحديث الصفحة")+'</p>';return;}
  const ownerIds=[...new Set((rooms||[]).map(r=>r.owner_id).filter(Boolean))];
  const [profilesResult,friendsResult,followsResult]=await Promise.all([
-  ownerIds.length?supabaseClient.from("profiles").select("id,display_name,avatar_url").in("id",ownerIds):Promise.resolve({data:[],error:null}),
+  ownerIds.length?supabaseClient.from("profiles").select("id,display_name,avatar_url,vip20_anonymous_everywhere").in("id",ownerIds):Promise.resolve({data:[],error:null}),
   supabaseClient.from("friends").select("user_id,friend_id").or("user_id.eq."+user.id+",friend_id.eq."+user.id),
   supabaseClient.from("user_follows").select("followed_id").eq("follower_id",user.id)
  ]);
@@ -1027,7 +1027,7 @@ async function loadPublicRooms(){
  const profiles=new Map((profilesResult.data||[]).map(p=>[p.id,p]));
  homeFriendsCache=new Set((friendsResult.data||[]).map(f=>f.user_id===user.id?f.friend_id:f.user_id));
  homeFollowingCache=new Set((followsResult.data||[]).map(f=>f.followed_id));
- homeRoomsCache=(rooms||[]).map(r=>{const p=profiles.get(r.owner_id)||{};return {...r,ownerName:p.display_name||"عضو SemsemA",ownerAvatar:p.avatar_url||""};});
+ homeRoomsCache=(rooms||[]).map(r=>{const p=profiles.get(r.owner_id)||{},anonymous=!!p.vip20_anonymous_everywhere&&r.owner_id!==user.id;return {...r,ownerName:anonymous?"Anonymous":(p.display_name||"عضو SemsemA"),ownerAvatar:anonymous?"":(p.avatar_url||"")};});
  const {data:presenceData,error:presenceError}=await supabaseClient.functions.invoke("room-presence",{body:{roomIds:(rooms||[]).map(r=>r.room_id)}});
  if(presenceError){console.error("Room presence unavailable:",presenceError);}
  homePresenceCache=presenceData?.presence||{};
