@@ -1436,7 +1436,8 @@ function drawSeats(){
    else avatar.textContent=person?(person.isLocal?"👑":"👤"):(seatMuted?"🔇":(seatLocked?"🔒🪑":(openMicSeats.has(i+1)?"🔓🎙️":"🪑")));
    if(micEffect){avatar.style.overflow="visible";const ring=avatar.querySelector(".mic-effect-ring");if(ring)avatar.append(ring);}
   if(person&&vip19MicChairsByIdentity.has(person.identity)){const chair=document.createElement("span");chair.className="vip19-mic-chair-back";chair.setAttribute("aria-hidden","true");seat.append(chair);}
-  if(person&&vip19RedGreenRingsByIdentity.has(person.identity)){avatar.style.overflow="visible";const ring=document.createElement("span");ring.className="mic-effect-ring vip19_redgreen_ring";ring.setAttribute("aria-hidden","true");avatar.append(ring);}
+  const vip19RingActive=!!person&&person.isMicrophoneEnabled&&activeSpeakerIdentities.has(person.identity)&&vip19RedGreenRingsByIdentity.has(person.identity);
+  if(vip19RingActive){avatar.style.overflow="visible";const ring=document.createElement("span");ring.className="mic-effect-ring vip19_redgreen_ring";ring.setAttribute("aria-hidden","true");avatar.append(ring);}
   const num=document.createElement("span");num.className="seat-num";num.textContent=String(i+1);
   const name=document.createElement("span");name.className="seat-name";if(person&&vipNameGlowByIdentity.has(person.identity))name.classList.add("vip-name-glow");name.textContent=person?participantLabel(person):(seatMuted?"المايك عليه ميوت 🔇":(seatLocked?"الميكروفون مقفول 🔒":(openMicSeats.has(i+1)?"مايك مفتوح 🎙️":"اضغط للصعود")));
   seat.append(avatar,num);
