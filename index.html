@@ -362,6 +362,20 @@ const supabaseClient = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
   : null;
 
+let semsemaOnlinePresenceTimer=null;
+async function touchSemsemaOnlinePresence(){
+ if(!supabaseClient)return;
+ try{const {data:{session}}=await supabaseClient.auth.getSession();if(!session)return;const {error}=await supabaseClient.rpc('touch_semsema_online_presence');if(error)throw error;}
+ catch(error){console.warn('Online presence heartbeat failed',error);}
+}
+function setSemsemaOnlinePresence(session){
+ if(semsemaOnlinePresenceTimer){clearInterval(semsemaOnlinePresenceTimer);semsemaOnlinePresenceTimer=null;}
+ if(!session)return;
+ touchSemsemaOnlinePresence();
+ semsemaOnlinePresenceTimer=setInterval(touchSemsemaOnlinePresence,30000);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)touchSemsemaOnlinePresence();});
+
 let homeMomentUser=null;
 async function loadHomeMoments(){
  const feed=document.getElementById('homeMomentFeed');if(!feed||!supabaseClient)return;
@@ -1049,6 +1063,7 @@ async function updateAuthStatus(){
   const {data:{session},error}=await supabaseClient.auth.getSession();
   if(error){showMessage('تعذر التحقق من الحساب: '+error.message);return;}
   showSessionStatus(session);
+  setSemsemaOnlinePresence(session);
   if(session?.access_token){supabaseClient.realtime.setAuth(session.access_token);connectSemsemaLevelNotifications(session.user.id);}
 }
 function showSessionStatus(session){
@@ -1331,7 +1346,7 @@ async function connectSemsemaLevelNotifications(userId){
 }
 
 if(supabaseClient){
-  supabaseClient.auth.onAuthStateChange((_event,session)=>{showSessionStatus(session);if(session?.access_token)supabaseClient.realtime.setAuth(session.access_token);loadPublicRooms();if(session){connectGlobalCannonFeed();connectSemsemaLevelNotifications(session.user.id);}else{if(semsemaLevelChannel)supabaseClient.removeChannel(semsemaLevelChannel);semsemaLevelChannel=null;semsemaLevelUserId=null;semsemaLevelBaseline=null;}});
+  supabaseClient.auth.onAuthStateChange((_event,session)=>{showSessionStatus(session);setSemsemaOnlinePresence(session);if(session?.access_token)supabaseClient.realtime.setAuth(session.access_token);loadPublicRooms();if(session){connectGlobalCannonFeed();connectSemsemaLevelNotifications(session.user.id);}else{if(semsemaLevelChannel)supabaseClient.removeChannel(semsemaLevelChannel);semsemaLevelChannel=null;semsemaLevelUserId=null;semsemaLevelBaseline=null;}});
   publicRoomsChannel=supabaseClient
     .channel('public-rooms-list')
     .on('postgres_changes',{event:'*',schema:'public',table:'rooms'},()=>loadPublicRooms())
