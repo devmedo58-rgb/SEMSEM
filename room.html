@@ -1413,8 +1413,6 @@ function drawSeats(){
   seat.append(avatar,num);
   if(person){if(!seatStartedAt.has(person.identity))seatStartedAt.set(person.identity,Date.now());const counter=document.createElement("span");counter.className="seat-counter";counter.dataset.identity=person.identity;counter.innerHTML='<span class="counter-time"></span> · <span class="counter-points"></span>';seat.append(counter);}
   seat.append(name);
-  if(person){const seatRank=document.createElement("div");seatRank.className="seat-rank-badges";const vipLevel=Number(vipBadgesByIdentity.get(person.identity)||0);if(vipLevel>0){const vip=document.createElement("span");vip.className="seat-vip-logo";vip.textContent="VIP "+vipLevel;seatRank.append(vip);}if(vipUniqueIdByIdentity.has(person.identity)){const unique=document.createElement("span");unique.className="seat-unique-logo";unique.textContent="✦ UNIQUE 15";seatRank.append(unique);}if(seatRank.childElementCount)seat.append(seatRank);}
-
   if(seatMuted){const mute=document.createElement("span");mute.className="mic-state";mute.textContent="🔇";mute.title="المايك عليه ميوت من الإدارة";seat.append(mute);}
    else if(seatLocked&&person){const lock=document.createElement("span");lock.className="mic-state";lock.textContent="🔒";seat.append(lock);}
   else if(person){const mic=document.createElement("span");mic.className="mic-state";mic.textContent="🎙️";seat.append(mic);}
