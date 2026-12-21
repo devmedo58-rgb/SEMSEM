@@ -389,7 +389,7 @@ async function loadHomeMoments(){
   if(!rows?.length){feed.innerHTML='<div class="home-moment-empty">لسه مفيش لحظات منشورة 💜<br>كن أول واحد يشارك صورة أو فيديو مع المجتمع!</div>';return;}
   const ids=[...new Set(rows.map(x=>x.user_id))],momentIds=rows.map(x=>x.id);
   const [profilesRes,likesRes,commentsRes]=await Promise.all([
-   supabaseClient.from('profiles').select('id,display_name,avatar_url').in('id',ids),
+   supabaseClient.from('profiles').select('id,display_name,avatar_url,vip20_anonymous_everywhere').in('id',ids),
    supabaseClient.from('profile_moment_likes').select('moment_id,user_id').in('moment_id',momentIds),
    supabaseClient.from('profile_moment_comments').select('id,moment_id,user_id,body,created_at').in('moment_id',momentIds).order('created_at',{ascending:true}).limit(200)
   ]);
@@ -398,15 +398,16 @@ async function loadHomeMoments(){
   const likes=likesRes.data||[],comments=commentsRes.data||[];
   const commentUserIds=[...new Set(comments.map(c=>c.user_id))];
   let commentProfiles=new Map();
-  if(commentUserIds.length){const {data:cp,error:ce}=await supabaseClient.from('profiles').select('id,display_name').in('id',commentUserIds);if(ce)throw ce;commentProfiles=new Map((cp||[]).map(p=>[p.id,p]));}
+  if(commentUserIds.length){const {data:cp,error:ce}=await supabaseClient.from('profiles').select('id,display_name,vip20_anonymous_everywhere').in('id',commentUserIds);if(ce)throw ce;commentProfiles=new Map((cp||[]).map(p=>[p.id,p]));}
   feed.innerHTML='';
   rows.forEach(row=>{
    const profile=profiles.get(row.user_id)||{},card=document.createElement('article');card.className='home-moment-card';
    const head=document.createElement('div');head.className='home-moment-author';
    const avatar=profile.avatar_url?document.createElement('img'):document.createElement('div');avatar.className='home-moment-avatar';
-   if(profile.avatar_url){avatar.src=profile.avatar_url;avatar.alt='';}else avatar.textContent=(profile.display_name||'S').trim()[0]||'S';
+   if(profile.avatar_url&&!authorAnonymous){avatar.src=profile.avatar_url;avatar.alt='';}else avatar.textContent=authorAnonymous?'👤':(shownAuthor||'S').trim()[0]||'S';
    const info=document.createElement('div');info.className='home-moment-author-info';
-   const name=document.createElement('b');name.textContent=profile.display_name||'عضو سمسم';
+   const authorAnonymous=!!profile.vip20_anonymous_everywhere&&profile.id!==user.id;const shownAuthor=authorAnonymous?'Anonymous':(profile.display_name||'عضو سمسم');
+   const name=document.createElement('b');name.textContent=shownAuthor;
    const date=document.createElement('small');date.textContent=new Date(row.created_at).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'});
    info.append(name,date);head.append(avatar,info);
    if(row.user_id===user.id){const del=document.createElement('button');del.className='home-moment-delete';del.textContent='حذف';del.onclick=()=>deleteHomeMoment(row.id,row.image_path,card);head.append(del);}
@@ -421,7 +422,7 @@ async function loadHomeMoments(){
    const commentCount=document.createElement('span');commentCount.style.cssText='font-size:11px;color:#c9b6dc';commentCount.textContent='💬 '+postComments.length+' تعليق';
    actions.append(like,commentCount);card.append(actions);
    const commentsBox=document.createElement('div');commentsBox.className='home-moment-comments';
-   postComments.slice(-8).forEach(c=>{const line=document.createElement('div');line.className='home-moment-comment';const b=document.createElement('b');b.textContent=(commentProfiles.get(c.user_id)?.display_name||'عضو')+':';const body=document.createElement('span');body.textContent=c.body;line.append(b,body);commentsBox.append(line);});
+   postComments.slice(-8).forEach(c=>{const line=document.createElement('div');line.className='home-moment-comment';const commentProfile=commentProfiles.get(c.user_id)||{};const b=document.createElement('b');b.textContent=(commentProfile.vip20_anonymous_everywhere&&c.user_id!==user.id?'Anonymous':(commentProfile.display_name||'عضو'))+':';const body=document.createElement('span');body.textContent=c.body;line.append(b,body);commentsBox.append(line);});
    const form=document.createElement('form');form.className='home-moment-comment-form';const input=document.createElement('input');input.maxLength=500;input.placeholder='اكتب تعليق...';input.required=true;const send=document.createElement('button');send.type='submit';send.textContent='إرسال';form.append(input,send);form.onsubmit=async e=>{e.preventDefault();await addHomeMomentComment(row.id,input,send);};commentsBox.append(form);card.append(commentsBox);feed.append(card);
   });
  }catch(error){console.error('Home Moment load failed',error);feed.innerHTML='<div class="home-moment-empty">تعذر تحميل اللحظات: '+String(error.message||'حاول مرة تانية').replace(/[<>&"]/g,'')+'</div>';}
@@ -501,6 +502,7 @@ function openMeIdSearch(){
   '<div id="meMemberSearchResult" class="me-panel-empty">البحث بيتم برقم العضوية فقط.</div>');
  setTimeout(()=>{const input=document.getElementById('meMemberIdInput');if(input){input.focus();input.addEventListener('keydown',event=>{if(event.key==='Enter')searchMeMemberById();});}},50);
 }
+function vip20PublicName(profile,viewerId){return profile?.vip20_anonymous_everywhere&&profile.id!==viewerId?'Anonymous':(profile?.display_name||'عضو SemsemA');}
 async function searchMeMemberById(){
  const input=document.getElementById('meMemberIdInput'),result=document.getElementById('meMemberSearchResult');
  const memberId=String(input?.value||'').trim();
@@ -509,11 +511,12 @@ async function searchMeMemberById(){
  if(!/^\d{1,32}$/.test(memberId)){result.textContent='رقم ID لازم يكون أرقام فقط.';return;}
  result.textContent='جاري البحث عن العضو...';
  try{
-  const {data:p,error}=await supabaseClient.from('profiles').select('id,public_id,display_name,avatar_url').eq('public_id',memberId).maybeSingle();
+  const {data:p,error}=await supabaseClient.from('profiles').select('id,public_id,display_name,avatar_url,vip20_anonymous_everywhere').eq('public_id',memberId).maybeSingle();
   if(error)throw error;
   if(!p){result.textContent='ملقيناش عضو برقم ID ده. راجع الرقم وجرب تاني.';return;}
-  const name=escapeMeText(p.display_name||'عضو SemsemA'),pid=escapeMeText(p.public_id||memberId);
-  const avatar=p.avatar_url?'<img src="'+escapeMeText(p.avatar_url)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':escapeMeText((p.display_name||'S').trim()[0]||'S');
+  const {data:{user:viewer}}=await supabaseClient.auth.getUser();const anonymous=!!p.vip20_anonymous_everywhere&&p.id!==viewer?.id;
+  const shownName=anonymous?'Anonymous':(p.display_name||'عضو SemsemA'),name=escapeMeText(shownName),pid=escapeMeText(p.public_id||memberId);
+  const avatar=anonymous?'👤':(p.avatar_url?'<img src="'+escapeMeText(p.avatar_url)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':escapeMeText((shownName||'S').trim()[0]||'S'));
   result.innerHTML='<div class="me-social-person" style="text-align:right"><span class="me-social-person-avatar">'+avatar+'</span><span class="me-social-person-info"><b>'+name+'</b><small>ID: '+pid+'</small></span></div>'+
    '<button class="me-panel-action gold" onclick="openMePublicProfile(\''+String(p.id)+'\')">👤 فتح الملف الشخصي</button>';
  }catch(error){result.textContent='تعذر البحث: '+(error.message||'حاول مرة تانية');}
@@ -538,13 +541,14 @@ async function openMeSocialList(type){
    ids=[...new Set((data||[]).map(row=>row[field]).filter(id=>id&&id!==user.id))];
   }
   if(!ids.length){showMePanel(selected.title,'<div class="me-panel-empty">'+selected.empty+'</div>');return;}
-  const {data:profiles,error:profileError}=await supabaseClient.from('profiles').select('id,public_id,display_name,avatar_url').in('id',ids);
+  const {data:profiles,error:profileError}=await supabaseClient.from('profiles').select('id,public_id,display_name,avatar_url,vip20_anonymous_everywhere').in('id',ids);
   if(profileError)throw profileError;
   const byId=new Map((profiles||[]).map(p=>[p.id,p]));
   const rows=ids.map(id=>{
    const p=byId.get(id);if(!p)return '';
-   const name=escapeMeText(p.display_name||'عضو سمسم'),publicId=escapeMeText(p.public_id||'عضو SemsemA');
-   const avatar=p.avatar_url?'<img src="'+escapeMeText(p.avatar_url)+'" alt="" loading="lazy">':escapeMeText((p.display_name||'S').trim()[0]||'S');
+   const anonymous=!!p.vip20_anonymous_everywhere&&p.id!==user.id;const shownName=anonymous?'Anonymous':(p.display_name||'عضو سمسم');
+   const name=escapeMeText(shownName),publicId=escapeMeText(p.public_id||'عضو SemsemA');
+   const avatar=anonymous?'👤':(p.avatar_url?'<img src="'+escapeMeText(p.avatar_url)+'" alt="" loading="lazy">':escapeMeText((shownName||'S').trim()[0]||'S'));
    return '<div class="me-social-person" data-user-id="'+id+'"><button type="button" class="me-social-person-avatar" onclick="openMeFriendActions(\''+id+'\')">'+avatar+'</button><span class="me-social-person-info"><b>'+name+'</b><small>'+publicId+'</small></span></div>';
   }).join('');
   showMePanel(selected.title,rows||'<div class="me-panel-empty">'+selected.empty+'</div>');
@@ -1218,9 +1222,9 @@ async function loadDirectFriends(){
  if(error){list.innerHTML='<p class="dm-empty">تعذر تحميل الأصدقاء: '+String(error.message).replace(/[<>&"]/g,"")+'</p>';return;}
  const ids=[...new Set((requests||[]).map(r=>r.sender_id===user.id?r.receiver_id:r.sender_id).filter(id=>id&&id!==user.id))];
  if(!ids.length){dmFriends=[];list.innerHTML='<p class="dm-empty">مفيش أصدقاء مقبولين لسه. الرسائل الخاصة متاحة بعد قبول طلب الصداقة 💜</p>';return;}
- const {data:profiles,error:profileError}=await supabaseClient.from("profiles").select("id,public_id,display_name,avatar_url").in("id",ids);
+ const {data:profiles,error:profileError}=await supabaseClient.from("profiles").select("id,public_id,display_name,avatar_url,vip20_anonymous_everywhere").in("id",ids);
  if(profileError){list.innerHTML='<p class="dm-empty">تعذر تحميل بيانات الأصدقاء.</p>';return;}
- dmFriends=(profiles||[]).map(p=>({id:p.id,name:p.display_name||"عضو سمسم",publicId:p.public_id||"",avatar:p.avatar_url||""}));
+ dmFriends=(profiles||[]).map(p=>({id:p.id,name:p.vip20_anonymous_everywhere&&p.id!==user.id?"Anonymous":(p.display_name||"عضو سمسم"),publicId:p.public_id||"",avatar:p.vip20_anonymous_everywhere&&p.id!==user.id?"":(p.avatar_url||""),anonymous:!!p.vip20_anonymous_everywhere&&p.id!==user.id}));
  renderDirectFriends();
 }
 function renderDirectFriends(){
@@ -1228,7 +1232,7 @@ function renderDirectFriends(){
  if(!dmFriends.length){list.innerHTML='<p class="dm-empty">مفيش أصدقاء متاحين للمراسلة.</p>';return;}
  dmFriends.forEach(friend=>{
   const button=document.createElement("button");button.type="button";button.className="dm-friend"+(dmActiveFriend?.id===friend.id?" active":"");button.onclick=()=>openDirectConversation(friend.id);
-  const avatar=document.createElement("span");avatar.className="dm-friend-avatar";avatar.textContent=(friend.name.trim()[0]||"S").toUpperCase();
+  const avatar=document.createElement("span");avatar.className="dm-friend-avatar";avatar.textContent=friend.anonymous?"👤":(friend.name.trim()[0]||"S").toUpperCase();
   const info=document.createElement("span");info.className="dm-friend-info";
   const name=document.createElement("b");name.textContent=friend.name;
   const id=document.createElement("small");id.textContent=friend.publicId||"عضو سمسم";
