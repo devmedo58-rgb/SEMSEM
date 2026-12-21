@@ -296,7 +296,7 @@ button{cursor:pointer}
   <div class="vip-section-title">Upcoming privileges</div><div class="vip-benefit-grid" id="vipUpcoming"></div>
   <div class="vip-rule-copy">VIP EXP التجريبي فقط: كل 1 Xcoin من شحن الاختبار يمنح 1 VIP EXP. لا توجد مدفوعات حقيقية مفعّلة حاليًا.</div>
  </div>
- <div id="vipMyPane" style="display:none"><div class="vip-my-card"><h3 id="vipMyTitle">My VIP privileges</h3><div class="vip-benefit-grid" id="vipMyBenefits"></div><p class="vip-muted" id="vipMyExpiry"></p><button type="button" class="vip-view-visitors" onclick="openVipVisitors()">👀 مشاهدة زوار ملفي الشخصي</button><div class="vip-privacy-box"><h4>🔒 إعدادات الخصوصية</h4><label><input id="vipHideLastOnline" type="checkbox" onchange="saveVipPrivacySettings()"> إخفاء آخر ظهور (VIP 2)</label><label><input id="vipHideAge" type="checkbox" onchange="saveVipPrivacySettings()"> إخفاء العمر (VIP 3)</label><small id="vipPrivacyStatus">إعدادات الخصوصية الخاصة بحسابك.</small></div></div></div>
+ <div id="vipMyPane" style="display:none"><div class="vip-my-card"><h3 id="vipMyTitle">My VIP privileges</h3><div class="vip-benefit-grid" id="vipMyBenefits"></div><p class="vip-muted" id="vipMyExpiry"></p><button type="button" class="vip-view-visitors" onclick="openVipVisitors()">👀 مشاهدة زوار ملفي الشخصي</button><div class="vip-privacy-box"><h4>🔒 إعدادات الخصوصية</h4><label><input id="vipHideLastOnline" type="checkbox" onchange="saveVipPrivacySettings()"> إخفاء آخر ظهور (VIP 2)</label><label><input id="vipHideAge" type="checkbox" onchange="saveVipPrivacySettings()"> إخفاء العمر (VIP 3)</label><label><input id="vipAnonymousRanking" type="checkbox" onchange="saveVipRankingPrivacy()"> إخفاء اسمي وصورتي من الترتيب (VIP 11)</label><small id="vipPrivacyStatus">إعدادات الخصوصية الخاصة بحسابك.</small></div></div></div>
  <div id="vipRulesPane" style="display:none"><div class="vip-rule-copy"><b>How to get VIP Exp?</b><p>VIP EXP is earned from recharge: 1 coin = 1 VIP EXP. EXP is used to upgrade VIP level. Refunded recharge EXP is deducted from VIP EXP. In SemsemA, this phase uses demo top-ups only; real payment integration is deferred.</p></div><div class="vip-section-title">VIP Exp of upgrade and maintain required for each level</div><div class="vip-table-wrap"><table class="vip-rules-table"><thead><tr><th>Level</th><th>Total recharge coins</th><th>Upgrade VIP Exp</th><th>Maintain VIP Exp</th></tr></thead><tbody id="vipRulesBody"></tbody></table></div><div class="vip-rule-copy"><b>VIP validity period</b><p>Each VIP level is valid for 30 days. During the 30-day period, if VIP EXP reaches the upgrade requirement, VIP level is upgraded immediately and the required EXP is deducted. At expiry, if remaining EXP reaches the maintenance requirement, the requirement is deducted and the VIP level is renewed for another 30 days. If the maintenance requirement is not met, the VIP level drops by one and the remaining VIP EXP stays in the balance.</p></div></div>
 </div></section>
 <div class="noble-detail" id="nobleDetail" onclick="if(event.target===this)closeNobleDetail()"><div class="noble-detail-card"><button class="noble-detail-close" onclick="closeNobleDetail()">×</button><div class="noble-detail-art" id="nobleDetailArt">♛</div><h3 id="nobleDetailTitle"></h3><p id="nobleDetailText"></p></div></div>
@@ -831,10 +831,10 @@ async function loadVipStatus(){const {data,error}=await supabaseClient.rpc('get_
 async function loadVipPrivacySettings(){
  const status=document.getElementById('vipPrivacyStatus');try{
   const {data:{user}}=await supabaseClient.auth.getUser();if(!user)throw new Error('سجل الدخول الأول');
-  const {data,error}=await supabaseClient.from('profiles').select('vip_hide_last_online,vip_hide_age').eq('id',user.id).single();if(error)throw error;
+  const {data,error}=await supabaseClient.from('profiles').select('vip_hide_last_online,vip_hide_age,vip_anonymous_ranking').eq('id',user.id).single();if(error)throw error;
   const last=document.getElementById('vipHideLastOnline'),age=document.getElementById('vipHideAge');
-  if(last)last.checked=!!data.vip_hide_last_online;if(age)age.checked=!!data.vip_hide_age;
-  if(status)status.textContent='إخفاء آخر ظهور يتطلب VIP 2، وإخفاء العمر يتطلب VIP 3.';
+  if(last)last.checked=!!data.vip_hide_last_online;if(age)age.checked=!!data.vip_hide_age;const anonymous=document.getElementById('vipAnonymousRanking');if(anonymous)anonymous.checked=!!data.vip_anonymous_ranking;
+  if(status)status.textContent='إخفاء آخر ظهور VIP 2، إخفاء العمر VIP 3، وإخفاء الاسم والصورة من الترتيب VIP 11.';
  }catch(e){if(status)status.textContent=e.message||'تعذر تحميل إعدادات الخصوصية';}
 }
 async function saveVipPrivacySettings(){
@@ -846,6 +846,14 @@ async function saveVipPrivacySettings(){
  const {data,error}=await supabaseClient.rpc('set_semsema_vip_privacy',{p_hide_last_online:last.checked,p_hide_age:age.checked});
  if(error){if(status)status.textContent=error.message;await loadVipPrivacySettings();return;}
  if(status)status.textContent='تم حفظ إعدادات الخصوصية ❤️';
+}
+async function saveVipRankingPrivacy(){
+ const toggle=document.getElementById('vipAnonymousRanking'),status=document.getElementById('vipPrivacyStatus');if(!toggle)return;
+ if(toggle.checked&&Number(semsemaVipStatus.vip_level||0)<11){toggle.checked=false;if(status)status.textContent='إخفاء الاسم والصورة من الترتيب متاح من VIP 11.';return;}
+ if(status)status.textContent='جاري حفظ إعداد إخفاء الترتيب...';
+ const {error}=await supabaseClient.rpc('set_semsema_vip_ranking_privacy',{p_enabled:toggle.checked});
+ if(error){if(status)status.textContent=error.message||'تعذر حفظ الإعداد';await loadVipPrivacySettings();return;}
+ if(status)status.textContent=toggle.checked?'تم تفعيل الظهور المجهول في الترتيب ❤️':'تم إلغاء الظهور المجهول في الترتيب.';
 }
 async function openVipCenter(){const screen=document.getElementById('vipScreen');if(!screen)return;screen.classList.add('open');document.body.style.overflow='hidden';renderVipRules();selectVipTab('center');try{await loadVipStatus();}catch(e){console.error('VIP status load failed',e);document.getElementById('vipExpiry').textContent='تعذر تحميل حالة VIP';}}
 function closeVipCenter(){document.getElementById('vipScreen')?.classList.remove('open');document.body.style.overflow='';}
