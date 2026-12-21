@@ -222,6 +222,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 .voice-effect-list button{padding:13px 7px;border:1px solid #8746b2;border-radius:12px;background:linear-gradient(145deg,#32134b,#190b29);font-weight:bold;font-size:12px}
 .voice-effect-list button:disabled{opacity:.42;cursor:not-allowed}
 #voiceEffectPermission{display:block;text-align:center;color:#cdb6e5;margin-top:12px;font-size:10px}
+@keyframes micNobleGlow{0%{background-position:0% 50%;filter:hue-rotate(0deg)}50%{background-position:100% 50%;filter:hue-rotate(22deg)}100%{background-position:0% 50%;filter:hue-rotate(0deg)}}
 </style>
 </head>
 <body>
@@ -989,6 +990,38 @@ async function showSeatProfile(person){
   bio.textContent=String(profile?.bio||"").trim()||"عضو في الغرفة";
  }catch(error){id.textContent="ID "+person.identity;bio.textContent="عضو في الغرفة";console.warn("Mini profile load failed",error);}
 }
+async function showMicNobleCard(person){
+ if(!person||!person.identity||!supabase)return;
+ document.getElementById("micNobleCardBackdrop")?.remove();
+ const backdrop=document.createElement("div");backdrop.id="micNobleCardBackdrop";
+ backdrop.style.cssText="position:fixed;inset:0;z-index:12050;background:#05020cdd;display:flex;align-items:center;justify-content:center;padding:22px;overflow:auto";
+ const card=document.createElement("section");card.style.cssText="position:relative;width:min(360px,100%);max-height:86dvh;overflow:auto;border:1px solid #a96be0;border-radius:24px;padding:16px 16px 18px;background:linear-gradient(155deg,#28103f,#100719 78%);box-shadow:0 18px 65px #000c;text-align:center;color:#fff";
+ const close=document.createElement("button");close.type="button";close.textContent="×";close.setAttribute("aria-label","إغلاق");close.style.cssText="position:absolute;z-index:5;top:10px;left:10px;width:34px;height:34px;border:0;border-radius:50%;background:#09040acc;color:white;font-size:24px";
+ const visual=document.createElement("div");visual.style.cssText="height:132px;margin:-16px -16px 0;position:relative;overflow:hidden;border-radius:23px 23px 0 0;background:linear-gradient(120deg,#30104b,#8b36c7,#170824);background-size:220% 220%;animation:micNobleGlow 7s ease infinite";
+ const cover=document.createElement("img");cover.alt="";cover.style.cssText="width:100%;height:100%;object-fit:cover;display:none;opacity:.82";
+ const shade=document.createElement("div");shade.style.cssText="position:absolute;inset:0;background:linear-gradient(180deg,#09020a22,#100719cc)";visual.append(cover,shade);
+ const avatarWrap=document.createElement("div");avatarWrap.style.cssText="position:relative;width:100px;height:100px;margin:-54px auto 9px;z-index:2;border-radius:50%;padding:5px;background:linear-gradient(135deg,#b56aff,#f5d47a,#8d36d4);box-shadow:0 0 0 3px #170824,0 0 22px #d99aff99";
+ const avatar=document.createElement("img");avatar.alt="صورة العضو";avatar.style.cssText="width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;background:#28103f;border:2px solid #16091f";avatar.src=person.avatarUrl||"";avatarWrap.append(avatar);
+ const name=document.createElement("div");name.textContent=person.name||"عضو";name.style.cssText="font-size:19px;font-weight:900;margin:4px 0 5px;overflow-wrap:anywhere";
+ const id=document.createElement("div");id.textContent="جاري تحميل المستويات...";id.style.cssText="font-size:11px;color:#d9c1ef;margin-bottom:12px";
+ const noble=document.createElement("div");noble.style.cssText="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 16px;margin:3px auto 12px;border:1px solid #d8a94c;border-radius:22px;background:linear-gradient(110deg,#38230b,#75501b,#38230b);color:#ffe29a;font-weight:900;font-size:14px;box-shadow:0 0 16px #ffc94a44";
+ const levels=document.createElement("div");levels.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:5px";
+ const makeLevel=(label,value,icon)=>{const box=document.createElement("div");box.style.cssText="padding:12px 6px;border:1px solid #ffffff20;border-radius:14px;background:#ffffff0d;color:#d9c1ef;font-size:11px";const strong=document.createElement("b");strong.textContent=icon+" "+value;strong.style.cssText="display:block;margin-top:6px;color:#ffe29a;font-size:19px";box.append(document.createTextNode(label),strong);levels.append(box);};
+ card.append(visual,close,avatarWrap,name,id,noble,levels);backdrop.append(card);document.body.append(backdrop);
+ const dismiss=()=>backdrop.remove();close.addEventListener("click",dismiss);backdrop.addEventListener("click",e=>{if(e.target===backdrop)dismiss();});
+ try{
+  const {data:profile,error}=await supabase.from("profiles").select("public_id,display_name,avatar_url,cover_url,noble_level,level,charm_level").eq("id",person.identity).maybeSingle();
+  if(error)throw error;if(!backdrop.isConnected)return;
+  name.textContent=profile?.display_name||person.name||"عضو";id.textContent="ID "+(profile?.public_id||person.identity);
+  if(profile?.avatar_url){avatar.src=profile.avatar_url;avatar.onerror=()=>avatar.removeAttribute("src");}
+  if(profile?.cover_url){cover.src=profile.cover_url;cover.style.display="block";cover.onerror=()=>cover.style.display="none";}
+  const nobleLevel=Math.max(0,Math.min(5,Number(profile?.noble_level)||0));
+  noble.textContent=nobleLevel>0?"♛ NOBLE N"+nobleLevel:"♛ NOBLE —";
+  if(nobleLevel===0){noble.style.display="none";avatarWrap.style.background="linear-gradient(135deg,#a96be0,#e9d8ff)";avatarWrap.style.boxShadow="0 0 0 3px #170824,0 0 14px #a96be055";visual.style.animation="none";visual.style.background="linear-gradient(120deg,#241039,#100719)";}
+  else{avatarWrap.style.background=["","linear-gradient(135deg,#9b7441,#f3d99a,#7b5526)","linear-gradient(135deg,#7b8bba,#e5eaff,#6a78a8)","linear-gradient(135deg,#8e5bd0,#f1c5ff,#54248a)","linear-gradient(135deg,#45b8b0,#d5fff5,#176e79)","linear-gradient(135deg,#e7a83b,#fff0a6,#a54a16)"][nobleLevel];}
+  levels.innerHTML="";makeLevel("Wealth Level",String(Math.max(1,Number(profile?.level)||1)),"💰");makeLevel("Charming Level",String(Math.max(1,Number(profile?.charm_level)||1)),"💎");
+ }catch(error){id.textContent="تعذر تحميل مستويات العضو";console.warn("Mic Noble card failed",error);}
+}
 async function showFullSeatProfile(person){
  if(!person||!person.identity)return;
  document.getElementById("seatProfileBackdrop")?.remove();
@@ -1138,7 +1171,7 @@ function drawSeats(){
    const seatLocked=seatMuted||(!micOpenForAll&&!person&&!openMicSeats.has(i+1));
    if(person)seat.dataset.identity=person.identity;seat.className="seat"+(person?" occupied":"")+(pendingRequests.has(person?.identity)?" requested":"")+(seatLocked?" locked":"")+(seatMuted?" muted-seat":"");
   seat.disabled=!joined;seat.setAttribute("aria-label",person?"عرض بروفايل "+participantLabel(person):"الصعود إلى المايك – المقعد "+(i+1));
-  seat.addEventListener("click",()=>{if(person?.isLocal){openMyMicSeatMenu(person,i+1);return;}if(person){showSeatMemberMenu(person);}else if(isHost){showSeatAdminMenu(null,i+1);}else{handleEmptySeat(i+1);}});
+  seat.addEventListener("click",()=>{if(person){showMicNobleCard(person);return;}if(isHost){showSeatAdminMenu(null,i+1);}else{handleEmptySeat(i+1);}});
   const avatar=document.createElement("div");avatar.className="avatar";
     if(person&&(activeSpeakerIdentities.has(person.identity)||(person.isLocal&&roomMusicBroadcastTrack&&!roomMusicPlayer?.paused)))avatar.classList.add("sound-active");
    const savedProfile=person?participantProfiles.get(person.identity):null;
