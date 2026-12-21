@@ -122,6 +122,18 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 
 
 .cannon-panel{margin:14px 0;padding:13px;border:1px solid #9d63d6;border-radius:16px;background:linear-gradient(145deg,#21103a,#120820);box-shadow:0 8px 24px #0005}
+.host{min-height:112px}
+.host-meta{margin-top:76px}
+.host-cannon-mini{position:absolute;top:5px;right:0;width:min(48%,170px);box-sizing:border-box;margin:0;padding:6px 7px;border-radius:12px;box-shadow:0 0 10px #9d63d633}
+.host-cannon-mini h3{font-size:11px;margin:0 0 3px;text-align:center}
+.host-cannon-mini #cannonList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+.host-cannon-mini .cannon-row{min-width:0;padding:3px 2px;border-top:1px solid #ffffff18}
+.host-cannon-mini .cannon-row-head{display:flex;flex-direction:column;gap:1px;font-size:8px;line-height:1.2;margin-bottom:3px}
+.host-cannon-mini .cannon-row-head b{font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.host-cannon-mini .cannon-row-head span{font-size:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.host-cannon-mini .cannon-track{height:4px}
+.host-cannon-mini .cannon-meta{display:none}
+.host-cannon-mini #cannonList>small{grid-column:1/-1;font-size:8px;text-align:center}
 .cannon-panel h3{margin:0 0 5px;color:#ffd36a;font-size:16px}
 .cannon-note{display:block;color:#d8c1ed;font-size:11px;line-height:1.6;margin-bottom:10px}
 .cannon-row{padding:9px 0;border-top:1px solid #ffffff18}
@@ -356,7 +368,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <div class="stats"><div class="members-shortcut-group"><button type="button" class="pill stats-click" id="showRoomMembers">👥 الموجودين: <span id="roomMemberCount">1</span></button><div class="room-side-shortcuts"><button type="button" class="tools-launch" id="openRoomTools" aria-label="أدوات الغرفة" title="أدوات الغرفة"><span>☷</span></button><button type="button" id="roomMusicPanelToggle" class="room-music-panel-toggle" aria-label="قائمة الأغاني" title="قائمة الأغاني" aria-expanded="false">🎵</button></div></div><button type="button" class="pill stats-click" id="showMicMembers">🎙️ على المايك: <span id="count">0</span>/<span id="micSeatLimit">20</span></button><div class="pill gold">👑 غرفة مميزة</div><div class="pill">💎 <span id="coinTop">500</span></div></div>
 <div class="people-overlay" id="peopleOverlay" aria-hidden="true"><section class="people-sheet"><div class="people-head"><b id="peopleTitle">👥 الموجودين في الروم</b><button type="button" id="closePeopleList">✕</button></div><div id="peopleList"></div></section></div>
 <section class="admin-panel" id="adminPanel"><div class="admin-title">👑 إدارة المايكات وطلبات الأعضاء</div><button type="button" id="toggleMicAllBtn">فتح المايك للجميع</button><div class="manager-member-controls"><label for="managerMemberSelect">اختار عضو من الغرفة</label><select id="managerMemberSelect"><option value="">اختار العضو</option></select><div class="manager-member-actions"><button type="button" id="managerSeatUpBtn" class="approve">صعود إلى المايك</button><button type="button" id="managerKickBtn" class="reject">طرد من الغرفة</button></div></div><div id="requestsList"><small>لا توجد طلبات حالياً</small></div></section>
-<section class="host"><div class="host-meta">مضيف الغرفة • DS</div><div class="host-gift-total">🎁 إجمالي الهدايا <b id="hostGiftCoins">0</b> 💎</div></section>
+<section class="host"><div class="host-meta">مضيف الغرفة • DS</div><div class="host-gift-total">🎁 إجمالي الهدايا <b id="hostGiftCoins">0</b> 💎</div><section class="cannon-panel host-cannon-mini" id="cannonPanel"><h3>💥 Salute</h3><div id="cannonList"><small>جاري التحميل...</small></div></section></section>
 
 <div id="status">جاري تجهيز الغرفة...</div>
 <section class="seats" id="seats" aria-label="مقاعد المايك"></section>
@@ -368,11 +380,6 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <section class="coin-transfer"><h3>💸 تحويل كوينز لعضو</h3><select id="transferRecipient"><option value="">اختار العضو المستلم</option></select><input id="transferAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="اكتب عدد الكوينز"><button type="button" id="transferBtn">تحويل الكوينز 💎</button><small>التحويل التجريبي يعمل بين أعضاء متصلين بنفس الغرفة فقط.</small></section>
 <section class="coin-store" id="coinStore" style="display:none"><h3>💎 متجر الكوينز التجريبي</h3><p>اختار باقة مجانية للتجربة. مسموح باقة واحدة لكل حساب كل يوم.</p><div class="coin-packs"><div class="coin-pack"><b>1,000 💎</b><button type="button" data-coins="1000">استلام الباقة</button></div><div class="coin-pack"><b>5,000 💎</b><button type="button" data-coins="5000">استلام الباقة</button></div><div class="coin-pack"><b>10,000 💎</b><button type="button" data-coins="10000">استلام الباقة</button></div><div class="coin-pack"><b>25,000 💎</b><button type="button" data-coins="25000">استلام الباقة</button></div></div><div class="coin-history" id="coinHistory"><h4>📜 سجل الكوينز</h4><p>لا توجد عمليات بعد.</p></div></section>
 
-<section class="cannon-panel" id="cannonPanel">
-<h3>💥 مدافع الغرفة Salute</h3>
-<small class="cannon-note">كل هدية بتزوّد عدادات المدافع الأربعة مع بعض. أول ما أي مدفع يكمل هدفه بيضرب تلقائيًا 🎁</small>
-<div id="cannonList"><small>ادخل الغرفة لعرض تقدم المدافع.</small></div>
-</section>
 <div class="gifts" id="giftButtons">
 <button class="gift" data-gift="وردة" data-cost="10"><strong>🌹</strong>وردة<small>10 💎</small></button>
 <button class="gift" data-gift="قلب" data-cost="20"><strong>💗</strong>قلب<small>20 💎</small></button>
