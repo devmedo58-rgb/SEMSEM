@@ -320,7 +320,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 .noble-forest[data-level="3"] .noble-moon{right:25%;top:7%;box-shadow:0 0 28px #c7a0ff66}
 .noble-forest[data-level="4"] .noble-mist{height:40%;bottom:8%;filter:blur(12px)}
 .noble-forest[data-level="5"] .noble-forest-crown{display:block}
-</style>
+.seat-profile-id.vip-unique-id{color:#ffe7a3;background:linear-gradient(100deg,#8c5b16aa,#3c245caa,#9c6a1eaa);border:1px solid #f7d77c;border-radius:11px;padding:8px 10px;box-shadow:0 0 16px #f4c85a44;text-shadow:0 0 8px #ffe5a0}.vip-unique-id-mark{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:8px;background:linear-gradient(110deg,#f9d46b,#b87822);color:#291407;font-size:10px;font-weight:950;white-space:nowrap}</style>
 </head>
 <body>
 
@@ -878,6 +878,7 @@ async function loadRoomGiftLeaderboard(){
 function publishMyBalance(){}
 function participants(){if(!room)return[];return[room.localParticipant,...room.remoteParticipants.values()];}
  const invisibleEntryByIdentity=new Set();
+ const vipUniqueIdByIdentity=new Set();
  function visibleParticipants(){const all=participants();if(isHost)return all;return all.filter(person=>person.isLocal||!invisibleEntryByIdentity.has(person.identity));}
 const micSeatPreferences=new Map();
 const mutedMicSeats=new Set();
@@ -998,6 +999,7 @@ async function refreshRoomCosmeticEffects(){
    if(effect.category==="vip_name_glow"&&/^vip_name_glow_(?:[8-9]|1[0-9]|20)$/.test(effect.item_code))vipNameGlowByIdentity.set(effect.user_id,Number(effect.item_code.slice(14)));
    if(effect.category==="vip_host_sign"&&effect.item_code==="vip_hide_host_sign")vipHostSignHiddenByIdentity.add(effect.user_id);
     if(effect.category==="vip_invisible_entry"&&effect.item_code==="vip_invisible_entry")invisibleEntryByIdentity.add(effect.user_id);
+    if(effect.category==="vip_unique_id"&&effect.item_code==="vip_unique_id_15")vipUniqueIdByIdentity.add(effect.user_id);
   });
   const hostMeta=document.querySelector('.host-meta');if(hostMeta)hostMeta.hidden=!!(hostIdentity&&vipHostSignHiddenByIdentity.has(hostIdentity));
   drawSeats();
@@ -1285,7 +1287,7 @@ async function showFullSeatProfile(person){
  const addStat=(label,value)=>{const box=document.createElement("div");box.className="seat-profile-stat";const l=document.createElement("span");l.textContent=label;const v=document.createElement("b");v.textContent=value;box.append(l,v);stats.append(box);};
  try{
   const {data:profile,error}=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio,gender,level,charm_level").eq("id",person.identity).maybeSingle();if(error)throw error;if(!backdrop.isConnected)return;
-  name.textContent=profile?.display_name||person.name||"عضو";const publicId=profile?.public_id||profile?.id||person.identity;idLine.textContent="ID "+publicId;
+  name.textContent=profile?.display_name||person.name||"عضو";const publicId=profile?.public_id||profile?.id||person.identity;idLine.textContent="ID "+publicId;if(vipUniqueIdByIdentity.has(person.identity)){idLine.classList.add("vip-unique-id");const uniqueMark=document.createElement("span");uniqueMark.className="vip-unique-id-mark";uniqueMark.textContent="✦ UNIQUE ID · VIP 15";idLine.append(uniqueMark);}
   const copy=document.createElement("button");copy.type="button";copy.className="seat-profile-copy";copy.textContent="نسخ";copy.onclick=async()=>{try{await navigator.clipboard.writeText(String(publicId));updateStatus("تم نسخ رقم العضوية");}catch{updateStatus("رقم العضوية: "+publicId);}};idLine.append(copy);
   if(profile?.avatar_url){cover.src=profile.avatar_url;cover.style.display="block";avatar.src=profile.avatar_url;avatar.style.display="block";cover.onerror=()=>cover.style.display="none";avatar.onerror=()=>avatar.style.display="none";}
   const chip=t=>{const el=document.createElement("span");el.className="seat-profile-chip";el.textContent=t;chips.append(el);};
