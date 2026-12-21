@@ -225,15 +225,15 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 @keyframes micNobleGlow{0%{background-position:0% 50%;filter:hue-rotate(0deg)}50%{background-position:100% 50%;filter:hue-rotate(22deg)}100%{background-position:0% 50%;filter:hue-rotate(0deg)}}
 
 /* Noble forest scenes: five distinct animated tiers */
-.noble-forest{position:relative;isolation:isolate;overflow:hidden;height:100%;min-height:118px;border-radius:inherit;background:linear-gradient(180deg,#081321,#173b2d 58%,#07150f)}
-.noble-forest:before,.noble-forest:after{content:"";position:absolute;inset:auto -12% 0;height:82%;pointer-events:none}
-.noble-forest:before{z-index:1;background:repeating-linear-gradient(78deg,transparent 0 22px,#07150de8 23px 34px,transparent 35px 56px),repeating-linear-gradient(102deg,transparent 0 37px,#10291ce8 38px 52px,transparent 53px 75px);clip-path:polygon(0 45%,8% 20%,15% 55%,23% 8%,33% 51%,43% 0,52% 48%,63% 13%,72% 52%,82% 4%,92% 47%,100% 18%,100% 100%,0 100%);animation:nobleForestSway 7s ease-in-out infinite alternate}
-.noble-forest:after{z-index:2;height:42%;background:linear-gradient(0deg,#020907 0%,#07170edb 58%,transparent);box-shadow:0 -18px 35px #b4d8bd16}
+.noble-forest{position:relative;isolation:isolate;overflow:hidden;height:100%;min-height:170px;border-radius:inherit;background:radial-gradient(ellipse at 50% 20%,#45634a 0%,#142b20 48%,#030a08 100%)}
+.noble-forest:before,.noble-forest:after{content:"";position:absolute;inset:0;pointer-events:none}
+.noble-forest:before{z-index:2;background:linear-gradient(90deg,#02090688 0%,transparent 22%,transparent 78%,#02090688 100%),linear-gradient(0deg,#020806d9 0%,transparent 48%,#02080630 100%);box-shadow:inset 0 0 55px #000b}
+.noble-forest:after{z-index:5;height:28%;top:auto;background:linear-gradient(0deg,#020806e8,transparent);}
 .noble-forest .noble-moon{position:absolute;z-index:0;width:48px;height:48px;right:15%;top:12%;border-radius:50%;background:radial-gradient(circle,#fff6ce,#e2d79b88 48%,transparent 72%);filter:drop-shadow(0 0 18px #d9edb688)}
 .noble-forest .noble-mist{position:absolute;z-index:3;left:-30%;right:-30%;bottom:12%;height:27%;background:linear-gradient(90deg,transparent,#c7e6d022,#efffe52b,transparent);filter:blur(8px);animation:nobleMist 8s linear infinite}
-.noble-forest .noble-beast{position:absolute;z-index:4;bottom:2%;width:49%;height:69%;object-fit:cover;object-position:center 45%;border-radius:48% 48% 12% 12%;filter:drop-shadow(0 4px 9px #000d);opacity:.96;pointer-events:none;user-select:none}
-.noble-forest .noble-beast.wolf{left:-2%;mask-image:linear-gradient(90deg,transparent 0%,#000 18%,#000 82%,transparent 100%)}
-.noble-forest .noble-beast.lion{right:-2%;mask-image:linear-gradient(90deg,transparent 0%,#000 18%,#000 82%,transparent 100%)}
+.noble-forest .noble-beast{position:absolute;z-index:1;top:0;bottom:0;width:68%;height:100%;object-fit:cover;object-position:center center;border:0;border-radius:0;filter:saturate(1.16) contrast(1.08) brightness(.86);opacity:1;pointer-events:none;user-select:none}
+.noble-forest .noble-beast.wolf{left:-7%;mask-image:linear-gradient(90deg,#000 0%,#000 68%,transparent 100%);object-position:54% center}
+.noble-forest .noble-beast.lion{right:-7%;mask-image:linear-gradient(270deg,#000 0%,#000 68%,transparent 100%);object-position:48% center}
 .noble-forest .noble-beast.video-unavailable{display:none}
 .noble-forest[data-level="1"]{background:linear-gradient(180deg,#071323,#163c32 60%,#07130e)}
 .noble-forest[data-level="1"] .noble-moon{background:radial-gradient(circle,#e7eaff,#a5b6e488 48%,transparent 72%)}
@@ -245,12 +245,12 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 .noble-forest[data-level="4"] .noble-moon{background:radial-gradient(circle,#d9fff3,#65d9c588 48%,transparent 72%)}
 .noble-forest[data-level="5"]{background:linear-gradient(180deg,#30100b,#654321 48%,#14251b)}
 .noble-forest[data-level="5"] .noble-moon{width:60px;height:60px;background:radial-gradient(circle,#fff1bc,#ffc34d99 48%,transparent 72%)}
-.noble-forest[data-level="5"] .noble-beast{font-size:34px;filter:drop-shadow(0 0 8px #ffd56b)}
+.noble-forest[data-level="5"] .noble-beast{filter:saturate(1.25) contrast(1.12) brightness(.92) drop-shadow(0 0 8px #ffd56b)}
 @keyframes nobleForestSway{from{transform:translateX(-5px) scale(1)}to{transform:translateX(8px) scale(1.04)}}
 @keyframes nobleMist{from{transform:translateX(-22%)}to{transform:translateX(22%)}}
 @keyframes nobleBeastWalk{0%{transform:translateX(0) scaleX(1)}48%{transform:translateX(155px) scaleX(1)}49%{transform:translateX(155px) scaleX(-1)}100%{transform:translateX(0) scaleX(-1)}}
 @keyframes nobleBeastWalkReverse{0%{transform:translateX(0) scaleX(-1)}50%{transform:translateX(-155px) scaleX(-1)}51%{transform:translateX(-155px) scaleX(1)}100%{transform:translateX(0) scaleX(1)}}
-.noble-entry{position:fixed;z-index:13000;left:50%;top:42%;transform:translate(-50%,-50%) scale(.82);width:min(340px,88vw);height:164px;border:1px solid #e6c36b;border-radius:20px;overflow:hidden;box-shadow:0 12px 55px #000c,0 0 24px #eac45b66;opacity:0;animation:nobleEntryIn .55s ease forwards,nobleEntryOut .65s ease 3.2s forwards;pointer-events:none}
+ .noble-entry{position:fixed;z-index:13000;left:50%;top:42%;transform:translate(-50%,-50%) scale(.82);width:min(370px,92vw);height:200px;border:1px solid #e6c36b;border-radius:20px;overflow:hidden;box-shadow:0 12px 55px #000c,0 0 24px #eac45b66;opacity:0;animation:nobleEntryIn .55s ease forwards,nobleEntryOut .65s ease 3.2s forwards;pointer-events:none}
 .noble-entry .noble-entry-label{position:absolute;z-index:8;inset:auto 10px 12px;text-align:center;font-weight:900;color:#fff3c4;text-shadow:0 2px 5px #000;font-size:16px}
 .noble-entry .noble-entry-tag{position:absolute;z-index:8;top:10px;right:12px;padding:5px 10px;border-radius:18px;background:#080a0caa;border:1px solid #f8d77e;color:#ffe7a2;font-size:12px;font-weight:900}
 .noble-entry .noble-entry-avatar{position:absolute;z-index:7;width:65px;height:65px;left:50%;top:43%;transform:translate(-50%,-50%);border-radius:50%;padding:4px;background:linear-gradient(135deg,#fff0a3,#d18a27,#fff5bd);box-shadow:0 0 0 3px #17100b,0 0 22px #ffd36a}
@@ -1074,7 +1074,7 @@ async function showMicNobleCard(person,seatNumber){
  backdrop.style.cssText="position:fixed;inset:0;z-index:12050;background:#05020cdd;display:flex;align-items:center;justify-content:center;padding:22px;overflow:auto";
  const card=document.createElement("section");card.style.cssText="position:relative;width:min(360px,100%);max-height:86dvh;overflow:auto;border:1px solid #a96be0;border-radius:24px;padding:16px 16px 18px;background:linear-gradient(155deg,#28103f,#100719 78%);box-shadow:0 18px 65px #000c;text-align:center;color:#fff";
  const close=document.createElement("button");close.type="button";close.textContent="×";close.setAttribute("aria-label","إغلاق");close.style.cssText="position:absolute;z-index:5;top:10px;left:10px;width:34px;height:34px;border:0;border-radius:50%;background:#09040acc;color:white;font-size:24px";
- const visual=document.createElement("div");visual.style.cssText="height:132px;margin:-16px -16px 0;position:relative;overflow:hidden;border-radius:23px 23px 0 0";
+ const visual=document.createElement("div");visual.style.cssText="height:190px;margin:-16px -16px 0;position:relative;overflow:hidden;border-radius:23px 23px 0 0;background:#07110b;box-shadow:inset 0 -24px 32px #0008";
  const avatarWrap=document.createElement("div");avatarWrap.style.cssText="position:relative;width:100px;height:100px;margin:-54px auto 9px;z-index:2;border-radius:50%;padding:5px;background:linear-gradient(135deg,#b56aff,#f5d47a,#8d36d4);box-shadow:0 0 0 3px #170824,0 0 22px #d99aff99";
  const avatar=document.createElement("img");avatar.alt="صورة العضو";avatar.style.cssText="width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;background:#28103f;border:2px solid #16091f";avatar.src=person.avatarUrl||"";avatarWrap.append(avatar);
  const name=document.createElement("div");name.textContent=person.name||"عضو";name.style.cssText="font-size:19px;font-weight:900;margin:4px 0 5px;overflow-wrap:anywhere";
