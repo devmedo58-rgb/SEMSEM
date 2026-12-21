@@ -150,6 +150,11 @@ button{cursor:pointer}
 .noble-emblem{position:relative;text-align:center;margin:10px 0 13px;padding:18px 12px 16px;border:1px solid #9e713d;border-radius:22px;background:linear-gradient(145deg,#43251f,#1a101b 70%);box-shadow:inset 0 0 35px #e5a84822,0 12px 30px #0007;overflow:hidden}.noble-emblem:before{content:'✦';position:absolute;left:18px;top:10px;color:#f8d995;font-size:30px;opacity:.5}.noble-emblem:after{content:'✦';position:absolute;right:18px;bottom:10px;color:#f8d995;font-size:30px;opacity:.5}.noble-crown{font-size:25px;color:#f8d995}.noble-rank{font-family:Georgia,serif;font-size:62px;font-weight:900;line-height:1.15;background:linear-gradient(#fff1b7,#e3a63d 55%,#8c421e);background-clip:text;color:transparent;text-shadow:0 5px 15px #0008}.noble-subtitle{font-size:12px;color:#e5c99c}.noble-current{margin-top:7px;color:#f1d5a5;font-size:11px;font-weight:700}.noble-points{margin:12px auto 0;padding:11px;border-radius:13px;background:#100b12aa;border:1px solid #70502d;font-size:12px;color:#ead7b8}.noble-points strong{color:#f8d995;font-size:17px}.noble-reset{margin-top:7px;color:#bda98e;font-size:10px}
 .noble-section-title{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 10px}.noble-section-title b{font-size:15px}.noble-section-title span{font-size:11px;color:#e9c88c}.noble-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.noble-benefit{min-width:0;min-height:112px;border:1px solid #63472e;border-radius:14px;background:linear-gradient(145deg,#2a1a21,#151018);color:#fff;padding:10px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}.noble-benefit .noble-art{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#9c6b35,#392018);border:1px solid #d8aa5e;color:#ffe6a7;font-size:24px;box-shadow:0 4px 12px #0006}.noble-benefit b{font-size:10px;text-align:center;line-height:1.4}.noble-benefit small{font-size:9px;color:#c8b39a}.noble-benefit.locked{opacity:.72}.noble-earn{width:100%;margin:18px 0 4px;padding:14px;border:1px solid #ffe5a2;border-radius:14px;background:linear-gradient(100deg,#f2ca72,#a9682a);color:#2a1420;font-weight:900;font-size:14px;box-shadow:0 6px 20px #c88b3b44}.noble-note{text-align:center;color:#b9a58c;font-size:10px;line-height:1.7;margin:9px 0}.noble-detail{display:none;position:fixed;inset:0;z-index:10070;background:#08040bd9;align-items:center;justify-content:center;padding:22px}.noble-detail.open{display:flex}.noble-detail-card{width:min(100%,360px);padding:20px;border:1px solid #b78a4c;border-radius:20px;background:linear-gradient(145deg,#35202a,#130d17);text-align:center;box-shadow:0 15px 50px #000b}.noble-detail-close{float:left;border:0;border-radius:50%;width:30px;height:30px;background:#563447;color:#fff;font-size:20px}.noble-detail-art{clear:both;width:100px;height:100px;margin:10px auto 14px;border-radius:25px;display:grid;place-items:center;background:linear-gradient(145deg,#c18a43,#4c2b20);border:2px solid #e7c47f;font-size:48px}.noble-detail-card h3{color:#f8d995;margin:8px}.noble-detail-card p{font-size:12px;line-height:1.8;color:#dfcbb1}
 </style>
+<style> 
+.moment-top{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 14px}.moment-top h2{margin:0 0 5px;font-size:22px}.moment-top small{color:#c9b6dc;font-size:11px}.moment-top>button{border:1px solid #70448b;border-radius:11px;background:#211039;color:#f3dcff;padding:9px 12px}
+.moment-composer{padding:14px;border:1px solid #70448b;border-radius:18px;background:linear-gradient(145deg,#241039,#14091f);margin-bottom:16px}.moment-composer-title{font-weight:800;color:#f7cb69;font-size:13px;margin-bottom:10px}.moment-composer textarea{width:100%;min-height:75px;resize:vertical;padding:12px;border:1px solid #55366e;border-radius:12px;background:#10051f;color:#fff;font:13px Arial,Tahoma,sans-serif;outline:none}.moment-composer-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}.moment-file-label{padding:9px 11px;border:1px solid #8753a8;border-radius:10px;background:#321747;color:#f2dfff;font-size:11px;font-weight:bold}.moment-file-label input{display:none}.moment-composer-actions>span{flex:1;min-width:90px;color:#bda9ce;font-size:10px;overflow-wrap:anywhere}.moment-composer-actions>button{padding:10px 14px;border:0;border-radius:10px;background:linear-gradient(110deg,#f2c96c,#d99a35);color:#29133a;font-weight:900}.moment-composer-actions>button:disabled{opacity:.5}.moment-composer #homeMomentStatus{font-size:11px;color:#f7cb69;margin-top:8px;min-height:15px}
+.home-moment-card{margin:0 0 15px;border:1px solid #49305f;border-radius:18px;background:linear-gradient(145deg,#20112f,#12091d);overflow:hidden;box-shadow:0 7px 20px #0005}.home-moment-author{display:flex;align-items:center;gap:10px;padding:12px}.home-moment-avatar{width:40px;height:40px;flex:0 0 40px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:linear-gradient(145deg,#9b35f5,#542080);border:1px solid #d18aff;font-weight:bold;color:#fff}.home-moment-author-info{flex:1;min-width:0}.home-moment-author-info b,.home-moment-author-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.home-moment-author-info b{font-size:12px}.home-moment-author-info small{font-size:10px;color:#bda9ce;margin-top:4px}.home-moment-delete{border:0;background:#4a1930;color:#ffb5c6;border-radius:9px;padding:7px 10px}.home-moment-media{display:block;width:100%;max-height:520px;object-fit:contain;background:#08040e}.home-moment-caption{padding:11px 13px 5px;font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}.home-moment-actions{display:flex;align-items:center;gap:14px;padding:10px 13px;border-bottom:1px solid #382447}.home-moment-actions button{border:0;background:transparent;color:#e8d6f7;font-size:12px;padding:4px}.home-moment-actions button.liked{color:#ff75b7}.home-moment-comments{padding:10px 12px}.home-moment-comment{font-size:11px;line-height:1.6;color:#e7d8f3;padding:5px 0;overflow-wrap:anywhere}.home-moment-comment b{color:#f7cb69;margin-left:5px}.home-moment-comment time{color:#9d89ad;font-size:9px;margin-right:5px}.home-moment-comment-form{display:flex;gap:7px;margin-top:8px}.home-moment-comment-form input{flex:1;min-width:0;padding:10px;border:1px solid #503466;border-radius:10px;background:#10051f;color:#fff;font-size:12px}.home-moment-comment-form button{border:0;border-radius:10px;padding:0 13px;background:#8131b5;color:#fff;font-weight:bold}.home-moment-empty{padding:28px 12px;text-align:center;color:#c9b6dc;background:#170b27;border:1px dashed #65417c;border-radius:16px;font-size:12px;line-height:1.9}
+</style>
 </head>
 <body>
 <button id="globalCannonBanner" class="global-cannon-banner" type="button" aria-live="polite"></button>
@@ -185,8 +190,14 @@ button{cursor:pointer}
 <footer>SemsemA Chat – DS © 2026<br>معاكم دايماً 💜</footer>
 </main>
 <section id="momentView" class="tab-view secondary-view" hidden>
- <div class="section-head"><h3>Moment ✨</h3><span>لحظات المجتمع</span></div>
- <div class="feature-panel"><div class="feature-icon">📸</div><h2>شارك لحظاتك</h2><p>هنا هتظهر منشورات وصور أعضاء SemsemA Chat. بنجهز صفحة اللحظات للربط بقاعدة البيانات.</p></div>
+ <div class="moment-top"><div><h2>Moment ✨</h2><small>شارك يومك مع مجتمع SemsemA</small></div><button type="button" onclick="loadHomeMoments()">↻ تحديث</button></div>
+ <div class="moment-composer">
+  <div class="moment-composer-title">📸 شارك لحظة جديدة</div>
+  <textarea id="homeMomentCaption" maxlength="500" placeholder="بتفكر في إيه؟ شارك لحظتك معانا..."></textarea>
+  <div class="moment-composer-actions"><label class="moment-file-label">＋ صورة أو فيديو<input id="homeMomentFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"></label><span id="homeMomentFileName">لم يتم اختيار ملف</span><button id="homeMomentPublish" type="button" onclick="publishHomeMoment()">نشر اللحظة</button></div>
+  <div id="homeMomentStatus" aria-live="polite"></div>
+ </div>
+ <div id="homeMomentFeed"><p class="room-loading">سجل الدخول وشوف لحظات أصحابك 💜</p></div>
 </section>
 <section id="gameView" class="tab-view secondary-view" hidden>
  <div class="section-head"><h3>Game Center 🎮</h3><span>العب مع أصحابك</span></div>
@@ -296,6 +307,92 @@ const supabaseClient = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
   : null;
 
+let homeMomentUser=null;
+async function loadHomeMoments(){
+ const feed=document.getElementById('homeMomentFeed');if(!feed||!supabaseClient)return;
+ feed.innerHTML='<p class="room-loading">جاري تحميل اللحظات...</p>';
+ try{
+  const {data:{user},error:userError}=await supabaseClient.auth.getUser();if(userError)throw userError;
+  homeMomentUser=user;
+  if(!user){feed.innerHTML='<div class="home-moment-empty">سجل الدخول الأول عشان تشوف لحظات المجتمع وتنشر لحظتك 💜<br><button type="button" onclick="openAuth()" style="margin-top:10px;padding:10px 18px;border:0;border-radius:10px;background:#9635d4;color:white;font-weight:bold">تسجيل الدخول</button></div>';return;}
+  const {data:rows,error}=await supabaseClient.from('profile_moments').select('id,user_id,image_path,caption,media_type,created_at').order('created_at',{ascending:false}).limit(40);
+  if(error)throw error;
+  if(!rows?.length){feed.innerHTML='<div class="home-moment-empty">لسه مفيش لحظات منشورة 💜<br>كن أول واحد يشارك صورة أو فيديو مع المجتمع!</div>';return;}
+  const ids=[...new Set(rows.map(x=>x.user_id))],momentIds=rows.map(x=>x.id);
+  const [profilesRes,likesRes,commentsRes]=await Promise.all([
+   supabaseClient.from('profiles').select('id,display_name,avatar_url').in('id',ids),
+   supabaseClient.from('profile_moment_likes').select('moment_id,user_id').in('moment_id',momentIds),
+   supabaseClient.from('profile_moment_comments').select('id,moment_id,user_id,body,created_at').in('moment_id',momentIds).order('created_at',{ascending:true}).limit(200)
+  ]);
+  if(profilesRes.error)throw profilesRes.error;if(likesRes.error)throw likesRes.error;if(commentsRes.error)throw commentsRes.error;
+  const profiles=new Map((profilesRes.data||[]).map(p=>[p.id,p]));
+  const likes=likesRes.data||[],comments=commentsRes.data||[];
+  const commentUserIds=[...new Set(comments.map(c=>c.user_id))];
+  let commentProfiles=new Map();
+  if(commentUserIds.length){const {data:cp,error:ce}=await supabaseClient.from('profiles').select('id,display_name').in('id',commentUserIds);if(ce)throw ce;commentProfiles=new Map((cp||[]).map(p=>[p.id,p]));}
+  feed.innerHTML='';
+  rows.forEach(row=>{
+   const profile=profiles.get(row.user_id)||{},card=document.createElement('article');card.className='home-moment-card';
+   const head=document.createElement('div');head.className='home-moment-author';
+   const avatar=profile.avatar_url?document.createElement('img'):document.createElement('div');avatar.className='home-moment-avatar';
+   if(profile.avatar_url){avatar.src=profile.avatar_url;avatar.alt='';}else avatar.textContent=(profile.display_name||'S').trim()[0]||'S';
+   const info=document.createElement('div');info.className='home-moment-author-info';
+   const name=document.createElement('b');name.textContent=profile.display_name||'عضو سمسم';
+   const date=document.createElement('small');date.textContent=new Date(row.created_at).toLocaleString('ar-EG',{dateStyle:'medium',timeStyle:'short'});
+   info.append(name,date);head.append(avatar,info);
+   if(row.user_id===user.id){const del=document.createElement('button');del.className='home-moment-delete';del.textContent='حذف';del.onclick=()=>deleteHomeMoment(row.id,row.image_path,card);head.append(del);}
+   card.append(head);
+   const {data:urlData}=supabaseClient.storage.from('profile-moments').getPublicUrl(row.image_path);
+   if(row.media_type==='video'){const video=document.createElement('video');video.className='home-moment-media';video.src=urlData.publicUrl;video.controls=true;video.playsInline=true;video.preload='metadata';card.append(video);}
+   else{const img=document.createElement('img');img.className='home-moment-media';img.src=urlData.publicUrl;img.alt=row.caption||'Moment';img.loading='lazy';card.append(img);}
+   if(row.caption){const caption=document.createElement('div');caption.className='home-moment-caption';caption.textContent=row.caption;card.append(caption);}
+   const postLikes=likes.filter(l=>l.moment_id===row.id),liked=postLikes.some(l=>l.user_id===user.id),postComments=comments.filter(c=>c.moment_id===row.id);
+   const actions=document.createElement('div');actions.className='home-moment-actions';
+   const like=document.createElement('button');like.className=liked?'liked':'';like.textContent=(liked?'♥':'♡')+' إعجاب · '+postLikes.length;like.onclick=()=>toggleHomeMomentLike(row.id,liked);
+   const commentCount=document.createElement('span');commentCount.style.cssText='font-size:11px;color:#c9b6dc';commentCount.textContent='💬 '+postComments.length+' تعليق';
+   actions.append(like,commentCount);card.append(actions);
+   const commentsBox=document.createElement('div');commentsBox.className='home-moment-comments';
+   postComments.slice(-8).forEach(c=>{const line=document.createElement('div');line.className='home-moment-comment';const b=document.createElement('b');b.textContent=(commentProfiles.get(c.user_id)?.display_name||'عضو')+':';const body=document.createElement('span');body.textContent=c.body;line.append(b,body);commentsBox.append(line);});
+   const form=document.createElement('form');form.className='home-moment-comment-form';const input=document.createElement('input');input.maxLength=500;input.placeholder='اكتب تعليق...';input.required=true;const send=document.createElement('button');send.type='submit';send.textContent='إرسال';form.append(input,send);form.onsubmit=async e=>{e.preventDefault();await addHomeMomentComment(row.id,input,send);};commentsBox.append(form);card.append(commentsBox);feed.append(card);
+  });
+ }catch(error){console.error('Home Moment load failed',error);feed.innerHTML='<div class="home-moment-empty">تعذر تحميل اللحظات: '+String(error.message||'حاول مرة تانية').replace(/[<>&"]/g,'')+'</div>';}
+}
+async function publishHomeMoment(){
+ const input=document.getElementById('homeMomentFile'),captionEl=document.getElementById('homeMomentCaption'),status=document.getElementById('homeMomentStatus'),button=document.getElementById('homeMomentPublish'),file=input?.files?.[0];
+ if(!supabaseClient)return;
+ try{
+  const {data:{user},error:userError}=await supabaseClient.auth.getUser();if(userError)throw userError;if(!user){openAuth();return;}
+  if(!file){status.textContent='اختار صورة أو فيديو الأول.';return;}
+  const isImage=['image/jpeg','image/png','image/webp','image/gif'].includes(file.type),isVideo=['video/mp4','video/webm','video/quicktime'].includes(file.type);
+  if(!isImage&&!isVideo)throw new Error('نوع الملف غير مدعوم. اختار صورة أو MP4 أو WebM.');
+  if(file.size>50*1024*1024)throw new Error('الحد الأقصى لحجم الصورة أو الفيديو 50 ميجا.');
+  const caption=captionEl.value.trim();if(caption.length>500)throw new Error('الكلام أطول من المسموح.');
+  button.disabled=true;status.textContent='جاري رفع اللحظة...';
+  const ext=(file.name.split('.').pop()|| (isImage?'jpg':'mp4')).toLowerCase().replace(/[^a-z0-9]/g,'');
+  const path=user.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;
+  const {error:uploadError}=await supabaseClient.storage.from('profile-moments').upload(path,file,{contentType:file.type,upsert:false,cacheControl:'3600'});if(uploadError)throw uploadError;
+  const {error:insertError}=await supabaseClient.from('profile_moments').insert({user_id:user.id,image_path:path,caption,media_type:isVideo?'video':'image'});
+  if(insertError){await supabaseClient.storage.from('profile-moments').remove([path]);throw insertError;}
+  captionEl.value='';input.value='';document.getElementById('homeMomentFileName').textContent='لم يتم اختيار ملف';status.textContent='اتنشرت لحظتك بنجاح 💜';await loadHomeMoments();
+ }catch(error){status.textContent='تعذر النشر: '+(error.message||'حاول مرة تانية');}
+ finally{button.disabled=false;}
+}
+async function toggleHomeMomentLike(momentId,liked){
+ try{if(liked){const {error}=await supabaseClient.from('profile_moment_likes').delete().eq('moment_id',momentId).eq('user_id',homeMomentUser.id);if(error)throw error;}else{const {error}=await supabaseClient.from('profile_moment_likes').insert({moment_id:momentId,user_id:homeMomentUser.id});if(error)throw error;}await loadHomeMoments();}
+ catch(error){alert('تعذر تسجيل الإعجاب: '+(error.message||''));}
+}
+async function addHomeMomentComment(momentId,input,button){
+ const body=input.value.trim();if(!body||body.length>500)return;button.disabled=true;
+ try{const {error}=await supabaseClient.from('profile_moment_comments').insert({moment_id:momentId,user_id:homeMomentUser.id,body});if(error)throw error;input.value='';await loadHomeMoments();}
+ catch(error){alert('تعذر إرسال التعليق: '+(error.message||''));button.disabled=false;}
+}
+async function deleteHomeMoment(momentId,path,card){
+ if(!confirm('متأكد إنك عايز تحذف اللحظة؟'))return;
+ try{const {error}=await supabaseClient.from('profile_moments').delete().eq('id',momentId).eq('user_id',homeMomentUser.id);if(error)throw error;await supabaseClient.storage.from('profile-moments').remove([path]);card.remove();const feed=document.getElementById('homeMomentFeed');if(!feed.children.length)feed.innerHTML='<div class="home-moment-empty">مفيش لحظات منشورة حاليًا 💜</div>';}
+ catch(error){alert('تعذر حذف اللحظة: '+(error.message||''));}
+}
+document.addEventListener('change',event=>{if(event.target?.id==='homeMomentFile')document.getElementById('homeMomentFileName').textContent=event.target.files?.[0]?.name||'لم يتم اختيار ملف';});
+
 function showAppTab(tab){
  const ids={home:'homeView',moment:'momentView',game:'gameView',message:'messageView',me:'meView'};
  Object.entries(ids).forEach(([key,id])=>{
@@ -306,7 +403,7 @@ function showAppTab(tab){
   a.classList.toggle('active',a.dataset.tab===tab);
  });
  window.scrollTo({top:0,behavior:'smooth'});
- if(tab==='me'&&supabaseClient){updateAuthStatus();loadMeDashboard();}if(tab==='message'&&supabaseClient){loadDirectFriends();connectDirectMessages();}
+ if(tab==='me'&&supabaseClient){updateAuthStatus();loadMeDashboard();}if(tab==='message'&&supabaseClient){loadDirectFriends();connectDirectMessages();}if(tab==='moment'&&supabaseClient){loadHomeMoments();}
 }
 async function loadMeDashboard(){
  const nameEl=document.getElementById('meDisplayName'),idEl=document.getElementById('mePublicId'),avatarEl=document.getElementById('meAvatar');
