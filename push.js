@@ -57,15 +57,32 @@ async function saveSubscriptionForUser(supabase, subscription) {
   });
   if (error) throw error;
 }
+function setPushButtonState(active) {
+  document.querySelectorAll("#semsema-enable-push").forEach((button) => {
+    button.setAttribute("aria-label", active ? "الإشعارات مفعّلة" : "تفعيل الإشعارات");
+    button.title = active ? "الإشعارات مفعّلة على الجهاز ده" : "تفعيل إشعارات SemsemA";
+    button.textContent = active ? "🔔 ✓" : "🔔";
+  });
+}
 async function syncExistingSubscription(session) {
-  if (!session?.user?.id || !("Notification" in window) || Notification.permission !== "granted") return;
+  if (!session?.user?.id || !("Notification" in window) || Notification.permission !== "granted") {
+    setPushButtonState(false);
+    return false;
+  }
   try {
     const supabase = await getPushClient();
     const registration = await getRegistration();
     const subscription = await registration.pushManager.getSubscription();
-    if (subscription) await saveSubscriptionForUser(supabase, subscription);
+    if (!subscription) {
+      setPushButtonState(false);
+      return false;
+    }
+    await saveSubscriptionForUser(supabase, subscription);
+    setPushButtonState(true);
+    return true;
   } catch (error) {
     console.warn("Existing push subscription sync failed:", error);
+    return false;
   }
 }
 async function enablePush() {
@@ -115,7 +132,7 @@ async function initializePushSync() {
     const { data } = await supabase.auth.getSession();
     await syncExistingSubscription(data?.session);
     supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) setTimeout(() => syncExistingSubscription(session), 0);
+      setTimeout(() => syncExistingSubscription(session), 0);
     });
   } catch (error) {
     console.warn("Push notification initialization failed:", error);
