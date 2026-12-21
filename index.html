@@ -141,6 +141,15 @@ button{cursor:pointer}
 #semsemaLevelToast.charming{border-color:#b66be3}#semsemaLevelToast.charming .level-toast-icon{background:#8539ad}
 #semsemaLevelToast small{display:block;color:#d5c2e1;font-size:11px;margin-top:3px;font-weight:500}
 </style>
+
+<style>
+/* Noble Center */
+.noble-screen{display:none;position:fixed;inset:0;z-index:10060;overflow:auto;background:radial-gradient(ellipse at 50% 0%,#6a3b1a 0,#21101b 42%,#09050d 100%);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
+.noble-screen.open{display:block}.noble-wrap{width:min(100%,520px);margin:auto}.noble-head{display:flex;align-items:center;justify-content:space-between}.noble-head button{width:36px;height:36px;border:1px solid #9b7546;border-radius:50%;background:#261522;color:#fff;font-size:22px}.noble-head b{font-size:18px;color:#f8d995;letter-spacing:1px}
+.noble-tabs{display:flex;gap:7px;overflow:auto;padding:15px 0 9px;scrollbar-width:none}.noble-tabs button{flex:1;min-width:48px;padding:10px 4px;border:1px solid #78512d;border-radius:12px;background:#211522;color:#d7c0a0;font-weight:900}.noble-tabs button.active{background:linear-gradient(145deg,#f5d37b,#a96524);color:#2a1420;border-color:#ffe5a2;box-shadow:0 0 16px #e6aa4a66}
+.noble-emblem{position:relative;text-align:center;margin:10px 0 13px;padding:18px 12px 16px;border:1px solid #9e713d;border-radius:22px;background:linear-gradient(145deg,#43251f,#1a101b 70%);box-shadow:inset 0 0 35px #e5a84822,0 12px 30px #0007;overflow:hidden}.noble-emblem:before{content:'✦';position:absolute;left:18px;top:10px;color:#f8d995;font-size:30px;opacity:.5}.noble-emblem:after{content:'✦';position:absolute;right:18px;bottom:10px;color:#f8d995;font-size:30px;opacity:.5}.noble-crown{font-size:25px;color:#f8d995}.noble-rank{font-family:Georgia,serif;font-size:62px;font-weight:900;line-height:1.15;background:linear-gradient(#fff1b7,#e3a63d 55%,#8c421e);background-clip:text;color:transparent;text-shadow:0 5px 15px #0008}.noble-subtitle{font-size:12px;color:#e5c99c}.noble-points{margin:12px auto 0;padding:11px;border-radius:13px;background:#100b12aa;border:1px solid #70502d;font-size:12px;color:#ead7b8}.noble-points strong{color:#f8d995;font-size:17px}.noble-reset{margin-top:7px;color:#bda98e;font-size:10px}
+.noble-section-title{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 10px}.noble-section-title b{font-size:15px}.noble-section-title span{font-size:11px;color:#e9c88c}.noble-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.noble-benefit{min-width:0;min-height:112px;border:1px solid #63472e;border-radius:14px;background:linear-gradient(145deg,#2a1a21,#151018);color:#fff;padding:10px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}.noble-benefit .noble-art{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#9c6b35,#392018);border:1px solid #d8aa5e;color:#ffe6a7;font-size:24px;box-shadow:0 4px 12px #0006}.noble-benefit b{font-size:10px;text-align:center;line-height:1.4}.noble-benefit small{font-size:9px;color:#c8b39a}.noble-benefit.locked{opacity:.72}.noble-earn{width:100%;margin:18px 0 4px;padding:14px;border:1px solid #ffe5a2;border-radius:14px;background:linear-gradient(100deg,#f2ca72,#a9682a);color:#2a1420;font-weight:900;font-size:14px;box-shadow:0 6px 20px #c88b3b44}.noble-note{text-align:center;color:#b9a58c;font-size:10px;line-height:1.7;margin:9px 0}.noble-detail{display:none;position:fixed;inset:0;z-index:10070;background:#08040bd9;align-items:center;justify-content:center;padding:22px}.noble-detail.open{display:flex}.noble-detail-card{width:min(100%,360px);padding:20px;border:1px solid #b78a4c;border-radius:20px;background:linear-gradient(145deg,#35202a,#130d17);text-align:center;box-shadow:0 15px 50px #000b}.noble-detail-close{float:left;border:0;border-radius:50%;width:30px;height:30px;background:#563447;color:#fff;font-size:20px}.noble-detail-art{clear:both;width:100px;height:100px;margin:10px auto 14px;border-radius:25px;display:grid;place-items:center;background:linear-gradient(145deg,#c18a43,#4c2b20);border:2px solid #e7c47f;font-size:48px}.noble-detail-card h3{color:#f8d995;margin:8px}.noble-detail-card p{font-size:12px;line-height:1.8;color:#dfcbb1}
+</style>
 </head>
 <body>
 <button id="globalCannonBanner" class="global-cannon-banner" type="button" aria-live="polite"></button>
@@ -208,7 +217,7 @@ button{cursor:pointer}
  <div class="me-social-stats"><button type="button" onclick="openMeSocialList('friends')"><b id="meFriendsCount">0</b><small>Friends</small></button><button type="button" onclick="openMeSocialList('following')"><b id="meFollowingCount">0</b><small>Following</small></button><button type="button" onclick="openMeSocialList('followers')"><b id="meFollowersCount">0</b><small>Followers</small></button></div>
  <div class="me-wallet-row"><button type="button" class="me-wallet-card" onclick="openMeWallet()"><span class="me-coin-icon">◉</span><span><small>Xcoins</small><b id="meCoins">—</b></span><i>›</i></button><button type="button" class="me-wallet-card" onclick="openMeDiamonds()"><span class="me-diamond-icon">◆</span><span><small>Diamonds</small><b id="meDiamonds">—</b></span><i>›</i></button></div>
  <div class="me-feature-grid">
-  <button type="button" class="me-feature" onclick="openProfileFromMe()"><span class="me-feature-icon vip">VIP</span><b>VIP Center</b></button><button type="button" class="me-feature" onclick="openProfileFromMe()"><span class="me-feature-icon noble">♛</span><b>Noble</b></button><button type="button" class="me-feature" onclick="openMeLevel()"><span class="me-feature-icon level">⬟</span><b>Level</b></button><button type="button" class="me-feature" onclick="showMeNotice('Group')"><span class="me-feature-icon group">♟♟</span><b>Group</b></button>
+  <button type="button" class="me-feature" onclick="openProfileFromMe()"><span class="me-feature-icon vip">VIP</span><b>VIP Center</b></button><button type="button" class="me-feature" onclick="openNobleCenter()"><span class="me-feature-icon noble">♛</span><b>Noble</b></button><button type="button" class="me-feature" onclick="openMeLevel()"><span class="me-feature-icon level">⬟</span><b>Level</b></button><button type="button" class="me-feature" onclick="showMeNotice('Group')"><span class="me-feature-icon group">♟♟</span><b>Group</b></button>
   <button type="button" class="me-feature" onclick="showMeNotice('Relationship')"><span class="me-feature-icon relation">♥</span><b>Relationship</b></button><button type="button" class="me-feature" onclick="showMeNotice('Store')"><span class="me-feature-icon store">▣</span><b>Store</b></button><button type="button" class="me-feature" onclick="openMeBackpack()"><span class="me-feature-icon bag">🎒</span><b>Backpack</b></button><button type="button" class="me-feature" onclick="showMeNotice('Game Center')"><span class="me-feature-icon games">🎮</span><b>Game Center</b></button>
   <button type="button" class="me-feature" onclick="showMeNotice('LUDO')"><span class="me-feature-icon ludo">🎲</span><b>LUDO</b></button>
  </div>
@@ -217,6 +226,14 @@ button{cursor:pointer}
 </section>
 </div>
 
+<section class="noble-screen" id="nobleScreen" aria-label="Noble Center"><div class="noble-wrap">
+ <div class="noble-head"><button type="button" onclick="closeNobleCenter()">×</button><b>♛ NOBLE CENTER</b><button type="button" onclick="showNobleInfo()">⋯</button></div>
+ <div class="noble-tabs" id="nobleTabs"><button class="active" data-level="1" onclick="selectNobleLevel(1)">N1</button><button data-level="2" onclick="selectNobleLevel(2)">N2</button><button data-level="3" onclick="selectNobleLevel(3)">N3</button><button data-level="4" onclick="selectNobleLevel(4)">N4</button><button data-level="5" onclick="selectNobleLevel(5)">N5</button></div>
+ <div class="noble-emblem"><div class="noble-crown">♛</div><div class="noble-rank" id="nobleRank">N1</div><div class="noble-subtitle">NOBLE PRIVILEGES</div><div class="noble-points">Noble Points<br><strong id="noblePoints">—</strong> <span id="nobleRequirement">/ —</span></div><div class="noble-reset" id="nobleReset">Reset period details will appear here</div></div>
+ <div class="noble-section-title"><b>Privileges</b><span id="noblePrivilegeCount">— / 20 Privileges</span></div><div class="noble-grid" id="nobleGrid"></div>
+ <button class="noble-earn" type="button" onclick="showNobleEarnInfo()">✨ Earn Noble Points</button><p class="noble-note">المزايا المعروضة هنا واجهة أولية. تفعيل النقاط والمزايا الفعلية هيتم بعد اعتماد قواعد النظام.</p>
+ </div></section>
+<div class="noble-detail" id="nobleDetail" onclick="if(event.target===this)closeNobleDetail()"><div class="noble-detail-card"><button class="noble-detail-close" onclick="closeNobleDetail()">×</button><div class="noble-detail-art" id="nobleDetailArt">♛</div><h3 id="nobleDetailTitle"></h3><p id="nobleDetailText"></p></div></div>
 <div class="me-panel-overlay" id="mePanelOverlay" onclick="if(event.target===this)closeMePanel()"><div class="me-panel-card"><div class="me-panel-head"><b id="mePanelTitle">SemsemA</b><button type="button" onclick="closeMePanel()">×</button></div><div id="mePanelBody" class="me-panel-body"></div></div></div>
 <div class="auth-box" id="authBox" role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <div class="auth-card">
@@ -484,6 +501,57 @@ async function openMyRoom(){
  if(!room){alert('لسه معندكش غرفة خاصة. أنشئ غرفة من الصفحة الرئيسية الأول 💜');showAppTab('home');return;}
  openRoom(room.room_id);
 }
+
+const nobleBenefits=[
+ ['Badge','🏅','Exclusive Noble badge.'],
+ ['Frame','🖼️','Exclusive profile frame.'],
+ ['Chat bubble','💬','Exclusive chat bubble.'],
+ ['Entrance','✨','Amazing entrance effect.'],
+ ['Vehicle','🚘','Amazing entrance vehicle animation effect.'],
+ ['Mic Chair','🪑','A special chair effect when you are on mic.'],
+ ['Hide visitor records','👁️','Hide your visitor records.'],
+ ['View Visitors','👥','View visitors of your profile.'],
+ ['Personal emoji','😊','Send your personal emoji.'],
+ ['Pictures in chatroom','📷','Send pictures in the chatroom.'],
+ ['Chat background','🌌','Exclusive chat background.'],
+ ['Invisible entrance','🫥','Enter the chat room invisibly.'],
+ ['Kick out protection','🛡️','Protection from being kicked out.'],
+ ['Customize your frame','🎨','Customize your frame.'],
+ ['Recommend room','📣','Recommend your room.'],
+ ['Unban your friends','🔓','Unban your friends.'],
+ ['Customize your car','🏎️','Customize your car.']
+];
+let nobleSelectedLevel=1;
+function openNobleCenter(){
+ const screen=document.getElementById('nobleScreen');if(!screen)return;
+ screen.classList.add('open');document.body.style.overflow='hidden';selectNobleLevel(1);
+}
+function closeNobleCenter(){document.getElementById('nobleScreen')?.classList.remove('open');document.body.style.overflow='';}
+function selectNobleLevel(level){
+ nobleSelectedLevel=Math.max(1,Math.min(5,Number(level)||1));
+ document.querySelectorAll('#nobleTabs button').forEach(b=>b.classList.toggle('active',Number(b.dataset.level)===nobleSelectedLevel));
+ document.getElementById('nobleRank').textContent='N'+nobleSelectedLevel;
+ document.getElementById('noblePoints').textContent='—';
+ document.getElementById('nobleRequirement').textContent='/ —';
+ document.getElementById('noblePrivilegeCount').textContent='— / 20 Privileges';
+ document.getElementById('nobleReset').textContent='Reset period: details not connected yet';
+ const grid=document.getElementById('nobleGrid');grid.innerHTML='';
+ nobleBenefits.forEach((item,index)=>{
+  const button=document.createElement('button');button.type='button';button.className='noble-benefit'+(index>=nobleSelectedLevel*3+2?' locked':'');
+  const art=document.createElement('span');art.className='noble-art';art.textContent=item[1];
+  const title=document.createElement('b');title.textContent=item[0];
+  const state=document.createElement('small');state.textContent=index<nobleSelectedLevel*3+2?'Privilege preview':'Locked preview';
+  button.append(art,title,state);button.onclick=()=>openNobleDetail(item);grid.append(button);
+ });
+}
+function openNobleDetail(item){
+ document.getElementById('nobleDetailArt').textContent=item[1];document.getElementById('nobleDetailTitle').textContent=item[0];document.getElementById('nobleDetailText').textContent=item[2];
+ document.getElementById('nobleDetail').classList.add('open');
+}
+function closeNobleDetail(){document.getElementById('nobleDetail')?.classList.remove('open');}
+function showNobleInfo(){alert('Noble Center: مستويات ومزايا Noble. تفاصيل النقاط وإعادة التعيين هتتربط بعد اعتماد قواعد النظام.');}
+function showNobleEarnInfo(){alert('جمع Noble Points لسه غير مربوط. مش هنضيف نقاط أو نخصم عملات قبل تحديد مصدر الشحن وقواعد الاحتساب.');}
+
 async function openProfileFromMe(){
  const {data:{user}}=await supabaseClient.auth.getUser();
  if(user){openProfile();}else{openAuth();}
