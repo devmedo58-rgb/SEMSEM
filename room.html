@@ -896,6 +896,7 @@ function publishMyBalance(){}
 function participants(){if(!room)return[];return[room.localParticipant,...room.remoteParticipants.values()];}
  const invisibleEntryByIdentity=new Set();
  const vipUniqueIdByIdentity=new Set();
+const vip20AnonymousByIdentity=new Set();
  function visibleParticipants(){const all=participants();if(isHost)return all;return all.filter(person=>person.isLocal||!invisibleEntryByIdentity.has(person.identity));}
 const micSeatPreferences=new Map();
 const mutedMicSeats=new Set();
@@ -1004,7 +1005,7 @@ const vipNameGlowByIdentity=new Map();
 const vipHostSignHiddenByIdentity=new Set();
 async function refreshRoomCosmeticEffects(){
  if(!joined||!room)return;
- micCosmeticsByIdentity.clear();vip19RedGreenRingsByIdentity.clear();entranceCosmeticsByIdentity.clear();chatBubbleCosmeticsByIdentity.clear();vipFramesByIdentity.clear();vipCardBackgroundByIdentity.clear();vipBadgesByIdentity.clear();vipNameGlowByIdentity.clear();vipHostSignHiddenByIdentity.clear();invisibleEntryByIdentity.clear();
+ micCosmeticsByIdentity.clear();vip19RedGreenRingsByIdentity.clear();entranceCosmeticsByIdentity.clear();chatBubbleCosmeticsByIdentity.clear();vipFramesByIdentity.clear();vipCardBackgroundByIdentity.clear();vipBadgesByIdentity.clear();vipNameGlowByIdentity.clear();vipHostSignHiddenByIdentity.clear();invisibleEntryByIdentity.clear();vip20AnonymousByIdentity.clear();
  if(currentUser?.id){try{const {data:ownBubble,error:ownBubbleError}=await supabase.from("user_cosmetic_inventory").select("item_code").eq("user_id",currentUser.id).eq("category","chat_bubble").eq("equipped",true).maybeSingle();if(!ownBubbleError&&ownBubble?.item_code)chatBubbleCosmeticsByIdentity.set(currentUser.id,ownBubble.item_code);}catch(ownBubbleLoadError){console.warn("Own chat bubble load failed",ownBubbleLoadError);}}
  try{
   const data=await callWallet("room_cosmetic_effects");
@@ -1021,6 +1022,7 @@ async function refreshRoomCosmeticEffects(){
    if(effect.category==="vip_host_sign"&&effect.item_code==="vip_hide_host_sign")vipHostSignHiddenByIdentity.add(effect.user_id);
     if(effect.category==="vip_invisible_entry"&&effect.item_code==="vip_invisible_entry")invisibleEntryByIdentity.add(effect.user_id);
     if(effect.category==="vip_unique_id"&&effect.item_code==="vip_unique_id_15")vipUniqueIdByIdentity.add(effect.user_id);
+    if(effect.category==="vip20_anonymous"&&effect.item_code==="vip20_anonymous_everywhere")vip20AnonymousByIdentity.add(effect.user_id);
   });
   const hostMeta=document.querySelector('.host-meta');if(hostMeta)hostMeta.hidden=!!(hostIdentity&&vipHostSignHiddenByIdentity.has(hostIdentity));
   drawSeats();
@@ -1043,6 +1045,7 @@ function showRoomEntrance(identity){
 
 function participantLabel(person){
  if(!person)return "عضو";
+ if(vip20AnonymousByIdentity.has(person.identity))return "Anonymous";
  const savedName=participantDisplayNames.get(person.identity);
  if(savedName)return savedName;
  const liveKitName=String(person.name||"").trim();
@@ -1245,20 +1248,20 @@ async function showMicNobleCard(person,seatNumber){
  const addMiniAction=(label,handler)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.style.cssText="flex:1 1 90px;min-height:34px;padding:6px 9px;border:1px solid #ffffff28;border-radius:10px;background:#ffffff12;color:#fff;font-size:11px;font-weight:800";b.addEventListener("click",handler);actionBar.append(b);};
  const makeLevel=(label,value,icon)=>{const box=document.createElement("div");box.style.cssText="padding:12px 6px;border:1px solid #ffffff20;border-radius:14px;background:#ffffff0d;color:#d9c1ef;font-size:11px";const strong=document.createElement("b");strong.textContent=icon+" "+value;strong.style.cssText="display:block;margin-top:6px;color:#ffe29a;font-size:19px";box.append(document.createTextNode(label),strong);levels.append(box);};
  const uniqueBadge=document.createElement("div");uniqueBadge.style.cssText="display:none;align-items:center;justify-content:center;padding:8px 12px;border:1px solid #f7d77c;border-radius:22px;background:linear-gradient(110deg,#f9d46b,#9d651d);color:#281506;font-weight:950;font-size:12px;box-shadow:0 0 14px #f4c85a66";uniqueBadge.textContent="✦ VIP 15 · UNIQUE ID";
- rankBadges.append(noble,vipBadge,uniqueBadge);card.append(visual,close,avatarWrap,name,id,rankBadges,levels,actionBar);backdrop.append(card);document.body.append(backdrop);
+ const honorary=document.createElement("div");honorary.style.cssText="display:none;margin:12px 0 2px;padding:15px 12px;border:1px solid #f4d47b;border-radius:16px;background:linear-gradient(135deg,#261306,#684313 48%,#1b0e07);box-shadow:0 0 20px #e8bb5a55;color:#fff1bd;font-weight:900;line-height:1.65;white-space:pre-line";rankBadges.append(noble,vipBadge,uniqueBadge);card.append(visual,close,avatarWrap,name,id,rankBadges,honorary,levels,actionBar);backdrop.append(card);document.body.append(backdrop);
  const dismiss=()=>backdrop.remove();close.addEventListener("click",dismiss);backdrop.addEventListener("click",e=>{if(e.target===backdrop)dismiss();});
  try{
   await refreshRoomCosmeticEffects();
   if(vipCardBackgroundByIdentity.has(person.identity))card.style.background="radial-gradient(ellipse at 50% 0%,#ffe9a7aa,transparent 42%),linear-gradient(145deg,#3b174e 0%,#17102f 38%,#5a2c73 68%,#17102f 100%)";
-  const {data:profile,error}=await supabase.from("profiles").select("public_id,display_name,avatar_url,cover_url,noble_level,level,charm_level").eq("id",person.identity).maybeSingle();
+  const {data:profile,error}=await supabase.from("profiles").select("public_id,display_name,avatar_url,cover_url,noble_level,level,charm_level,vip20_honorary_title_expires_at,vip20_anonymous_everywhere").eq("id",person.identity).maybeSingle();
   if(error)throw error;if(!backdrop.isConnected)return;
-  name.textContent=profile?.display_name||person.name||"عضو";id.textContent="ID "+(profile?.public_id||person.identity);
+  name.textContent=profile?.vip20_anonymous_everywhere?"Anonymous":(profile?.display_name||person.name||"عضو");id.textContent=profile?.vip20_anonymous_everywhere?"ID Hidden":"ID "+(profile?.public_id||person.identity);
   addMiniAction("👤 البروفايل",()=>{dismiss();showFullSeatProfile(person);});
   addMiniAction("🎁 إرسال هدية",()=>{const select=document.getElementById("giftRecipient");if(select){select.value=person.identity;document.getElementById("walletOverlay")?.classList.add("show");dismiss();updateStatus("اختار الهدية اللي عايز تبعتها");}else updateStatus("افتح المحفظة لإرسال هدية");});
   if(isHost)addMiniAction("⚙️ صلاحيات الإدارة",()=>{dismiss();showSeatAdminMenu(person,Number(seatNumber)||1);});
   if(person.isLocal)addMiniAction("⬇️ النزول من المايك",async()=>{const b=actionBar.querySelector("button:last-child");if(b)b.disabled=true;try{dismiss();await leaveMyMicSeat();}catch(error){updateStatus("تعذر النزول من المايك: "+(error?.message||"حاول مرة تانية"));}});
-  if(profile?.avatar_url){avatar.src=profile.avatar_url;avatar.onerror=()=>avatar.removeAttribute("src");}if(vipFramesByIdentity.get(person.identity)==="vip_frame_16"){avatarWrap.style.background="conic-gradient(from 0deg,#fff0a6,#a65cff,#40e5ff,#ff65c9,#fff0a6)";avatarWrap.style.boxShadow="0 0 0 3px #170824,0 0 18px 6px #f4d77d,0 0 28px 10px #a65cff99";}
-  const nobleLevel=Math.max(0,Math.min(5,Number(profile?.noble_level)||0));const vipLevel=Number(vipBadgesByIdentity.get(person.identity)||0);if(vipLevel>0){vipBadge.textContent="👑 VIP "+vipLevel;vipBadge.title="VIP "+vipLevel;vipBadge.style.display="inline-flex";}if(vipUniqueIdByIdentity.has(person.identity))uniqueBadge.style.display="inline-flex";visual.append(buildNobleForest(Math.max(1,nobleLevel)));
+  if(profile?.avatar_url&&!profile?.vip20_anonymous_everywhere){avatar.src=profile.avatar_url;avatar.onerror=()=>avatar.removeAttribute("src");}else if(profile?.vip20_anonymous_everywhere){avatar.removeAttribute("src");avatar.alt="Anonymous";avatar.style.background="linear-gradient(135deg,#29223b,#77718a)";avatar.style.padding="24px";avatar.src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2735%27 r=%2720%27 fill=%27%23ddd%27/%3E%3Cpath d=%27M12 95c0-23 17-36 38-36s38 13 38 36%27 fill=%27%23ddd%27/%3E%3C/svg%3E";}if(vipFramesByIdentity.get(person.identity)==="vip_frame_16"){avatarWrap.style.background="conic-gradient(from 0deg,#fff0a6,#a65cff,#40e5ff,#ff65c9,#fff0a6)";avatarWrap.style.boxShadow="0 0 0 3px #170824,0 0 18px 6px #f4d77d,0 0 28px 10px #a65cff99";}
+  const nobleLevel=Math.max(0,Math.min(5,Number(profile?.noble_level)||0));const vipLevel=Number(vipBadgesByIdentity.get(person.identity)||0);if(vipLevel>=20&&profile?.vip20_honorary_title_expires_at&&new Date(profile.vip20_honorary_title_expires_at).getTime()>Date.now()){card.style.background="radial-gradient(ellipse at 50% 0%,#ffe9a7aa,transparent 42%),linear-gradient(145deg,#4b2607,#17102f 52%,#6c3c12)";visual.style.background="linear-gradient(130deg,#5b3009,#1a0d20,#9a641d)";honorary.style.display="block";honorary.textContent="Top1 in SeMo Chat😈\nThanks SeMo Team For this Gift..\nMy Name Is..... "+(profile?.display_name||person.name||"Anonymous");const until=new Date(profile.vip20_honorary_title_expires_at).toLocaleDateString();honorary.textContent+="\nHonorary Title · Valid until "+until;}if(vipLevel>0){vipBadge.textContent="👑 VIP "+vipLevel;vipBadge.title="VIP "+vipLevel;vipBadge.style.display="inline-flex";}if(vipUniqueIdByIdentity.has(person.identity))uniqueBadge.style.display="inline-flex";visual.append(buildNobleForest(Math.max(1,nobleLevel)));
   noble.textContent=nobleLevel>0?"♛ NOBLE N"+nobleLevel:"♛ NOBLE —";
   if(nobleLevel===0){noble.style.display="none";avatarWrap.style.background="linear-gradient(135deg,#a96be0,#e9d8ff)";avatarWrap.style.boxShadow="0 0 0 3px #170824,0 0 14px #a96be055";visual.replaceChildren();visual.style.background="linear-gradient(120deg,#241039,#100719)";}
   else{avatarWrap.style.background=["","linear-gradient(135deg,#9b7441,#f3d99a,#7b5526)","linear-gradient(135deg,#7b8bba,#e5eaff,#6a78a8)","linear-gradient(135deg,#8e5bd0,#f1c5ff,#54248a)","linear-gradient(135deg,#45b8b0,#d5fff5,#176e79)","linear-gradient(135deg,#e7a83b,#fff0a6,#a54a16)"][nobleLevel];}
