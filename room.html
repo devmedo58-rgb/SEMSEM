@@ -990,7 +990,7 @@ async function showSeatProfile(person){
   bio.textContent=String(profile?.bio||"").trim()||"عضو في الغرفة";
  }catch(error){id.textContent="ID "+person.identity;bio.textContent="عضو في الغرفة";console.warn("Mini profile load failed",error);}
 }
-async function showMicNobleCard(person){
+async function showMicNobleCard(person,seatNumber){
  if(!person||!person.identity||!supabase)return;
  document.getElementById("micNobleCardBackdrop")?.remove();
  const backdrop=document.createElement("div");backdrop.id="micNobleCardBackdrop";
@@ -1017,6 +1017,7 @@ async function showMicNobleCard(person){
   name.textContent=profile?.display_name||person.name||"عضو";id.textContent="ID "+(profile?.public_id||person.identity);
   addMiniAction("👤 البروفايل",()=>{dismiss();showFullSeatProfile(person);});
   addMiniAction("🎁 إرسال هدية",()=>{const select=document.getElementById("giftRecipient");if(select){select.value=person.identity;document.getElementById("walletOverlay")?.classList.add("show");dismiss();updateStatus("اختار الهدية اللي عايز تبعتها");}else updateStatus("افتح المحفظة لإرسال هدية");});
+  if(isHost)addMiniAction("⚙️ صلاحيات الإدارة",()=>{dismiss();showSeatAdminMenu(person,Number(seatNumber)||1);});
   if(person.isLocal)addMiniAction("⬇️ النزول من المايك",async()=>{const b=actionBar.querySelector("button:last-child");if(b)b.disabled=true;try{dismiss();await leaveMyMicSeat();}catch(error){updateStatus("تعذر النزول من المايك: "+(error?.message||"حاول مرة تانية"));}});
   if(profile?.avatar_url){avatar.src=profile.avatar_url;avatar.onerror=()=>avatar.removeAttribute("src");}
   if(profile?.cover_url){cover.src=profile.cover_url;cover.style.display="block";cover.onerror=()=>cover.style.display="none";}
@@ -1176,11 +1177,11 @@ function drawSeats(){
    const seatLocked=seatMuted||(!micOpenForAll&&!person&&!openMicSeats.has(i+1));
    if(person)seat.dataset.identity=person.identity;seat.className="seat"+(person?" occupied":"")+(pendingRequests.has(person?.identity)?" requested":"")+(seatLocked?" locked":"")+(seatMuted?" muted-seat":"");
   seat.disabled=!joined;seat.setAttribute("aria-label",person?"عرض بروفايل "+participantLabel(person):"الصعود إلى المايك – المقعد "+(i+1));
-  seat.addEventListener("click",()=>{if(person){showMicNobleCard(person);return;}if(isHost){showSeatAdminMenu(null,i+1);}else{handleEmptySeat(i+1);}});
+  seat.addEventListener("click",()=>{if(person){showMicNobleCard(person,i+1);return;}if(isHost){showSeatAdminMenu(null,i+1);}else{handleEmptySeat(i+1);}});
   const avatar=document.createElement("div");avatar.className="avatar";
     if(person&&(activeSpeakerIdentities.has(person.identity)||(person.isLocal&&roomMusicBroadcastTrack&&!roomMusicPlayer?.paused)))avatar.classList.add("sound-active");
    const savedProfile=person?participantProfiles.get(person.identity):null;
-   if(person&&savedProfile?.avatar_url){const photo=document.createElement("img");photo.src=savedProfile.avatar_url;photo.alt="";photo.loading="lazy";photo.onerror=()=>{photo.remove();avatar.textContent=person.isLocal?"👑":"👤";};avatar.append(photo);}
+   if(person&&savedProfile?.avatar_url){const photo=document.createElement("img");photo.src=savedProfile.avatar_url;photo.alt="";photo.loading="lazy";photo.style.cssText="position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:cover;object-position:center;border-radius:50%;display:block";avatar.style.overflow="hidden";avatar.style.display="block";avatar.append(photo);photo.onerror=()=>{photo.remove();avatar.style.overflow="visible";avatar.textContent=person.isLocal?"👑":"👤";};}
    else avatar.textContent=person?(person.isLocal?"👑":"👤"):(seatMuted?"🔇":(seatLocked?"🔒🪑":(openMicSeats.has(i+1)?"🔓🎙️":"🪑")));
   const num=document.createElement("span");num.className="seat-num";num.textContent=String(i+1);
   const name=document.createElement("span");name.className="seat-name";name.textContent=person?participantLabel(person):(seatMuted?"المايك عليه ميوت 🔇":(seatLocked?"الميكروفون مقفول 🔒":(openMicSeats.has(i+1)?"مايك مفتوح 🎙️":"اضغط للصعود")));
