@@ -231,10 +231,10 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 .noble-forest:after{z-index:2;height:42%;background:linear-gradient(0deg,#020907 0%,#07170edb 58%,transparent);box-shadow:0 -18px 35px #b4d8bd16}
 .noble-forest .noble-moon{position:absolute;z-index:0;width:48px;height:48px;right:15%;top:12%;border-radius:50%;background:radial-gradient(circle,#fff6ce,#e2d79b88 48%,transparent 72%);filter:drop-shadow(0 0 18px #d9edb688)}
 .noble-forest .noble-mist{position:absolute;z-index:3;left:-30%;right:-30%;bottom:12%;height:27%;background:linear-gradient(90deg,transparent,#c7e6d022,#efffe52b,transparent);filter:blur(8px);animation:nobleMist 8s linear infinite}
-.noble-forest .noble-beast{position:absolute;z-index:4;bottom:7%;width:clamp(58px,22%,108px);height:clamp(58px,25%,118px);object-fit:contain;object-position:center bottom;filter:drop-shadow(0 5px 5px #000b);animation:nobleBeastWalk 11s linear infinite;will-change:transform}
-.noble-forest .noble-beast.wolf{left:-24%;animation-delay:-3s}
-.noble-forest .noble-beast.lion{right:-25%;width:clamp(68px,27%,126px);height:clamp(68px,29%,136px);animation-name:nobleBeastWalkReverse;animation-duration:14s}
-.noble-forest .noble-beast.wolf,.noble-forest .noble-beast.lion{pointer-events:none;user-select:none}
+.noble-forest .noble-beast{position:absolute;z-index:4;bottom:2%;width:49%;height:69%;object-fit:cover;object-position:center 45%;border-radius:48% 48% 12% 12%;filter:drop-shadow(0 4px 9px #000d);opacity:.96;pointer-events:none;user-select:none}
+.noble-forest .noble-beast.wolf{left:-2%;mask-image:linear-gradient(90deg,transparent 0%,#000 18%,#000 82%,transparent 100%)}
+.noble-forest .noble-beast.lion{right:-2%;mask-image:linear-gradient(90deg,transparent 0%,#000 18%,#000 82%,transparent 100%)}
+.noble-forest .noble-beast.video-unavailable{display:none}
 .noble-forest[data-level="1"]{background:linear-gradient(180deg,#071323,#163c32 60%,#07130e)}
 .noble-forest[data-level="1"] .noble-moon{background:radial-gradient(circle,#e7eaff,#a5b6e488 48%,transparent 72%)}
 .noble-forest[data-level="2"]{background:linear-gradient(180deg,#101b31,#28513a 58%,#102016)}
@@ -1043,9 +1043,11 @@ function buildNobleForest(level){
  const scene=document.createElement("div");scene.className="noble-forest";scene.dataset.level=String(Math.max(1,Math.min(5,Number(level)||1)));
  const moon=document.createElement("span");moon.className="noble-moon";
  const mist=document.createElement("span");mist.className="noble-mist";
- const wolf=document.createElement("img");wolf.className="noble-beast wolf";wolf.alt="ذئب واقعي";wolf.loading="eager";wolf.decoding="async";wolf.src="https://purepng.com/download/jdwQVd1M5LSmZUbiG8h0AFxy1BkUVtmku5XoCsPKbLGtCu8lEYx0UGyougyMU2mm3ngnaiLEUfHVjHethLHh7zM6b0ftX0ABobigZZdBhyDrfFoc5RHF3iveJogyx2xJqhx77By15uhOrWbiPBHrjJLgMXWedOImzQp3QoJiWe1toudiEOc39yFX1JCe9nwoXdwrsu1b/large";
- const lion=document.createElement("img");lion.className="noble-beast lion";lion.alt="أسد واقعي";lion.loading="eager";lion.decoding="async";lion.src="https://purepng.com/download/pmF3wHy6SKylSI1DL7fjO3kxa0pnZGhxt7nVpX3CfK5pgLf4KuyTt46Fu0vJl84Wp8sXc26cLNY3TwJXaGtjRICpo3H6NtKyXdiMUYLEkl4FjOJcmuUPyhl8wD5oHUOyKPoZQqlNWaKWmWbydBi7UW0ebfmxejxR9XjLlcR9gcFVrBMLHfrnefsnfxncVBoTcQ0CzUar/large";
- wolf.onerror=()=>{wolf.style.display="none";};lion.onerror=()=>{lion.style.display="none";};
+ const wolf=document.createElement("video");wolf.className="noble-beast wolf";wolf.autoplay=true;wolf.muted=true;wolf.loop=true;wolf.playsInline=true;wolf.preload="metadata";wolf.setAttribute("aria-label","ذئب حقيقي في الغابة");
+ const wolfSource=document.createElement("source");wolfSource.src="https://videos.pexels.com/video-files/37219184/37219184-hd_1920_1080_25fps.mp4";wolfSource.type="video/mp4";wolf.append(wolfSource);
+ const lion=document.createElement("video");lion.className="noble-beast lion";lion.autoplay=true;lion.muted=true;lion.loop=true;lion.playsInline=true;lion.preload="metadata";lion.setAttribute("aria-label","أسد حقيقي في الغابة");
+ const lionSource=document.createElement("source");lionSource.src="https://videos.pexels.com/video-files/7710515/7710515-hd_1920_1080_25fps.mp4";lionSource.type="video/mp4";lion.append(lionSource);
+ for(const video of [wolf,lion]){video.addEventListener("error",()=>{video.classList.add("video-unavailable");},{once:true});const play=()=>video.play().catch(()=>{});scene.addEventListener("pointerdown",play,{once:true});}
  scene.append(moon,mist,wolf,lion);return scene;
 }
 async function getNobleProfile(identity){
