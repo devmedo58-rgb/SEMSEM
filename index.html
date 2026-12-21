@@ -869,7 +869,7 @@ async function saveVipInvisibleEntry(){
   if(status)status.textContent='جاري حفظ إعداد الدخول المخفي...';
   const {error}=await supabaseClient.rpc('set_semsema_vip_invisible_entry',{p_enabled:toggle.checked});
   if(error){if(status)status.textContent=error.message||'تعذر حفظ الإعداد';await loadVipPrivacySettings();return;}
-  if(status)status.textContent=toggle.checked?'تم تفعيل الدخول المخفي. سيظهر تأثيره عند دخولك الروم مرة أخرى ❤️':'تم إلغاء الدخول المخفي.';
+  if(status)status.textContent=toggle.checked?'تم تفعيل الدخول المخفي ❤️ سيختفي ظهورك من الروم خلال ثوانٍ.':'تم إلغاء الدخول المخفي.';
 }
 async function openVipCenter(){const screen=document.getElementById('vipScreen');if(!screen)return;screen.classList.add('open');document.body.style.overflow='hidden';renderVipRules();selectVipTab('center');try{await loadVipStatus();}catch(e){console.error('VIP status load failed',e);document.getElementById('vipExpiry').textContent='تعذر تحميل حالة VIP';}}
 function closeVipCenter(){document.getElementById('vipScreen')?.classList.remove('open');document.body.style.overflow='';}
