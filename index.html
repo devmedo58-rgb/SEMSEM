@@ -687,7 +687,7 @@ async function buyMeCosmetic(itemCode,price){
  }catch(error){alert(error.message||"تعذر إتمام الشراء");}
 }
 async function equipMeCosmetic(itemCode,returnToInventory=false){
- try{await callMeWallet("equip_cosmetic",{itemCode});const category=itemCode.startsWith("frame_")?"frame":itemCode.startsWith("entrance_")?"entrance":itemCode.startsWith("mic_")?"mic_effect":"chat_bubble";if(returnToInventory)await openMeCosmeticInventory(category);else await openMeCosmeticCategory(category);}
+ try{await callMeWallet("equip_cosmetic",{itemCode});const category=itemCode.startsWith("frame_")?"frame":itemCode.startsWith("entrance_")||itemCode.startsWith("noble_entrance_")?"entrance":itemCode.startsWith("mic_")?"mic_effect":"chat_bubble";if(returnToInventory)await openMeCosmeticInventory(category);else await openMeCosmeticCategory(category);}
  catch(error){alert(error.message||"تعذر تغيير حالة العنصر");}
 }
 async function openMeCosmeticInventory(filter="all"){
