@@ -854,7 +854,7 @@ function renderLeaderboard(rows=[]){
  rows.slice(0,10).forEach((item,index)=>{
   const row=document.createElement("div");row.className="rank-row";
   const medal=document.createElement("span");medal.className="rank-medal";medal.textContent=["🥇","🥈","🥉"][index]||String(index+1)+".";
-  const avatar=document.createElement("img");avatar.alt="";avatar.src=item.avatar_url||"";avatar.style.cssText="width:34px;height:34px;border-radius:50%;object-fit:cover;background:#38234c;flex:0 0 34px";
+  const avatar=item.avatar_url?document.createElement("img"):document.createElement("span");avatar.alt="";if(item.avatar_url)avatar.src=item.avatar_url;else avatar.textContent="👤";avatar.style.cssText="width:34px;height:34px;border-radius:50%;object-fit:cover;background:#38234c;flex:0 0 34px;display:flex;align-items:center;justify-content:center";
   const name=document.createElement("span");name.className="rank-name";name.textContent=item.display_name||"عضو";
   const coins=document.createElement("b");coins.className="rank-coins";coins.textContent=Number(item.total_received||0).toLocaleString("en-US")+" 💎";
   row.append(medal,avatar,name,coins);box.append(row);
