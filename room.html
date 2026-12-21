@@ -1006,13 +1006,18 @@ async function showMicNobleCard(person){
  const id=document.createElement("div");id.textContent="جاري تحميل المستويات...";id.style.cssText="font-size:11px;color:#d9c1ef;margin-bottom:12px";
  const noble=document.createElement("div");noble.style.cssText="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 16px;margin:3px auto 12px;border:1px solid #d8a94c;border-radius:22px;background:linear-gradient(110deg,#38230b,#75501b,#38230b);color:#ffe29a;font-weight:900;font-size:14px;box-shadow:0 0 16px #ffc94a44";
  const levels=document.createElement("div");levels.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:5px";
+ const actionBar=document.createElement("div");actionBar.style.cssText="display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:13px;padding-top:11px;border-top:1px solid #ffffff20";
+ const addMiniAction=(label,handler)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.style.cssText="flex:1 1 90px;min-height:34px;padding:6px 9px;border:1px solid #ffffff28;border-radius:10px;background:#ffffff12;color:#fff;font-size:11px;font-weight:800";b.addEventListener("click",handler);actionBar.append(b);};
  const makeLevel=(label,value,icon)=>{const box=document.createElement("div");box.style.cssText="padding:12px 6px;border:1px solid #ffffff20;border-radius:14px;background:#ffffff0d;color:#d9c1ef;font-size:11px";const strong=document.createElement("b");strong.textContent=icon+" "+value;strong.style.cssText="display:block;margin-top:6px;color:#ffe29a;font-size:19px";box.append(document.createTextNode(label),strong);levels.append(box);};
- card.append(visual,close,avatarWrap,name,id,noble,levels);backdrop.append(card);document.body.append(backdrop);
+ card.append(visual,close,avatarWrap,name,id,noble,levels,actionBar);backdrop.append(card);document.body.append(backdrop);
  const dismiss=()=>backdrop.remove();close.addEventListener("click",dismiss);backdrop.addEventListener("click",e=>{if(e.target===backdrop)dismiss();});
  try{
   const {data:profile,error}=await supabase.from("profiles").select("public_id,display_name,avatar_url,cover_url,noble_level,level,charm_level").eq("id",person.identity).maybeSingle();
   if(error)throw error;if(!backdrop.isConnected)return;
   name.textContent=profile?.display_name||person.name||"عضو";id.textContent="ID "+(profile?.public_id||person.identity);
+  addMiniAction("👤 البروفايل",()=>{dismiss();showFullSeatProfile(person);});
+  addMiniAction("🎁 إرسال هدية",()=>{const select=document.getElementById("giftRecipient");if(select){select.value=person.identity;document.getElementById("walletOverlay")?.classList.add("show");dismiss();updateStatus("اختار الهدية اللي عايز تبعتها");}else updateStatus("افتح المحفظة لإرسال هدية");});
+  if(person.isLocal)addMiniAction("⬇️ النزول من المايك",async()=>{const b=actionBar.querySelector("button:last-child");if(b)b.disabled=true;try{dismiss();await leaveMyMicSeat();}catch(error){updateStatus("تعذر النزول من المايك: "+(error?.message||"حاول مرة تانية"));}});
   if(profile?.avatar_url){avatar.src=profile.avatar_url;avatar.onerror=()=>avatar.removeAttribute("src");}
   if(profile?.cover_url){cover.src=profile.cover_url;cover.style.display="block";cover.onerror=()=>cover.style.display="none";}
   const nobleLevel=Math.max(0,Math.min(5,Number(profile?.noble_level)||0));
