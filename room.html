@@ -1069,7 +1069,7 @@ async function loadNobleVideoUrls(){
    const cacheKey="semsema_noble_videos_v1";
    let saved=null;try{saved=JSON.parse(localStorage.getItem(cacheKey)||"null");}catch(_){}
    if(saved&&saved.savedAt&&Date.now()-saved.savedAt<86400000&&saved.videos){
-    nobleVideoUrls={...nobleVideoUrls,...saved.videos};
+    for(const [key,item] of Object.entries(saved.videos)){if(item?.url)nobleVideoUrls[Number(key)]=item.url;}
    }else{
     const {data,error}=await supabase.functions.invoke("noble-videos",{body:{levels:[2,3,4,5]}});
     if(error)throw error;
