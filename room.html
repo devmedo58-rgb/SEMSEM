@@ -62,6 +62,15 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .mic-effect-ring.mic_fire{border-color:#ff8a36;box-shadow:0 0 7px 3px #ff5a1f,0 0 16px 5px #ff9d36;animation:micFireAura .85s ease-in-out infinite alternate}
 .mic-effect-ring.mic_ice{border-color:#8ceaff;box-shadow:0 0 7px 3px #42cfff,0 0 16px 5px #83eaff;animation:micIceAura 1.2s ease-in-out infinite alternate}
 .mic-effect-ring.mic_neon{border-color:#45ffe0;box-shadow:0 0 7px 3px #19eacb,0 0 17px 6px #20b9ff;animation:micNeonAura 1s linear infinite}
+.room-entrance-effect{position:fixed;z-index:12000;left:50%;top:34%;transform:translate(-50%,-18px) scale(.78);opacity:0;pointer-events:none;min-width:210px;max-width:86vw;padding:18px 24px;border-radius:20px;text-align:center;background:linear-gradient(145deg,#26113d,#0b0614);border:2px solid #b77bff;box-shadow:0 0 22px #a34bff99,0 12px 40px #000b;display:flex;flex-direction:column;align-items:center;gap:5px}
+.room-entrance-effect.show{animation:roomEntranceShow 3.2s ease both}
+.room-entrance-effect .room-entrance-icon{font-size:48px;filter:drop-shadow(0 0 12px currentColor)}
+.room-entrance-effect b{font-size:18px;color:#fff;text-shadow:0 0 10px #d6a4ff}
+.room-entrance-effect small{font-size:11px;color:#ead4ff}
+.room-entrance-effect.spark{border-color:#c7a4ff;box-shadow:0 0 28px #b88cff,0 0 70px #8247ff66}
+.room-entrance-effect.shadow{background:radial-gradient(circle,#39205c,#080611 75%);border-color:#8b67bd;box-shadow:0 0 35px #6840a8}
+.room-entrance-effect.dragon{border-color:#ff7548;background:linear-gradient(145deg,#4b1717,#140609);box-shadow:0 0 28px #ff512f,0 0 70px #ff512f66}
+@keyframes roomEntranceShow{0%{opacity:0;transform:translate(-50%,-25px) scale(.65)}18%{opacity:1;transform:translate(-50%,0) scale(1.06)}30%,78%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-12px) scale(.92)}}
 @keyframes micFireAura{from{transform:scale(.97);filter:brightness(.9)}to{transform:scale(1.08);filter:brightness(1.35)}}
 @keyframes micIceAura{from{transform:scale(1);filter:brightness(.85)}to{transform:scale(1.06);filter:brightness(1.35)}}
 @keyframes micNeonAura{0%{transform:rotate(0deg) scale(1)}50%{transform:rotate(180deg) scale(1.06)}100%{transform:rotate(360deg) scale(1)}}
@@ -962,16 +971,33 @@ async function moveToMicSeat(seatNumber){
 const participantDisplayNames=new Map();
 const participantProfiles=new Map();
 const micCosmeticsByIdentity=new Map();
+const entranceCosmeticsByIdentity=new Map();
 async function refreshRoomCosmeticEffects(){
  if(!joined||!room)return;
  try{
   const data=await callWallet("room_cosmetic_effects");
-  micCosmeticsByIdentity.clear();
+  micCosmeticsByIdentity.clear();entranceCosmeticsByIdentity.clear();
   (data.effects||[]).forEach(effect=>{
-   if(effect.user_id&&["mic_fire","mic_ice","mic_neon"].includes(effect.item_code))micCosmeticsByIdentity.set(effect.user_id,effect.item_code);
+   if(!effect.user_id)return;
+   if(effect.category==="mic_effect"&&["mic_fire","mic_ice","mic_neon"].includes(effect.item_code))micCosmeticsByIdentity.set(effect.user_id,effect.item_code);
+   if(effect.category==="entrance"&&["entrance_spark","entrance_shadow","entrance_dragon"].includes(effect.item_code))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);
   });
   drawSeats();
- }catch(error){console.warn("Room mic cosmetic effects refresh failed",error);}
+ }catch(error){console.warn("Room cosmetic effects refresh failed",error);}
+}
+let roomEntranceTimer=null;
+function showRoomEntrance(identity){
+ const code=entranceCosmeticsByIdentity.get(identity);if(!code)return;
+ const person=participants().find(p=>p.identity===identity),name=participantLabel(person);
+ const styles={entrance_spark:{icon:"✨",title:"دخولية الشرارة",className:"spark"},entrance_shadow:{icon:"🌑",title:"دخولية الظل",className:"shadow"},entrance_dragon:{icon:"🐉",title:"دخولية التنين",className:"dragon"}};
+ const style=styles[code];if(!style)return;
+ let banner=document.getElementById("roomEntranceEffect");
+ if(!banner){banner=document.createElement("div");banner.id="roomEntranceEffect";banner.className="room-entrance-effect";document.body.appendChild(banner);}
+ banner.className="room-entrance-effect "+style.className;
+ banner.innerHTML='<span class="room-entrance-icon">'+style.icon+'</span><b>'+String(name).replace(/[<>&"]/g,"")+'</b><small>'+style.title+'</small>';
+ banner.classList.remove("show");void banner.offsetWidth;banner.classList.add("show");
+ if(roomEntranceTimer)clearTimeout(roomEntranceTimer);
+ roomEntranceTimer=setTimeout(()=>banner.classList.remove("show"),3200);
 }
 
 function participantLabel(person){
@@ -1337,7 +1363,7 @@ function drawSeats(){
   const avatar=document.createElement("div");avatar.className="avatar";
    const savedProfile=person?participantProfiles.get(person.identity):null;
    if(person)avatar.dataset.nobleLevel=String(Math.max(0,Math.min(5,Number(savedProfile?.noble_level)||0)));
-   const micEffect=person?micCosmeticsByIdentity.get(person.identity):null;
+   const micEffect=person&&person.isMicrophoneEnabled&&activeSpeakerIdentities.has(person.identity)?micCosmeticsByIdentity.get(person.identity):null;
    if(micEffect){
     avatar.dataset.micEffect=micEffect;
     avatar.style.overflow="visible";
@@ -1569,12 +1595,12 @@ async function joinRoom(){
    track.detach().forEach(element=>element.remove());
   });
   room.on(RoomEvent.DataReceived,(payload,participant)=>handleRoomData(payload,participant));
-  room.on(RoomEvent.ParticipantConnected,p=>{refreshParticipantDisplayNames().then(()=>{addJoinFeed(p);renderGiftRecipients();renderTransferRecipients();}).catch(()=>addJoinFeed(p));refreshRoomCosmeticEffects();drawSeats();if(room?.localParticipant?.isMicrophoneEnabled&&micSeatPreferences.has(myIdentity()))sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber:micSeatPreferences.get(myIdentity())}).catch(()=>{});sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[p.identity]).catch(()=>{});if(isRoomOwner)announceHost();publishMyBalance();});
-  room.on(RoomEvent.ParticipantDisconnected,p=>{const leavingName=participantLabel(p);addFeed("🚪 "+leavingName+" غادر الروم");participantDisplayNames.delete(p.identity);participantProfiles.delete(p.identity);micCosmeticsByIdentity.delete(p.identity);micSeatPreferences.delete(p.identity);drawSeats();});
+  room.on(RoomEvent.ParticipantConnected,p=>{refreshParticipantDisplayNames().then(async()=>{addJoinFeed(p);renderGiftRecipients();renderTransferRecipients();await refreshRoomCosmeticEffects();showRoomEntrance(p.identity);}).catch(()=>addJoinFeed(p));refreshRoomCosmeticEffects();drawSeats();if(room?.localParticipant?.isMicrophoneEnabled&&micSeatPreferences.has(myIdentity()))sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber:micSeatPreferences.get(myIdentity())}).catch(()=>{});sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[p.identity]).catch(()=>{});if(isRoomOwner)announceHost();publishMyBalance();});
+  room.on(RoomEvent.ParticipantDisconnected,p=>{const leavingName=participantLabel(p);addFeed("🚪 "+leavingName+" غادر الروم");participantDisplayNames.delete(p.identity);participantProfiles.delete(p.identity);micCosmeticsByIdentity.delete(p.identity);entranceCosmeticsByIdentity.delete(p.identity);micSeatPreferences.delete(p.identity);drawSeats();});
   room.on(RoomEvent.TrackMuted,drawSeats);room.on(RoomEvent.TrackUnmuted,drawSeats);room.on(RoomEvent.LocalTrackPublished,drawSeats);room.on(RoomEvent.LocalTrackUnpublished,drawSeats);
   room.on(RoomEvent.ActiveSpeakersChanged,speakers=>{activeSpeakerIdentities.clear();(speakers||[]).forEach(speaker=>{if(speaker?.identity)activeSpeakerIdentities.add(speaker.identity);});drawSeats();});
   room.on(RoomEvent.Disconnected,()=>{joined=false;participantDisplayNames.clear();micOn=false;if(micRefreshTimer){clearInterval(micRefreshTimer);micRefreshTimer=null;}micBtn.disabled=true;micBtn.textContent="🎙️ فتح المايك";joinBtn.disabled=false;joinBtn.textContent="🚪 دخول الغرفة";updateStatus("انقطع الاتصال بالغرفة");drawSeats();});
-  await room.connect(serverUrl,participantToken);joined=true;await loadRoomBackground();await loadRoomMusicState();await refreshChatMutes();await refreshSeatMutes();await refreshRoomAdmins();for(const person of room.remoteParticipants.values())sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[person.identity]).catch(()=>{});await refreshParticipantDisplayNames();await refreshRoomCosmeticEffects();try{await callMicControl("sync_permissions");}catch(syncError){console.warn("Initial microphone permission sync failed",syncError);}await loadWallet();await loadActiveRedEnvelope();await loadCannonState();await loadGiftInventory();if(isRoomOwner){hostGiftCoins=Number(localStorage.getItem(hostGiftKey())||0)||0;updateHostGiftTotal();announceHost();}joinBtn.textContent="✅ أنت داخل الغرفة";micApproved=!!tokenData.microphoneAllowed;micOpenForAll=!!tokenData.micOpenForAll;micBtn.disabled=!isHost&&!micApproved;
+  await room.connect(serverUrl,participantToken);joined=true;await loadRoomBackground();await loadRoomMusicState();await refreshChatMutes();await refreshSeatMutes();await refreshRoomAdmins();for(const person of room.remoteParticipants.values())sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[person.identity]).catch(()=>{});await refreshParticipantDisplayNames();await refreshRoomCosmeticEffects();showRoomEntrance(myIdentity());try{await callMicControl("sync_permissions");}catch(syncError){console.warn("Initial microphone permission sync failed",syncError);}await loadWallet();await loadActiveRedEnvelope();await loadCannonState();await loadGiftInventory();if(isRoomOwner){hostGiftCoins=Number(localStorage.getItem(hostGiftKey())||0)||0;updateHostGiftTotal();announceHost();}joinBtn.textContent="✅ أنت داخل الغرفة";micApproved=!!tokenData.microphoneAllowed;micOpenForAll=!!tokenData.micOpenForAll;micBtn.disabled=!isHost&&!micApproved;
   document.getElementById("requestHint").textContent=isRoomOwner?"أنت مالك الغرفة 👑":isHost?"أنت أدمن معين من مالك الغرفة 👑":micApproved?"اضغط على مقعد فاضي للصعود للمايك 🎙️":"اضغط على مقعد فاضي لطلب المايك 🎙️";
   const toggle=document.getElementById("toggleMicAllBtn");if(toggle)toggle.textContent=micOpenForAll?"🔒 قفل المايك للجميع":"🎙️ فتح المايك للجميع";
   updateStatus("متصل بالغرفة Room-"+roomOwnerDisplayName);addJoinFeed(room.localParticipant);publishMyBalance();sendRoomData({type:"COIN_STATUS_REQUEST"});drawSeats();renderRequests();await refreshMicStatus();await refreshSeatMutes();await refreshRoomLock();if(isHost)await refreshMicRequests();if(!micRefreshTimer)micRefreshTimer=setInterval(()=>{refreshMicStatus();refreshSeatMutes();refreshRoomAdmins();refreshRoomLock();if(isHost)refreshMicRequests();loadCannonState();loadGiftInventory();refreshRoomCosmeticEffects();},5000);
