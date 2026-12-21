@@ -161,7 +161,7 @@ button{cursor:pointer}
 <div class="page">
 <header>
  <div class="brand"><div class="logo">DS</div><div><h1>SemsemA Chat</h1><small>VOICE • FRIENDS • ROOMS</small></div></div>
- <button class="header-btn" aria-label="الإشعارات" onclick="alert('الإشعارات قريباً 💜')">♢</button>
+ <button class="header-btn" id="semsema-enable-push" type="button" aria-label="تفعيل الإشعارات" title="تفعيل إشعارات SemsemA">🔔</button>
 </header>
 <main id="homeView" class="tab-view">
 <section class="hero">
@@ -1138,6 +1138,7 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
   if(event.target.id==='createRoomModal')closeCreateRoom();
 });
 </script>
+<script type="module" src="./push.js"></script>
 
 </body>
 </html>
