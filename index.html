@@ -582,7 +582,7 @@ function openNobleDetail(item){
 }
 function closeNobleDetail(){document.getElementById('nobleDetail')?.classList.remove('open');}
 function showNobleInfo(){alert('Noble Center: مستويات ومزايا Noble. تفاصيل النقاط وإعادة التعيين هتتربط بعد اعتماد قواعد النظام.');}
-function showNobleEarnInfo(){alert('Noble Points بتتحسب من عمليات الشحن المؤكدة فقط. ربط بوابة الشحن وإضافة النقاط تلقائياً هيتم عند تفعيل نظام الشحن.');}
+function showNobleEarnInfo(){alert('كل 1 Xcoin من الشحن المؤكد يمنحك 1 Noble Point. عمليات الشحن التجريبية أو تحويلات العملات والهدايا لا تمنح نقاط Noble.');}
 
 async function openProfileFromMe(){
  const {data:{user}}=await supabaseClient.auth.getUser();
