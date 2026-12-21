@@ -565,11 +565,12 @@ function openMeFriendActions(userId){
 async function openMePublicProfile(userId){
  try{
   const {data:{user},error:userError}=await supabaseClient.auth.getUser();if(userError)throw userError;
-  const {data:p,error}=await supabaseClient.from('profiles').select('id,public_id,display_name,avatar_url,cover_url,bio,level').eq('id',userId).maybeSingle();
+  const {data:p,error}=await supabaseClient.from('profiles').select('id,public_id,display_name,avatar_url,cover_url,bio,level,vip20_anonymous_everywhere').eq('id',userId).maybeSingle();
   if(error)throw error;if(!p)throw new Error('الملف الشخصي غير متاح.');
   if(user&&user.id!==userId){const {error:visitError}=await supabaseClient.from('profile_visits').insert({profile_id:userId,visitor_id:user.id});if(visitError)console.warn("Profile visit log failed",visitError);}
-  const name=escapeMeText(p.display_name||'عضو سمسم'),pid=escapeMeText(p.public_id||'—'),bio=escapeMeText(p.bio||'لا توجد نبذة حالياً.');
-  const avatar=p.avatar_url?'<img src="'+escapeMeText(p.avatar_url)+'" alt="">':escapeMeText((p.display_name||'S').trim()[0]||'S');
+  const anonymous=!!p.vip20_anonymous_everywhere&&p.id!==user?.id;const shownName=anonymous?'Anonymous':(p.display_name||'عضو سمسم');
+  const name=escapeMeText(shownName),pid=escapeMeText(p.public_id||'—'),bio=escapeMeText(anonymous?'هذا العضو فعّل وضع إخفاء الهوية.':(p.bio||'لا توجد نبذة حالياً.'));
+  const avatar=anonymous?'👤':(p.avatar_url?'<img src="'+escapeMeText(p.avatar_url)+'" alt="">':escapeMeText((shownName||'S').trim()[0]||'S'));
   showMePanel('👤 الملف الشخصي','<div class="me-public-cover">✨ SemsemA ✨</div><div class="me-public-avatar">'+avatar+'</div><div class="me-public-name">'+name+'</div><div class="me-panel-sub">ID: '+pid+' · Level '+Number(p.level||1)+'</div><p class="me-public-bio">'+bio+'</p>');
  }catch(error){showMePanel('👤 الملف الشخصي','<div class="me-panel-empty">'+escapeMeText(error.message)+'</div>');}
 }
