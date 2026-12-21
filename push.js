@@ -65,20 +65,23 @@ function setPushButtonState(active) {
   });
 }
 async function syncExistingSubscription(session) {
-  if (!session?.user?.id || !("Notification" in window) || Notification.permission !== "granted") {
+  if (!("Notification" in window) || Notification.permission !== "granted") {
     setPushButtonState(false);
     return false;
   }
   try {
-    const supabase = await getPushClient();
     const registration = await getRegistration();
     const subscription = await registration.pushManager.getSubscription();
     if (!subscription) {
       setPushButtonState(false);
       return false;
     }
-    await saveSubscriptionForUser(supabase, subscription);
+    // The browser permission and device subscription survive page reloads.
+    // Reflect that immediately; server-account sync can finish when auth restores.
     setPushButtonState(true);
+    if (!session?.user?.id) return true;
+    const supabase = await getPushClient();
+    await saveSubscriptionForUser(supabase, subscription);
     return true;
   } catch (error) {
     console.warn("Existing push subscription sync failed:", error);
@@ -128,11 +131,23 @@ function addPushButton() {
 }
 async function initializePushSync() {
   try {
+    // Restore the device's saved push subscription on every app/page launch.
+    await syncExistingSubscription(null);
     const supabase = await getPushClient();
-    const { data } = await supabase.auth.getSession();
-    await syncExistingSubscription(data?.session);
+    const syncFromSession = async () => {
+      const { data } = await supabase.auth.getSession();
+      await syncExistingSubscription(data?.session);
+    };
+    await syncFromSession();
     supabase.auth.onAuthStateChange((_event, session) => {
       setTimeout(() => syncExistingSubscription(session), 0);
+    });
+    // Retry after the browser restores its persisted login/session.
+    setTimeout(syncFromSession, 1200);
+    setTimeout(syncFromSession, 3500);
+    window.addEventListener("pageshow", syncFromSession);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") syncFromSession();
     });
   } catch (error) {
     console.warn("Push notification initialization failed:", error);
