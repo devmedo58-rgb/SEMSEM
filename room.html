@@ -979,9 +979,10 @@ const chatBubbleCosmeticsByIdentity=new Map();
 const vipFramesByIdentity=new Map();
 const vipBadgesByIdentity=new Map();
 const vipNameGlowByIdentity=new Map();
+const vipHostSignHiddenByIdentity=new Set();
 async function refreshRoomCosmeticEffects(){
  if(!joined||!room)return;
- micCosmeticsByIdentity.clear();entranceCosmeticsByIdentity.clear();chatBubbleCosmeticsByIdentity.clear();vipFramesByIdentity.clear();vipBadgesByIdentity.clear();vipNameGlowByIdentity.clear();
+ micCosmeticsByIdentity.clear();entranceCosmeticsByIdentity.clear();chatBubbleCosmeticsByIdentity.clear();vipFramesByIdentity.clear();vipBadgesByIdentity.clear();vipNameGlowByIdentity.clear();vipHostSignHiddenByIdentity.clear();
  if(currentUser?.id){try{const {data:ownBubble,error:ownBubbleError}=await supabase.from("user_cosmetic_inventory").select("item_code").eq("user_id",currentUser.id).eq("category","chat_bubble").eq("equipped",true).maybeSingle();if(!ownBubbleError&&ownBubble?.item_code)chatBubbleCosmeticsByIdentity.set(currentUser.id,ownBubble.item_code);}catch(ownBubbleLoadError){console.warn("Own chat bubble load failed",ownBubbleLoadError);}}
  try{
   const data=await callWallet("room_cosmetic_effects");
@@ -993,7 +994,9 @@ async function refreshRoomCosmeticEffects(){
     if(effect.category==="frame"&&effect.item_code==="vip_frame_1"&&!vipFramesByIdentity.has(effect.user_id))vipFramesByIdentity.set(effect.user_id,effect.item_code);
    if(effect.category==="vip_badge"&&/^vip_badge_(?:[1-9]|1[0-9]|20)$/.test(effect.item_code))vipBadgesByIdentity.set(effect.user_id,Number(effect.item_code.slice(10)));
    if(effect.category==="vip_name_glow"&&/^vip_name_glow_(?:[8-9]|1[0-9]|20)$/.test(effect.item_code))vipNameGlowByIdentity.set(effect.user_id,Number(effect.item_code.slice(14)));
+   if(effect.category==="vip_host_sign"&&effect.item_code==="vip_hide_host_sign")vipHostSignHiddenByIdentity.add(effect.user_id);
   });
+  const hostMeta=document.querySelector('.host-meta');if(hostMeta)hostMeta.hidden=!!(hostIdentity&&vipHostSignHiddenByIdentity.has(hostIdentity));
   drawSeats();
  }catch(error){console.warn("Room cosmetic effects refresh failed",error);}
 }
