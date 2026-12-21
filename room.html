@@ -985,7 +985,7 @@ async function refreshRoomCosmeticEffects(){
   (data.effects||[]).forEach(effect=>{
    if(!effect.user_id)return;
    if(effect.category==="mic_effect"&&["mic_fire","mic_ice","mic_neon"].includes(effect.item_code))micCosmeticsByIdentity.set(effect.user_id,effect.item_code);
-   if(effect.category==="entrance"&&["entrance_spark","entrance_shadow","entrance_dragon"].includes(effect.item_code))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);
+   if(effect.category==="entrance"&&(["entrance_spark","entrance_shadow","entrance_dragon"].includes(effect.item_code)||/^noble_entrance_[1-5]$/.test(effect.item_code)))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);
    if(effect.category==="chat_bubble"&&["bubble_gold","bubble_rainbow","bubble_royal"].includes(effect.item_code))chatBubbleCosmeticsByIdentity.set(effect.user_id,effect.item_code);
   });
   drawSeats();
