@@ -996,16 +996,27 @@ async function loadDirectMessages(){
  });
  box.scrollTop=box.scrollHeight;
 }
+async function notifyHomepageDirectMessage(messageId){
+ try{
+  const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!session?.access_token)return;
+  const {data,error}=await supabaseClient.functions.invoke("send-push",{body:{direct_message_id:String(messageId)},headers:{Authorization:"Bearer "+session.access_token}});
+  if(error)throw error;
+  if(data?.error)throw new Error(data.error);
+  console.log("Homepage direct-message push result:",data);
+ }catch(error){console.warn("Homepage direct-message push failed:",error);}
+}
 async function sendDirectMessage(event){
  event.preventDefault();if(!dmActiveFriend||!dmCurrentUserId)return;
  const input=document.getElementById("dmMessageInput"),button=document.getElementById("dmSendButton"),body=input.value.trim();
  if(!body)return;
  if(body.length>2000){dmSetStatus("الرسالة طويلة جدًا.");return;}
  button.disabled=true;
- const {error}=await supabaseClient.from("direct_messages").insert({sender_id:dmCurrentUserId,receiver_id:dmActiveFriend.id,body});
+ const {data:inserted,error}=await supabaseClient.from("direct_messages").insert({sender_id:dmCurrentUserId,receiver_id:dmActiveFriend.id,body}).select("id").single();
  button.disabled=false;
  if(error){dmSetStatus("تعذر إرسال الرسالة: "+error.message);return;}
- input.value="";dmSetStatus("تم إرسال الرسالة 💜");await loadDirectMessages();
+ input.value="";dmSetStatus("تم إرسال الرسالة 💜");await loadDirectMessages();await notifyHomepageDirectMessage(inserted.id);
 }
 function connectDirectMessages(){
  if(!supabaseClient||dmRealtimeChannel)return;
