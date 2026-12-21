@@ -1208,11 +1208,12 @@ async function showMicNobleCard(person,seatNumber){
  const name=document.createElement("div");name.textContent=person.name||"عضو";name.style.cssText="font-size:19px;font-weight:900;margin:4px 0 5px;overflow-wrap:anywhere";
  const id=document.createElement("div");id.textContent="جاري تحميل المستويات...";id.style.cssText="font-size:11px;color:#d9c1ef;margin-bottom:12px";
  const noble=document.createElement("div");noble.style.cssText="display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 16px;margin:3px auto 12px;border:1px solid #d8a94c;border-radius:22px;background:linear-gradient(110deg,#38230b,#75501b,#38230b);color:#ffe29a;font-weight:900;font-size:14px;box-shadow:0 0 16px #ffc94a44";
+ const rankBadges=document.createElement("div");rankBadges.style.cssText="display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:3px auto 12px";noble.style.margin="0";const vipBadge=document.createElement("div");vipBadge.style.cssText="display:none;align-items:center;justify-content:center;padding:8px 14px;border:1px solid #f3d071;border-radius:22px;background:linear-gradient(135deg,#6d4a12,#241507);color:#ffe18a;font-weight:900;font-size:14px;box-shadow:0 0 13px #e6b94b66";
  const levels=document.createElement("div");levels.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:5px";
  const actionBar=document.createElement("div");actionBar.style.cssText="display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:13px;padding-top:11px;border-top:1px solid #ffffff20";
  const addMiniAction=(label,handler)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.style.cssText="flex:1 1 90px;min-height:34px;padding:6px 9px;border:1px solid #ffffff28;border-radius:10px;background:#ffffff12;color:#fff;font-size:11px;font-weight:800";b.addEventListener("click",handler);actionBar.append(b);};
  const makeLevel=(label,value,icon)=>{const box=document.createElement("div");box.style.cssText="padding:12px 6px;border:1px solid #ffffff20;border-radius:14px;background:#ffffff0d;color:#d9c1ef;font-size:11px";const strong=document.createElement("b");strong.textContent=icon+" "+value;strong.style.cssText="display:block;margin-top:6px;color:#ffe29a;font-size:19px";box.append(document.createTextNode(label),strong);levels.append(box);};
- card.append(visual,close,avatarWrap,name,id,noble,levels,actionBar);backdrop.append(card);document.body.append(backdrop);
+ rankBadges.append(noble,vipBadge);card.append(visual,close,avatarWrap,name,id,rankBadges,levels,actionBar);backdrop.append(card);document.body.append(backdrop);
  const dismiss=()=>backdrop.remove();close.addEventListener("click",dismiss);backdrop.addEventListener("click",e=>{if(e.target===backdrop)dismiss();});
  try{
   const {data:profile,error}=await supabase.from("profiles").select("public_id,display_name,avatar_url,cover_url,noble_level,level,charm_level").eq("id",person.identity).maybeSingle();
@@ -1223,7 +1224,7 @@ async function showMicNobleCard(person,seatNumber){
   if(isHost)addMiniAction("⚙️ صلاحيات الإدارة",()=>{dismiss();showSeatAdminMenu(person,Number(seatNumber)||1);});
   if(person.isLocal)addMiniAction("⬇️ النزول من المايك",async()=>{const b=actionBar.querySelector("button:last-child");if(b)b.disabled=true;try{dismiss();await leaveMyMicSeat();}catch(error){updateStatus("تعذر النزول من المايك: "+(error?.message||"حاول مرة تانية"));}});
   if(profile?.avatar_url){avatar.src=profile.avatar_url;avatar.onerror=()=>avatar.removeAttribute("src");}
-  const nobleLevel=Math.max(0,Math.min(5,Number(profile?.noble_level)||0));visual.append(buildNobleForest(Math.max(1,nobleLevel)));
+  const nobleLevel=Math.max(0,Math.min(5,Number(profile?.noble_level)||0));const vipLevel=vipBadgesByIdentity.get(person.identity)||0;if(vipLevel>0){vipBadge.textContent="👑 VIP "+vipLevel;vipBadge.title="VIP "+vipLevel;vipBadge.style.display="inline-flex";}visual.append(buildNobleForest(Math.max(1,nobleLevel)));
   noble.textContent=nobleLevel>0?"♛ NOBLE N"+nobleLevel:"♛ NOBLE —";
   if(nobleLevel===0){noble.style.display="none";avatarWrap.style.background="linear-gradient(135deg,#a96be0,#e9d8ff)";avatarWrap.style.boxShadow="0 0 0 3px #170824,0 0 14px #a96be055";visual.replaceChildren();visual.style.background="linear-gradient(120deg,#241039,#100719)";}
   else{avatarWrap.style.background=["","linear-gradient(135deg,#9b7441,#f3d99a,#7b5526)","linear-gradient(135deg,#7b8bba,#e5eaff,#6a78a8)","linear-gradient(135deg,#8e5bd0,#f1c5ff,#54248a)","linear-gradient(135deg,#45b8b0,#d5fff5,#176e79)","linear-gradient(135deg,#e7a83b,#fff0a6,#a54a16)"][nobleLevel];}
@@ -1399,7 +1400,7 @@ function drawSeats(){
   const name=document.createElement("span");name.className="seat-name";name.textContent=person?participantLabel(person):(seatMuted?"المايك عليه ميوت 🔇":(seatLocked?"الميكروفون مقفول 🔒":(openMicSeats.has(i+1)?"مايك مفتوح 🎙️":"اضغط للصعود")));
   seat.append(avatar,num);
   if(person){if(!seatStartedAt.has(person.identity))seatStartedAt.set(person.identity,Date.now());const counter=document.createElement("span");counter.className="seat-counter";counter.dataset.identity=person.identity;counter.innerHTML='<span class="counter-time"></span> · <span class="counter-points"></span>';seat.append(counter);}
-  if(person&&vipBadgesByIdentity.has(person.identity)){const vipTag=document.createElement("small");vipTag.className="seat-vip-logo";vipTag.textContent="VIP "+vipBadgesByIdentity.get(person.identity);vipTag.title="VIP "+vipBadgesByIdentity.get(person.identity);name.append(" ",vipTag);}seat.append(name);
+  seat.append(name);
 
   if(seatMuted){const mute=document.createElement("span");mute.className="mic-state";mute.textContent="🔇";mute.title="المايك عليه ميوت من الإدارة";seat.append(mute);}
    else if(seatLocked&&person){const lock=document.createElement("span");lock.className="mic-state";lock.textContent="🔒";seat.append(lock);}
