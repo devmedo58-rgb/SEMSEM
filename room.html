@@ -1714,7 +1714,7 @@ async function sendChatMessage(){
  const input=document.getElementById("chatText"),value=input.value.trim();if(!value)return;if(chatMutedIdentities.has(myIdentity())){updateStatus("🔕 لا يمكنك إرسال رسائل حالياً؛ الإدارة كتمت الشات عندك");return;}if(!room||!joined){updateStatus("ادخل الغرفة الأول عشان تبعت رسالة");return;}
  const message={type:"CHAT_MESSAGE",identity:myIdentity(),name:participantLabel(room.localParticipant),text:value.slice(0,180),replyTo:chatReplyTarget?{name:chatReplyTarget.name,text:chatReplyTarget.text}:null};
  try{await refreshRoomCosmeticEffects();message.bubbleCode=chatBubbleCosmeticsByIdentity.get(myIdentity())||null;const {error:saveError}=await supabase.rpc("record_room_chat_event",{p_room_id:roomName,p_event_type:"message",p_actor_name:message.name,p_message:message.text,p_reply_to:message.replyTo,p_bubble_code:message.bubbleCode,p_event_key:"message:"+crypto.randomUUID(),p_participant_sid:room.localParticipant.sid});if(saveError)throw saveError;await sendRoomData(message);renderChatMessage(message.name,message.text,message.replyTo,message.identity,message.bubbleCode,new Date().toISOString());input.value="";clearChatReply();}
- catch(err){updateStatus("تعذر إرسال الرسالة، حاول مرة تانية");console.error("Chat send error:",err);}
+ catch(err){updateStatus("تعذر إرسال/حفظ الرسالة: "+String(err?.message||"حاول مرة تانية"));console.error("Chat send error:",err);}
 }
 document.getElementById("sendBtn").addEventListener("click",sendChatMessage);
 document.getElementById("chatText").addEventListener("keydown",event=>{if(event.key==="Enter")sendChatMessage();});
