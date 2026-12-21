@@ -1107,8 +1107,10 @@ async function getNobleProfile(identity){
  const {data,error}=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,cover_url,noble_level,level,charm_level,bio").eq("id",identity).maybeSingle();
  if(error)throw error;if(data)participantProfiles.set(identity,data);return data;
 }
-function showNobleEntrance(person,profile){
+async function showNobleEntrance(person,profile){
   const level=Math.max(0,Math.min(5,Number(profile?.noble_level)||0));if(!level)return;
+  // Wait for tier-specific MP4 URL before the short entrance animation starts.
+  if(level>1)await loadNobleVideoUrls();
   document.querySelector(".noble-entry")?.remove();
   const entry=document.createElement("div");entry.className="noble-entry";entry.dataset.level=String(level);
   const wrap=document.createElement("div");wrap.className="noble-entry-video-wrap noble-entry-battle";
