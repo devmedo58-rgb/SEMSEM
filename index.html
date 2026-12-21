@@ -637,7 +637,7 @@ async function openMeWallet(){
  }catch(error){showMePanel('💎 المحفظة','<div class="me-panel-empty">'+escapeMeText(error.message)+'</div>');}
 }
 async function claimMeCoins(amount){
- try{const result=await callMeWallet('claim',{amount});await openMeWallet();alert(result?.message||'تم استلام الباقة التجريبية بنجاح 💜');}
+ try{const result=await callMeWallet('claim',{amount});await processVip17Rewards();await openMeWallet();alert(result?.message||'تم استلام الباقة التجريبية بنجاح 💜');}
  catch(error){alert(error.message||'تعذر استلام الباقة');}
 }
 async function openMeDiamonds(){
@@ -827,7 +827,16 @@ function vipBenefitsFor(level){return semsemaVipBenefits.filter(item=>item[2]<=M
 function renderVipBenefits(target,level){const el=document.getElementById(target);if(!el)return;el.innerHTML='';vipBenefitsFor(level).forEach(([name,icon,unlock])=>{const c=document.createElement('div');c.className='vip-benefit';const i=document.createElement('span');i.textContent=icon;const b=document.createElement('b');b.textContent=name;c.append(i,b);el.append(c);});if(!level){el.innerHTML='<p class="vip-muted">VIP privileges will appear here after reaching VIP 1.</p>';}}
 function renderVipRules(){const body=document.getElementById('vipRulesBody');if(!body||body.childElementCount)return;semsemaVipRows.forEach((r,i)=>{const tr=document.createElement('tr');[ 'Lv.'+(i+1),...r.map(vipFmt)].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});body.append(tr);});}
 function renderVipStatus(){const v=semsemaVipStatus,lv=Number(v.vip_level)||0,exp=Number(v.vip_exp)||0,need=Number(v.upgrade_exp)||0;document.getElementById('vipRank').textContent='VIP '+lv;document.getElementById('vipExp').textContent=vipFmt(exp);document.getElementById('vipCurrentNeed').textContent=lv>=20?'MAX LEVEL':vipFmt(need)+' EXP';document.getElementById('vipNextNeed').textContent=lv>=20?'Maximum VIP level':'Next level: VIP '+(lv+1);document.getElementById('vipTotal').textContent='Total recharge: '+vipFmt(v.total_recharge);document.getElementById('vipExpiry').textContent=v.expires_at?'Valid until '+new Date(v.expires_at).toLocaleDateString():'No active VIP';document.getElementById('vipProgress').style.width=(lv>=20?100:Math.min(100,need?exp/need*100:0))+'%';renderVipBenefits('vipBenefits',lv);renderVipBenefits('vipMyBenefits',lv);document.getElementById('vipMyTitle').textContent='VIP '+lv+' privileges';document.getElementById('vipMyExpiry').textContent=v.expires_at?'Validity: '+new Date(v.expires_at).toLocaleString():'No active VIP membership';const upcoming=document.getElementById('vipUpcoming');if(upcoming){upcoming.innerHTML='';semsemaVipBenefits.filter(item=>item[2]>lv).slice(0,6).forEach(([name,icon,unlock])=>{const c=document.createElement('div');c.className='vip-benefit';c.innerHTML='<span></span><b></b><small>VIP '+unlock+'</small>';c.children[0].textContent=icon;c.children[1].textContent=name;upcoming.append(c);});}}
-async function loadVipStatus(){const {data,error}=await supabaseClient.rpc('get_semsema_vip_status');if(error)throw error;semsemaVipStatus=data||semsemaVipStatus;renderVipStatus();await loadVipPrivacySettings();}
+async function processVip17Rewards(){
+ try{
+  const {data,error}=await supabaseClient.functions.invoke('vip17-rewards',{body:{}});
+  if(error)throw error;
+  if(data?.error)throw new Error(data.error);
+  if(Number(data?.rewarded_users_count||0)>0)console.info('VIP17 EXP rewards delivered to',data.rewarded_users_count,'online members');
+  return data||{};
+ }catch(error){console.warn('VIP17 EXP reward processing deferred',error);return null;}
+}
+async function loadVipStatus(){const {data,error}=await supabaseClient.rpc('get_semsema_vip_status');if(error)throw error;semsemaVipStatus=data||semsemaVipStatus;renderVipStatus();await loadVipPrivacySettings();await processVip17Rewards();}
 async function loadVipPrivacySettings(){
  const status=document.getElementById('vipPrivacyStatus');try{
   const {data:{user}}=await supabaseClient.auth.getUser();if(!user)throw new Error('سجل الدخول الأول');
