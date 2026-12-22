@@ -1834,30 +1834,28 @@ function stopRoomPrivateRealtime(){
 function roomPrivateSafe(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 async function loadRoomPrivateInbox(){
  stopRoomPrivateRealtime();
- navContent.innerHTML='<div class="nav-card">💌 جاري فتح الرسائل...</div>';
- const auth=await supabase.auth.getSession();
- if(auth.error){navContent.innerHTML='<div class="nav-card">تعذر التحقق من تسجيل الدخول: '+roomPrivateSafe(auth.error.message)+'</div>';return;}
- const user=auth.data?.session?.user;
- if(!user){navContent.innerHTML='<div class="nav-card">سجل الدخول الأول لعرض رسائلك.</div>';return;}
- roomPrivateUserId=user.id;
- navContent.innerHTML='<h3>💌 الرسائل الخاصة</h3><button type="button" id="roomPrivateFriendsToggle" class="nav-card" style="width:100%;text-align:right;cursor:pointer;padding:13px">👥 أصدقائي <span id="roomPrivateFriendCount" class="nav-muted">(جاري التحميل...)</span>　⌄</button><div id="roomPrivateFriendsPanel" style="display:none;margin:7px 0 14px"></div><h4>📩 الرسائل الواردة وآخر المحادثات</h4><div id="roomPrivateRecentList"><div class="nav-card">جاري تحميل الرسائل...</div></div><button type="button" id="roomPrivateRefresh" class="nav-card" style="width:100%;margin-top:10px">🔄 تحديث الرسائل</button>';
- const panel=navContent.querySelector("#roomPrivateFriendsPanel");
- const recent=navContent.querySelector("#roomPrivateRecentList");
- const count=navContent.querySelector("#roomPrivateFriendCount");
- navContent.querySelector("#roomPrivateFriendsToggle").addEventListener("click",()=>{panel.style.display=panel.style.display==="none"?"block":"none";});
- navContent.querySelector("#roomPrivateRefresh").addEventListener("click",()=>refreshRoomPrivateInbox(user.id,true));
- await refreshRoomPrivateInbox(user.id,false);
- roomPrivateRealtime=supabase.channel("room-private-messages-"+user.id)
-  .on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages"},payload=>{
+ navTitle.textContent="💌 الرسائل الخاصة";
+ navContent.innerHTML='<h3>💌 الرسائل الخاصة</h3><h4>👥 أصدقائي <span id="roomPrivateFriendCount" class="nav-muted">(جاري التحميل...)</span></h4><div id="roomPrivateFriendsPanel"><div class="nav-card">جاري تحميل قائمة الأصدقاء...</div></div><h4>📩 محادثاتي وآخر الرسائل</h4><div id="roomPrivateRecentList"><div class="nav-card">جاري تحميل المحادثات...</div></div><button type="button" id="roomPrivateRefresh" class="nav-card" style="width:100%;margin-top:10px">🔄 تحديث الرسائل</button><div id="roomPrivateStatus" class="nav-muted" style="margin-top:8px"></div>';
+ try{
+  const auth=await supabase.auth.getSession();
+  if(auth.error)throw auth.error;
+  const user=auth.data?.session?.user;
+  if(!user){navContent.innerHTML='<div class="nav-card">سجل الدخول الأول لعرض رسائلك.</div>';return;}
+  roomPrivateUserId=user.id;
+  navContent.querySelector("#roomPrivateRefresh")?.addEventListener("click",()=>refreshRoomPrivateInbox(user.id,true));
+  await refreshRoomPrivateInbox(user.id,false);
+  roomPrivateRealtime=supabase.channel("room-private-messages-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages"},payload=>{
    const m=payload.new||{};
    if(m.sender_id!==user.id&&m.receiver_id!==user.id)return;
    if(roomPrivateActiveFriend&&(m.sender_id===roomPrivateActiveFriend.id||m.receiver_id===roomPrivateActiveFriend.id))loadRoomPrivateConversation(roomPrivateActiveFriend);
    else refreshRoomPrivateInbox(user.id,false);
   }).subscribe();
- // Fallback refresh while the inbox is open, in case realtime is delayed on the device.
- roomPrivatePollTimer=setInterval(()=>{
-  if(navOverlay.classList.contains("show")&&navTitle.textContent===navNames.messages)refreshRoomPrivateInbox(user.id,false);
- },7000);
+  roomPrivatePollTimer=setInterval(()=>{if(navOverlay.classList.contains("show")&&navTitle.textContent==="💌 الرسائل الخاصة")refreshRoomPrivateInbox(user.id,false);},7000);
+ }catch(error){
+  const status=navContent.querySelector("#roomPrivateStatus");
+  if(status)status.textContent="تعذر فتح الرسائل: "+roomPrivateSafe(error?.message||"حاول مرة أخرى");
+  console.warn("Room private inbox failed:",error);
+ }
 }
 async function refreshRoomPrivateInbox(userId,showStatus){
  const panel=navContent.querySelector("#roomPrivateFriendsPanel"),recent=navContent.querySelector("#roomPrivateRecentList"),count=navContent.querySelector("#roomPrivateFriendCount");
@@ -1965,7 +1963,7 @@ function openNav(tab){if(leaderboardRefreshTimer){clearInterval(leaderboardRefre
   searchBtn.addEventListener("click",runSearch);searchInput.addEventListener("keydown",e=>{if(e.key==="Enter")runSearch();});
   const online=joined?visibleParticipants():[];const friends=readLocal(friendsKey()),requests=readLocal(requestsKey());const h=document.createElement('div');h.innerHTML='<h3>🟢 الأعضاء الموجودون في الروم</h3>';if(!online.length)h.innerHTML+='<p class="nav-muted">ادخل الغرفة عشان تشوف الأعضاء المتصلين.</p>';online.forEach(p=>{const row=document.createElement('div');row.className='nav-row';const name=p.name||p.identity;const isFriend=friends.some(x=>x.identity===p.identity);row.innerHTML=`<span>👤 ${escapeNav(name)} ${p.isLocal?'(أنت)':''}</span>`;if(!p.isLocal&&!isFriend){const b=document.createElement('button');b.textContent='إضافة صديق';b.onclick=()=>{const arr=readLocal(sentKey());if(!arr.some(x=>x.identity===p.identity))arr.push({identity:p.identity,name});localStorage.setItem(sentKey(),JSON.stringify(arr));b.textContent='تم الإرسال';b.disabled=true;};row.append(b)}h.append(row)});h.insertAdjacentHTML('beforeend','<h3>💜 أصدقائي</h3>');if(!friends.length)h.insertAdjacentHTML('beforeend','<p class="nav-muted">لسه مفيش أصدقاء محفوظين على الجهاز ده.</p>');friends.forEach(f=>{const r=document.createElement('div');r.className='nav-row';r.textContent='💜 '+f.name;h.append(r)});h.insertAdjacentHTML('beforeend','<h3>📨 طلبات الصداقة الواردة</h3>');if(!requests.length)h.insertAdjacentHTML('beforeend','<p class="nav-muted">مفيش طلبات صداقة واردة حاليًا. استقبال الطلبات من أجهزة أخرى يحتاج خادمًا مشتركًا.</p>');requests.forEach((q,i)=>{const r=document.createElement('div');r.className='nav-row';const label=document.createElement('span');label.textContent='👤 '+q.name;const yes=document.createElement('button');yes.textContent='قبول';yes.onclick=()=>{const fs=readLocal(friendsKey());fs.push(q);localStorage.setItem(friendsKey(),JSON.stringify(fs));const rs=readLocal(requestsKey());rs.splice(i,1);localStorage.setItem(requestsKey(),JSON.stringify(rs));openNav('members')};const no=document.createElement('button');no.textContent='رفض';no.onclick=()=>{const rs=readLocal(requestsKey());rs.splice(i,1);localStorage.setItem(requestsKey(),JSON.stringify(rs));openNav('members')};r.append(label,yes,no);h.append(r)});const sentBox=document.createElement('div');sentBox.innerHTML='<h3>📤 طلبات الصداقة المرسلة</h3><p class="nav-muted">جاري تحميل الطلبات...</p>';h.append(sentBox);loadRoomSentFriendRequests(sentBox);navContent.append(h);
  }
- if(tab==="messages"){loadRoomPrivateInbox();}
+ if(tab==="messages"){loadRoomPrivateInbox().catch(error=>{navContent.innerHTML="<div class=\"nav-card\">تعذر فتح الرسائل: "+roomPrivateSafe(error?.message||"حاول مرة أخرى")+"</div>";console.warn("Room messages tab failed:",error);});}
 }
 async function loadRoomSentFriendRequests(container){
  if(!container)return;
