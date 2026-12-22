@@ -502,6 +502,10 @@ async function initRoomRelationshipNotifications(){
     const req=payload.new||{};let senderName="صديقك";
     try{const {data:p}=await supabase.from("semsema_public_profiles").select("display_name").eq("id",req.sender_id).maybeSingle();senderName=p?.display_name||senderName;}catch{}
     showIncomingRelationshipNotice({...req,senderName});
+   })
+   .on("postgres_changes",{event:"*",schema:"public",table:"semsema_relationships"},()=>{
+    roomRelationshipsRefreshAt=0;
+    if(joined)refreshRoomRelationships(true);
    }).subscribe();
  }catch(error){console.warn("Relationship notifications unavailable",error);}
 }
@@ -1488,7 +1492,7 @@ async function refreshRoomRelationships(force=false){
  const now=Date.now();if(!force&&now-roomRelationshipsRefreshAt<30000)return;
  roomRelationshipsRefreshAt=now;
  const ids=participantsOnMic().filter(Boolean).map(p=>p.identity).filter(id=>/^[0-9a-f-]{36}$/i.test(String(id)));
- if(ids.length<2){roomRelationships=[];return;}
+ if(ids.length<2){const hadRelationships=roomRelationships.length>0;roomRelationships=[];if(hadRelationships)drawSeats();return;}
  try{
   const list=ids.join(",");
   const {data,error}=await supabase.from("semsema_relationships").select("user_one,user_two,relationship_type").or("user_one.in.("+list+"),user_two.in.("+list+")");
