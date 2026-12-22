@@ -522,20 +522,22 @@ async function searchRelationshipTarget(){
   if(!user)throw new Error("سجل الدخول الأول");
   if(p.id===user.id){result.textContent="ده رقم عضويتك أنت.";return;}
   relationshipSearchTarget=p;
-  result.innerHTML='<div class="me-social-person"><span class="me-social-person-avatar">'+(p.avatar_url?'<img src="'+String(p.avatar_url).replace(/["<>]/g,"")+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'👤')+'</span><span class="me-social-person-info"><b></b><small></small></span></div><button class="me-panel-action gold" onclick="sendRelationshipRequest()">👏 إرسال Best Friend — 5000 Xcoins</button>';
+  result.innerHTML='<div class="me-social-person"><span class="me-social-person-avatar">'+(p.avatar_url?'<img src="'+String(p.avatar_url).replace(/["<>]/g,"")+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'👤')+'</span><span class="me-social-person-info"><b></b><small></small></span></div><label style="display:block;margin:12px 0 6px;color:#e7c9ff">اختار نوع العلاقة</label><select id="relationshipTypeSelect" style="width:100%;padding:12px;border-radius:10px;border:1px solid #9b6abb;background:#1a0b2b;color:#fff"><option value="cp">CP ❤️</option><option value="best_friend" selected>Best Friend 👏</option><option value="bro_sis">Bro / Sis 💞</option><option value="game_friend">Game Friend 🎮</option><option value="good_friend">Good Friend 💙</option></select><div style="text-align:center;margin:8px 0;color:#f0c66e">السعر: 5000 Xcoins</div><button class="me-panel-action gold" onclick="sendRelationshipRequest()">💞 إرسال طلب العلاقة</button>';
   result.querySelector(".me-social-person-info b").textContent=p.display_name||"عضو SemsemA";
   result.querySelector(".me-social-person-info small").textContent="ID: "+digits;
  }catch(error){result.textContent=error.message||"تعذر البحث عن العضو";}
 }
 async function sendRelationshipRequest(){
  if(!relationshipSearchTarget)return;
- if(!confirm("إرسال Best Friend مقابل 5000 Xcoins؟ سيتم خصم المبلغ عند الإرسال، وتفعيل العلاقة بعد موافقة الطرف الآخر."))return;
+ const relationshipType=document.getElementById("relationshipTypeSelect")?.value||"best_friend";
+ const relationshipLabel=relationshipTypeLabels[relationshipType]||"Relationship";
+ if(!confirm("إرسال "+relationshipLabel+" مقابل 5000 Xcoins؟ سيتم خصم المبلغ عند الإرسال، وتفعيل العلاقة بعد موافقة الطرف الآخر."))return;
  const result=document.getElementById("relationshipSearchResult");
  if(result)result.textContent="جاري إرسال الطلب...";
  try{
-  const {data,error}=await supabaseClient.rpc("send_semsema_relationship_request",{p_receiver_public_id:relationshipSearchTarget.public_id,p_relationship_type:"best_friend"});
+  const {data,error}=await supabaseClient.rpc("send_semsema_relationship_request",{p_receiver_public_id:relationshipSearchTarget.public_id,p_relationship_type:relationshipType});
   if(error)throw error;
-  if(result)result.textContent="💌 تم إرسال طلب Best Friend إلى "+(relationshipSearchTarget.display_name||"صديقك")+". في انتظار موافقته.";
+  if(result)result.textContent="💌 تم إرسال طلب "+relationshipLabel+" إلى "+(relationshipSearchTarget.display_name||"صديقك")+". في انتظار موافقته.";
   relationshipSearchTarget=null;
   await loadRelationshipCenter();
   if(typeof loadMeDashboard==="function")loadMeDashboard();
