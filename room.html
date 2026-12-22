@@ -1061,7 +1061,7 @@ async function refreshParticipantDisplayNames(){
  const identities=participants().map(person=>person.identity).filter(Boolean);
  if(!identities.length)return;
  try{
-  const {data,error}=await supabase.from("profiles").select("id,display_name,avatar_url,cover_url,bio,noble_level,level,charm_level,vip20_anonymous_everywhere").in("id",identities);
+  const {data,error}=await supabase.from("semsema_public_profiles").select("id,display_name,avatar_url,cover_url,bio,noble_level,level,charm_level,vip20_anonymous_everywhere").in("id",identities);
   if(error)throw error;
   participantDisplayNames.clear();participantProfiles.clear();
   (data||[]).forEach(profile=>{
@@ -1117,7 +1117,7 @@ function showSeatMemberMenu(person){
  const closeMenu=()=>{backdrop.classList.remove("open");setTimeout(()=>backdrop.remove(),330);};
  const addAction=(label,run,kind="safe")=>{const b=document.createElement("button");b.type="button";b.className="seat-mini-action";b.textContent=label;b.style.cssText="min-height:43px;border-radius:12px;padding:9px 6px;font-size:12px;background:"+(kind==="danger"?"linear-gradient(90deg,#8b2447,#c52b55)":"linear-gradient(90deg,#6d35a5,#a62bc7)");b.addEventListener("click",async()=>{b.disabled=true;try{await run();closeMenu();}catch(error){updateStatus("تعذر تنفيذ الأمر: "+(error?.message||"حاول مرة تانية"));b.disabled=false;}});actions.append(b);};
  addAction("👤 دخول البروفايل",()=>{closeMenu();setTimeout(()=>showFullSeatProfile(person),330);});
- addAction("✉️ مراسلة",async()=>{const {data,error}=await supabase.from("profiles").select("id,public_id,display_name,avatar_url").eq("id",person.identity).maybeSingle();if(error)throw error;if(!data?.id)throw new Error("بيانات العضو غير متاحة");document.dispatchEvent(new CustomEvent("semsema:open-private-chat",{detail:{friend:data}}));});
+ addAction("✉️ مراسلة",async()=>{const {data,error}=await supabase.from("semsema_public_profiles").select("id,public_id,display_name,avatar_url").eq("id",person.identity).maybeSingle();if(error)throw error;if(!data?.id)throw new Error("بيانات العضو غير متاحة");document.dispatchEvent(new CustomEvent("semsema:open-private-chat",{detail:{friend:data}}));});
  const protectedPerson=person.identity===hostIdentity||roomAdminIds.has(person.identity);
  if(isHost&&(!protectedPerson||isRoomOwner)){
   addAction("🎙️ دعوة للمايك",()=>callMicControl("approve",{targetIdentity:person.identity}));
@@ -1152,7 +1152,7 @@ async function showSeatProfile(person){
  actions.append(full,gift);card.append(grabber,close,head,bio,actions);backdrop.append(card);document.body.append(backdrop);
  requestAnimationFrame(()=>backdrop.classList.add("open"));
  try{
-  const {data:profile,error}=await supabase.from("profiles").select("public_id,display_name,avatar_url,bio").eq("id",person.identity).maybeSingle();
+  const {data:profile,error}=await supabase.from("semsema_public_profiles").select("public_id,display_name,avatar_url,bio").eq("id",person.identity).maybeSingle();
   if(error)throw error;if(!backdrop.isConnected)return;
   name.textContent=profile?.display_name||person.name||"عضو";
   id.textContent="ID "+(profile?.public_id||person.identity);
@@ -1206,7 +1206,7 @@ async function getNobleProfile(identity){
  if(!identity||!supabase)return null;
  const cached=participantProfiles.get(identity);
  if(cached&&cached.noble_level!==undefined)return cached;
- const {data,error}=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,cover_url,noble_level,level,charm_level,bio").eq("id",identity).maybeSingle();
+ const {data,error}=await supabase.from("semsema_public_profiles").select("id,public_id,display_name,avatar_url,cover_url,noble_level,level,charm_level,bio").eq("id",identity).maybeSingle();
  if(error)throw error;if(data)participantProfiles.set(identity,data);return data;
 }
 async function playMemberEntrance(person){
@@ -1257,7 +1257,7 @@ async function showMicNobleCard(person,seatNumber){
  try{
   await refreshRoomCosmeticEffects();
   if(vipCardBackgroundByIdentity.has(person.identity))card.style.background="radial-gradient(ellipse at 50% 0%,#ffe9a7aa,transparent 42%),linear-gradient(145deg,#3b174e 0%,#17102f 38%,#5a2c73 68%,#17102f 100%)";
-  const {data:profile,error}=await supabase.from("profiles").select("public_id,display_name,avatar_url,cover_url,noble_level,level,charm_level,vip20_honorary_title_expires_at,vip20_anonymous_everywhere").eq("id",person.identity).maybeSingle();
+  const {data:profile,error}=await supabase.from("semsema_public_profiles").select("public_id,display_name,avatar_url,cover_url,noble_level,level,charm_level,vip20_honorary_title_expires_at,vip20_anonymous_everywhere").eq("id",person.identity).maybeSingle();
   if(error)throw error;if(!backdrop.isConnected)return;
   name.textContent=vip20AnonymousByIdentity.has(person.identity)?"Anonymous":(profile?.display_name||person.name||"عضو");id.textContent=profile?.vip20_anonymous_everywhere?"ID Hidden":"ID "+(profile?.public_id||person.identity);
   addMiniAction("👤 البروفايل",()=>{dismiss();showFullSeatProfile(person);});
@@ -1317,7 +1317,7 @@ async function showFullSeatProfile(person){
  backdrop.addEventListener("click",e=>{if(e.target===backdrop)backdrop.remove();});document.body.append(backdrop);
  const addStat=(label,value)=>{const box=document.createElement("div");box.className="seat-profile-stat";const l=document.createElement("span");l.textContent=label;const v=document.createElement("b");v.textContent=value;box.append(l,v);stats.append(box);};
  try{
-  const {data:profile,error}=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio,gender,level,charm_level,noble_level").eq("id",person.identity).maybeSingle();if(error)throw error;if(!backdrop.isConnected)return;
+  const {data:profile,error}=await supabase.from("semsema_public_profiles").select("id,public_id,display_name,avatar_url,bio,gender,level,charm_level,noble_level").eq("id",person.identity).maybeSingle();if(error)throw error;if(!backdrop.isConnected)return;
   name.textContent=profile?.display_name||person.name||"عضو";const publicId=profile?.public_id||profile?.id||person.identity;idLine.textContent="ID "+publicId;if(vipUniqueIdByIdentity.has(person.identity)){idLine.classList.add("vip-unique-id");const uniqueMark=document.createElement("span");uniqueMark.className="vip-unique-id-mark";uniqueMark.textContent="✦ UNIQUE ID · VIP 15";idLine.append(uniqueMark);}
   const copy=document.createElement("button");copy.type="button";copy.className="seat-profile-copy";copy.textContent="نسخ";copy.onclick=async()=>{try{await navigator.clipboard.writeText(String(publicId));updateStatus("تم نسخ رقم العضوية");}catch{updateStatus("رقم العضوية: "+publicId);}};idLine.append(copy);
   if(profile?.avatar_url){cover.src=profile.avatar_url;cover.style.display="block";avatar.src=profile.avatar_url;avatar.style.display="block";cover.onerror=()=>cover.style.display="none";avatar.onerror=()=>avatar.style.display="none";}
@@ -1627,7 +1627,7 @@ async function joinRoom(){
   if(roomIsLocked&&!isRoomOwner){const entered=prompt("🔒 الغرفة مقفولة\nاكتب كلمة المرور المكونة من 3 أرقام:");if(entered===null)throw new Error("تم إلغاء دخول الغرفة.");if(!/^\d{3}$/.test(entered))throw new Error("كلمة المرور لازم تكون 3 أرقام بالظبط.");roomPassword=entered;}
   hostIdentity=roomRow.owner_id;
   let roomOwnerDisplayName="صاحب الغرفة";
-  try{const {data:ownerProfile}=await supabase.from("profiles").select("display_name").eq("id",roomRow.owner_id).maybeSingle();if(ownerProfile?.display_name?.trim())roomOwnerDisplayName=ownerProfile.display_name.trim();}catch(ownerNameError){console.warn("Could not load room owner name",ownerNameError);}
+  try{const {data:ownerProfile}=await supabase.from("semsema_public_profiles").select("display_name").eq("id",roomRow.owner_id).maybeSingle();if(ownerProfile?.display_name?.trim())roomOwnerDisplayName=ownerProfile.display_name.trim();}catch(ownerNameError){console.warn("Could not load room owner name",ownerNameError);}
 
   const {data:adminRow,error:adminError}=await supabase.from("room_admins")
     .select("user_id").eq("room_id",roomName).eq("user_id",currentUser.id).maybeSingle();
