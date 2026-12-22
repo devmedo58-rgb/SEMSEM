@@ -701,12 +701,25 @@ async function openMePublicProfile(userId){
     const partnerAvatar=partnerAnonymous?'👤':(relation.partner_avatar_url?'<img src="'+escapeMeText(relation.partner_avatar_url)+'" alt="">':escapeMeText((partnerName||'S').trim()[0]||'S'));
     const relationLabels={cp:'CP ❤️',best_friend:'Best Friend 👏',bro_sis:'Bro / Sis 💞',game_friend:'Game Friend 🎮',good_friend:'Good Friend 💙'};
     const relationLabel=relationLabels[relation.relationship_type]||'Relationship 💞';
-    relationshipHtml='<section style="margin:16px 0;padding:13px;border:1px solid #d8a94c99;border-radius:16px;background:linear-gradient(120deg,#482047,#21102f);text-align:right"><div style="color:#f7cb69;font-weight:800;margin-bottom:10px">💞 '+relationLabel+'</div><button type="button" onclick="openMePublicProfile(\''+String(relation.partner_id)+'\')" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px;border:0;border-radius:12px;background:#ffffff12;color:white;text-align:right;cursor:pointer"><span class="me-social-person-avatar">'+partnerAvatar+'</span><span style="display:flex;flex-direction:column;gap:3px"><b>'+escapeMeText(partnerName)+'</b><small style="opacity:.75">ID: '+escapeMeText(relation.partner_public_id||'—')+' · اضغط لفتح البروفايل</small></span><span style="margin-right:auto">›</span></button></section>';
+    relationshipHtml='<section style="margin:16px 0;padding:13px;border:1px solid #d8a94c99;border-radius:16px;background:linear-gradient(120deg,#482047,#21102f);text-align:right"><div style="color:#f7cb69;font-weight:800;margin-bottom:10px">💞 '+relationLabel+'</div><button type="button" onclick="openMePublicProfile(\''+String(relation.partner_id)+'\')" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px;border:0;border-radius:12px;background:#ffffff12;color:white;text-align:right;cursor:pointer"><span class="me-social-person-avatar">'+partnerAvatar+'</span><span style="display:flex;flex-direction:column;gap:3px"><b>'+escapeMeText(partnerName)+'</b><small style="opacity:.75">ID: '+escapeMeText(relation.partner_public_id||'—')+' · اضغط لفتح البروفايل</small></span><span style="margin-right:auto">›</span></button>'+(user&&(user.id===userId||user.id===relation.partner_id)?'<button type="button" onclick="endMeRelationship(\''+String(relation.partner_id)+'\',\''+String(userId)+'\')" style="width:100%;margin-top:12px;padding:11px;border:1px solid #e45b7799;border-radius:11px;background:#5a1830;color:#ffdce5;font-weight:800;cursor:pointer">💔 إنهاء العلاقة</button>':'')+'</section>';
    }
   }catch(relationshipError){console.warn('Public profile relationship load failed',relationshipError);}
   showMePanel('👤 الملف الشخصي','<div class="me-public-cover">✨ SemsemA ✨</div><div class="me-public-avatar">'+avatar+'</div><div class="me-public-name">'+name+'</div><div class="me-panel-sub">ID: '+pid+' · Level '+Number(p.level||1)+'</div><p class="me-public-bio">'+bio+'</p>'+relationshipHtml);
  }catch(error){showMePanel('👤 الملف الشخصي','<div class="me-panel-empty">'+escapeMeText(error.message)+'</div>');}
 }
+
+async function endMeRelationship(partnerId,profileUserId){
+ if(!confirm('متأكد إنك عايز تنهي العلاقة؟ هتختفي من بروفايلكم ومن تأثير المايكات، ومش هتقدروا ترجعوها إلا بطلب علاقة جديد.'))return;
+ try{
+  const {data,error}=await supabaseClient.rpc('end_semsema_relationship',{p_partner_id:partnerId});
+  if(error)throw error;
+  if(!data?.success)throw new Error('تعذر إنهاء العلاقة.');
+  await openMePublicProfile(profileUserId);
+  if(typeof loadMeDashboard==='function')loadMeDashboard();
+  alert('تم إنهاء العلاقة بنجاح 💔');
+ }catch(error){alert('تعذر إنهاء العلاقة: '+(error.message||'حاول مرة تانية.'));}
+}
+
 async function openVipVisitors(){
  showMePanel('👀 زوار ملفي الشخصي','<div class="me-panel-empty">جاري تحميل الزوار...</div>');
  try{
