@@ -1836,7 +1836,7 @@ function openNav(tab){if(leaderboardRefreshTimer){clearInterval(leaderboardRefre
 async function searchRoomMemberById(rawValue,resultEl){
  const memberId=String(rawValue||"").trim();
  if(!resultEl)return;
- if(!/^\\d{1,32}$/.test(memberId)){resultEl.textContent="اكتب رقم عضوية صحيح بالأرقام فقط.";return;}
+ if(!/^\d{1,32}$/.test(memberId)){resultEl.textContent="اكتب رقم عضوية صحيح بالأرقام فقط.";return;}
  resultEl.textContent="جاري البحث...";
  try{
   const {data:{user},error:userError}=await supabase.auth.getUser();if(userError)throw userError;if(!user)throw new Error("سجل الدخول الأول.");
