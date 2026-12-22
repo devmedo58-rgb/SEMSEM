@@ -1342,7 +1342,7 @@ async function connectSemsemaLevelNotifications(userId){
  if(semsemaLevelChannel){try{await supabaseClient.removeChannel(semsemaLevelChannel);}catch(_){}}
  semsemaLevelUserId=userId;semsemaLevelBaseline=null;
  try{
-  const {data:p,error}=await supabaseClient.from('profiles').select('level,charm_level').eq('id',userId).single();
+  const {data:p,error}=await supabaseClient.from('semsema_public_profiles').select('level,charm_level').eq('id',userId).single();
   if(error)throw error;
   semsemaLevelBaseline={level:Number(p.level)||1,charm_level:Number(p.charm_level)||1};
   semsemaLevelChannel=supabaseClient.channel('semsema-level-notice-'+userId)
