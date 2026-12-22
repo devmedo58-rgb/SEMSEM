@@ -955,6 +955,8 @@ let homeRoomsCache=[];
 let homeFriendsCache=new Set();
 let homeFollowingCache=new Set();
 let homePresenceCache={};
+let homePresenceRequest=null,homePresenceLastFetchAt=0;
+const homePresenceFetchedRoomIds=new Set();
 let homeCurrentUserId=null;
 let activeRoomFilter="recent";
 function renderHomeRooms(){
@@ -1009,7 +1011,7 @@ function renderHomeRooms(){
   actions.append(btn);card.append(icon,info,actions);list.append(card);
  });
 }
-async function loadPublicRooms(){
+async function loadPublicRoomsNow(){
  const list=document.getElementById("roomList");
  if(!list||!supabaseClient)return;
  const {data:{session},error:authError}=await supabaseClient.auth.getSession();
@@ -1031,14 +1033,26 @@ async function loadPublicRooms(){
  homeRoomsCache=(rooms||[]).map(r=>{const p=profiles.get(r.owner_id)||{},anonymous=!!p.vip20_anonymous_everywhere&&r.owner_id!==user.id;return {...r,ownerName:anonymous?"Anonymous":(p.display_name||"عضو SemsemA"),ownerAvatar:anonymous?"":(p.avatar_url||"")};});
  // Render the room list immediately; presence is supplementary and must not block the homepage.
  renderHomeRooms();
- supabaseClient.functions.invoke("room-presence",{body:{roomIds:(rooms||[]).map(r=>r.room_id)}})
-  .then(({data:presenceData,error:presenceError})=>{
-   if(presenceError){console.warn("Room presence unavailable:",presenceError);return;}
-   homePresenceCache=presenceData?.presence||{};
-   renderHomeRooms();
-  })
-  .catch(presenceError=>console.warn("Room presence unavailable:",presenceError));
+ const presenceRoomIds=(rooms||[]).map(r=>r.room_id).filter(Boolean);
+ const now=Date.now();
+ const newPresenceRoomIds=presenceRoomIds.filter(id=>!homePresenceFetchedRoomIds.has(id));
+ const presenceTargets=(now-homePresenceLastFetchAt>=120000)?presenceRoomIds:newPresenceRoomIds;
+ if(presenceTargets.length&&!homePresenceRequest){
+  homePresenceLastFetchAt=now;
+  homePresenceRequest=supabaseClient.functions.invoke("room-presence",{body:{roomIds:presenceTargets}})
+   .then(({data:presenceData,error:presenceError})=>{
+    if(presenceError){homePresenceLastFetchAt=0;console.warn("Room presence unavailable:",presenceError);return;}
+    const fetched=presenceData?.presence||{};
+    homePresenceCache={...homePresenceCache,...fetched};
+    Object.keys(fetched).forEach(id=>homePresenceFetchedRoomIds.add(id));
+    renderHomeRooms();
+   })
+   .catch(presenceError=>{homePresenceLastFetchAt=0;console.warn("Room presence unavailable:",presenceError);})
+   .finally(()=>{homePresenceRequest=null;});
+ }
 }
+let publicRoomsReloadTimer=null;
+function loadPublicRooms(){if(publicRoomsReloadTimer)clearTimeout(publicRoomsReloadTimer);publicRoomsReloadTimer=setTimeout(()=>{publicRoomsReloadTimer=null;loadPublicRoomsNow().catch(error=>console.warn('Public rooms refresh failed',error));},350);}
 document.querySelectorAll("[data-room-filter]").forEach(button=>button.addEventListener("click",()=>{
  activeRoomFilter=button.dataset.roomFilter;
  document.querySelectorAll("[data-room-filter]").forEach(b=>b.classList.toggle("active",b===button));
