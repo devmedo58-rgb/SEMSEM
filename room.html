@@ -1824,6 +1824,66 @@ const friendsKey=()=>`semsema-friends:${myIdentity()||"guest"}`,requestsKey=()=>
 function readLocal(key){try{return JSON.parse(localStorage.getItem(key)||"[]")}catch(e){return []}}
 let roomsRealtimeChannel=null;
 let roomsLoadVersion=0;
+
+let roomPrivateRealtime=null,roomPrivateActiveFriend=null,roomPrivateUserId=null;
+function stopRoomPrivateRealtime(){if(roomPrivateRealtime){supabase.removeChannel(roomPrivateRealtime);roomPrivateRealtime=null;}roomPrivateActiveFriend=null;roomPrivateUserId=null;}
+function roomPrivateSafe(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+async function loadRoomPrivateInbox(){
+ stopRoomPrivateRealtime();
+ navContent.innerHTML='<div class="nav-card">💌 جاري تحميل رسائلك الخاصة...</div>';
+ try{
+  const auth=await supabase.auth.getSession();if(auth.error)throw auth.error;
+  const user=auth.data?.session?.user;if(!user)throw new Error("سجل الدخول الأول لعرض رسائلك.");
+  roomPrivateUserId=user.id;
+  const result=await supabase.from("direct_messages").select("id,sender_id,receiver_id,body,created_at").or("sender_id.eq."+user.id+",receiver_id.eq."+user.id).order("created_at",{ascending:false}).limit(150);
+  if(result.error)throw result.error;
+  const latest=new Map();
+  (result.data||[]).forEach(m=>{const other=m.sender_id===user.id?m.receiver_id:m.sender_id;if(other&&!latest.has(other))latest.set(other,m);});
+  const ids=Array.from(latest.keys());let profiles=[];
+  if(ids.length){const pr=await supabase.from("semsema_public_profiles").select("id,display_name,avatar_url,public_id").in("id",ids);if(pr.error)throw pr.error;profiles=pr.data||[];}
+  const byId=new Map(profiles.map(p=>[p.id,p]));
+  navContent.innerHTML='<h3>💌 رسائلك الخاصة</h3><p class="nav-muted">افتح أي محادثة عشان تقرأ وترد.</p>';
+  if(!ids.length)navContent.insertAdjacentHTML("beforeend",'<div class="nav-card">📭 مفيش رسائل خاصة لسه. أول ما صديق يبعتلك رسالة هتظهر هنا.</div>');
+  ids.forEach(id=>{
+   const p=byId.get(id);if(!p)return;const m=latest.get(id);
+   const row=document.createElement("button");row.type="button";row.className="nav-card";row.style.cssText="display:flex;width:100%;align-items:center;gap:12px;text-align:right;margin:8px 0;padding:12px;cursor:pointer;color:inherit";
+   const avatar=document.createElement("span");avatar.style.cssText="width:42px;height:42px;flex:0 0 42px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#35164b";avatar.textContent="👤";
+   if(p.avatar_url){const img=document.createElement("img");img.src=p.avatar_url;img.alt="";img.style.cssText="width:100%;height:100%;object-fit:cover";avatar.textContent="";avatar.append(img);}
+   const info=document.createElement("span");info.style.cssText="display:flex;flex-direction:column;min-width:0;flex:1";
+   const name=document.createElement("b");name.textContent=p.display_name||"عضو";
+   const preview=document.createElement("small");preview.className="nav-muted";preview.textContent=(m.sender_id===user.id?"أنت: ":"")+String(m.body||"").slice(0,75);
+   info.append(name,preview);row.append(avatar,info);row.addEventListener("click",()=>openRoomPrivateConversation(p));navContent.append(row);
+  });
+  roomPrivateRealtime=supabase.channel("room-private-messages-"+user.id+"-"+Math.random().toString(36).slice(2)).on("postgres_changes",{event:"INSERT",schema:"public",table:"direct_messages"},payload=>{
+   const m=payload.new||{};if(m.sender_id!==user.id&&m.receiver_id!==user.id)return;
+   if(roomPrivateActiveFriend&&(m.sender_id===roomPrivateActiveFriend.id||m.receiver_id===roomPrivateActiveFriend.id))loadRoomPrivateConversation(roomPrivateActiveFriend);
+   else loadRoomPrivateInbox();
+  }).subscribe();
+ }catch(error){navContent.innerHTML='<div class="nav-card">تعذر تحميل الرسائل: '+roomPrivateSafe(error?.message||"حاول مرة أخرى")+'</div>';console.warn("Room private inbox error",error);}
+}
+async function loadRoomPrivateConversation(friend){
+ const userId=roomPrivateUserId;if(!userId||!friend)return;
+ const list=navContent.querySelector("#roomPrivateMessages");if(!list)return;
+ const result=await supabase.from("direct_messages").select("id,sender_id,receiver_id,body,created_at").or("and(sender_id.eq."+userId+",receiver_id.eq."+friend.id+"),and(sender_id.eq."+friend.id+",receiver_id.eq."+userId+")").order("created_at",{ascending:true}).limit(150);
+ if(result.error){list.textContent="تعذر تحميل المحادثة: "+result.error.message;return;}
+ list.innerHTML="";
+ if(!result.data?.length){list.innerHTML='<p class="nav-muted">ابدأ أول رسالة بينك وبين '+roomPrivateSafe(friend.display_name||"العضو")+' 💜</p>';return;}
+ (result.data||[]).forEach(m=>{const bubble=document.createElement("div");bubble.className="nav-card";bubble.style.cssText="margin:7px 0;padding:10px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere";if(m.sender_id===userId)bubble.style.marginInlineStart="auto";bubble.textContent=m.body;const time=document.createElement("small");time.className="nav-muted";time.textContent=new Date(m.created_at).toLocaleString("ar-EG",{hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"});bubble.append(document.createElement("br"),time);list.append(bubble);});list.scrollTop=list.scrollHeight;
+}
+async function openRoomPrivateConversation(friend){
+ roomPrivateActiveFriend=friend;
+ navContent.innerHTML='<button type="button" id="roomPrivateBack" class="nav-card">‹ رجوع للرسائل</button><h3>💬 '+roomPrivateSafe(friend.display_name||"عضو")+'</h3><div id="roomPrivateMessages" style="max-height:48vh;overflow:auto;padding:8px"></div><form id="roomPrivateForm" style="display:flex;gap:7px;margin-top:10px"><input id="roomPrivateInput" maxlength="2000" placeholder="اكتب رسالتك..." style="flex:1;min-width:0;padding:12px;border-radius:10px"><button type="submit">إرسال</button></form><p id="roomPrivateStatus" class="nav-muted"></p>';
+ document.getElementById("roomPrivateBack").addEventListener("click",loadRoomPrivateInbox);
+ await loadRoomPrivateConversation(friend);
+ document.getElementById("roomPrivateForm").addEventListener("submit",async event=>{
+  event.preventDefault();const input=document.getElementById("roomPrivateInput"),button=event.currentTarget.querySelector("button"),body=input.value.trim();if(!body)return;if(body.length>2000)return;
+  button.disabled=true;
+  try{const inserted=await supabase.from("direct_messages").insert({sender_id:roomPrivateUserId,receiver_id:friend.id,body});if(inserted.error)throw inserted.error;input.value="";await loadRoomPrivateConversation(friend);}
+  catch(error){const status=document.getElementById("roomPrivateStatus");if(status)status.textContent="تعذر إرسال الرسالة: "+(error?.message||"حاول مرة أخرى");}
+  finally{button.disabled=false;}
+ });
+}
+
 function openNav(tab){if(leaderboardRefreshTimer){clearInterval(leaderboardRefreshTimer);leaderboardRefreshTimer=null;}if(roomsRealtimeChannel){supabase.removeChannel(roomsRealtimeChannel);roomsRealtimeChannel=null;}const viewToken=++roomsLoadVersion;const oldStore=document.getElementById('coinStore');if(oldStore&&oldStore.parentElement===navContent){document.querySelector('.app').append(oldStore);oldStore.style.display='none';}document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));navTitle.textContent=navNames[tab]||"القائمة";navContent.innerHTML="";navOverlay.classList.add('show');
  if(tab==="store"){const store=document.getElementById('coinStore');store.style.display='block';navContent.append(store);}
  if(tab==="rank"){const section=document.createElement('section');section.className='leaderboard';section.innerHTML='<h3>🏆 كأس الروم</h3><p class="leaderboard-note">الترتيب حسب إجمالي قيمة الهدايا اللي كل عضو استقبلها داخل الروم — من غير عرض أرصدة المحافظ.</p><div id="leaderboardList"><div class="leaderboard-empty">جاري تحميل الترتيب...</div></div>';navContent.append(section);loadRoomGiftLeaderboard();if(joined)leaderboardRefreshTimer=setInterval(loadRoomGiftLeaderboard,20000);}
@@ -1863,7 +1923,7 @@ function openNav(tab){if(leaderboardRefreshTimer){clearInterval(leaderboardRefre
   searchBtn.addEventListener("click",runSearch);searchInput.addEventListener("keydown",e=>{if(e.key==="Enter")runSearch();});
   const online=joined?visibleParticipants():[];const friends=readLocal(friendsKey()),requests=readLocal(requestsKey());const h=document.createElement('div');h.innerHTML='<h3>🟢 الأعضاء الموجودون في الروم</h3>';if(!online.length)h.innerHTML+='<p class="nav-muted">ادخل الغرفة عشان تشوف الأعضاء المتصلين.</p>';online.forEach(p=>{const row=document.createElement('div');row.className='nav-row';const name=p.name||p.identity;const isFriend=friends.some(x=>x.identity===p.identity);row.innerHTML=`<span>👤 ${escapeNav(name)} ${p.isLocal?'(أنت)':''}</span>`;if(!p.isLocal&&!isFriend){const b=document.createElement('button');b.textContent='إضافة صديق';b.onclick=()=>{const arr=readLocal(sentKey());if(!arr.some(x=>x.identity===p.identity))arr.push({identity:p.identity,name});localStorage.setItem(sentKey(),JSON.stringify(arr));b.textContent='تم الإرسال';b.disabled=true;};row.append(b)}h.append(row)});h.insertAdjacentHTML('beforeend','<h3>💜 أصدقائي</h3>');if(!friends.length)h.insertAdjacentHTML('beforeend','<p class="nav-muted">لسه مفيش أصدقاء محفوظين على الجهاز ده.</p>');friends.forEach(f=>{const r=document.createElement('div');r.className='nav-row';r.textContent='💜 '+f.name;h.append(r)});h.insertAdjacentHTML('beforeend','<h3>📨 طلبات الصداقة الواردة</h3>');if(!requests.length)h.insertAdjacentHTML('beforeend','<p class="nav-muted">مفيش طلبات صداقة واردة حاليًا. استقبال الطلبات من أجهزة أخرى يحتاج خادمًا مشتركًا.</p>');requests.forEach((q,i)=>{const r=document.createElement('div');r.className='nav-row';const label=document.createElement('span');label.textContent='👤 '+q.name;const yes=document.createElement('button');yes.textContent='قبول';yes.onclick=()=>{const fs=readLocal(friendsKey());fs.push(q);localStorage.setItem(friendsKey(),JSON.stringify(fs));const rs=readLocal(requestsKey());rs.splice(i,1);localStorage.setItem(requestsKey(),JSON.stringify(rs));openNav('members')};const no=document.createElement('button');no.textContent='رفض';no.onclick=()=>{const rs=readLocal(requestsKey());rs.splice(i,1);localStorage.setItem(requestsKey(),JSON.stringify(rs));openNav('members')};r.append(label,yes,no);h.append(r)});const sentBox=document.createElement('div');sentBox.innerHTML='<h3>📤 طلبات الصداقة المرسلة</h3><p class="nav-muted">جاري تحميل الطلبات...</p>';h.append(sentBox);loadRoomSentFriendRequests(sentBox);navContent.append(h);
  }
- if(tab==="messages"){const msgs=readLocal(messagesKey());if(!msgs.length){navContent.innerHTML='<div class="nav-card">📭 مفيش رسائل محفوظة لسه.<p class="nav-muted">الرسائل اللي بتوصلك في شات الروم هتظهر هنا على نفس الجهاز.</p></div>';}else{msgs.slice().reverse().forEach(m=>{const r=document.createElement('div');r.className='nav-card';r.innerHTML=`<b>💬 ${escapeNav(m.name)}</b><p>${escapeNav(m.text)}</p><small class="nav-muted">${escapeNav(m.date||'')}</small>`;navContent.append(r)})}}
+ if(tab==="messages"){loadRoomPrivateInbox();}
 }
 async function loadRoomSentFriendRequests(container){
  if(!container)return;
@@ -1973,7 +2033,7 @@ async function searchRoomMemberById(rawValue,resultEl){
 }
 function escapeNav(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 document.querySelectorAll('.bottom button[data-tab]').forEach(b=>b.addEventListener('click',()=>openNav(b.dataset.tab)));
-function closeRoomNav(){navOverlay.classList.remove('show');if(leaderboardRefreshTimer){clearInterval(leaderboardRefreshTimer);leaderboardRefreshTimer=null;}leaderboardLoadVersion++;roomsLoadVersion++;if(roomsRealtimeChannel){supabase.removeChannel(roomsRealtimeChannel);roomsRealtimeChannel=null;}}
+function closeRoomNav(){stopRoomPrivateRealtime();navOverlay.classList.remove('show');if(leaderboardRefreshTimer){clearInterval(leaderboardRefreshTimer);leaderboardRefreshTimer=null;}leaderboardLoadVersion++;roomsLoadVersion++;if(roomsRealtimeChannel){supabase.removeChannel(roomsRealtimeChannel);roomsRealtimeChannel=null;}}
 document.getElementById('navClose').addEventListener('click',closeRoomNav);
 navOverlay.addEventListener('click',e=>{if(e.target===navOverlay)closeRoomNav()});
 // Keep received room chat messages in this device's inbox.
