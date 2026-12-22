@@ -1629,7 +1629,7 @@ async function joinRoom(){
   let roomOwnerDisplayName="صاحب الغرفة";
   // These requests do not depend on one another; run them together to shorten room entry.
   const [ownerResult,adminResult,tokenResult]=await Promise.all([
-   supabase.from("semsema_public_profiles").select("display_name").eq("id",roomRow.owner_id).maybeSingle().catch(error=>({data:null,error})),
+   (async()=>{try{return await supabase.from("semsema_public_profiles").select("display_name").eq("id",roomRow.owner_id).maybeSingle();}catch(error){return {data:null,error};}})(),
    supabase.from("room_admins").select("user_id").eq("room_id",roomName).eq("user_id",currentUser.id).maybeSingle(),
    supabase.functions.invoke("livekit-token",{body:{roomName,roomPassword}})
   ]);
