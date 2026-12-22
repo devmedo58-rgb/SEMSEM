@@ -1322,6 +1322,30 @@ async function showMicNobleCard(person,seatNumber){
   const {data:profile,error}=await supabase.from("semsema_public_profiles").select("public_id,display_name,avatar_url,cover_url,noble_level,level,charm_level,vip20_honorary_title_expires_at,vip20_anonymous_everywhere").eq("id",person.identity).maybeSingle();
   if(error)throw error;if(!backdrop.isConnected)return;
   name.textContent=vip20AnonymousByIdentity.has(person.identity)?"Anonymous":(profile?.display_name||person.name||"عضو");id.textContent=profile?.vip20_anonymous_everywhere?"ID Hidden":"ID "+(profile?.public_id||person.identity);
+  // Show the other member in this active Relationship directly on the mic card.
+  try{
+   const {data:relations,error:relationError}=await supabase.from("semsema_relationships").select("user_one,user_two,relationship_type").or("user_one.eq."+person.identity+",user_two.eq."+person.identity).order("created_at",{ascending:false}).limit(1);
+   if(relationError)throw relationError;
+   const relation=relations?.[0];
+   if(relation&&backdrop.isConnected){
+    const partnerId=relation.user_one===person.identity?relation.user_two:relation.user_one;
+    const {data:partner,error:partnerError}=await supabase.from("semsema_public_profiles").select("id,public_id,display_name,avatar_url").eq("id",partnerId).maybeSingle();
+    if(partnerError)throw partnerError;
+    const relationBox=document.createElement("div");
+    relationBox.style.cssText="display:flex;align-items:center;gap:11px;text-align:right;margin:12px 0;padding:11px;border:1px solid #d8a94c99;border-radius:15px;background:linear-gradient(120deg,#482047,#21102f)";
+    const partnerPhoto=document.createElement("img");
+    partnerPhoto.alt="صورة شريك العلاقة";
+    partnerPhoto.style.cssText="width:52px;height:52px;flex:0 0 52px;border-radius:50%;object-fit:cover;border:2px solid #f5d47a;background:#28103f";
+    if(partner?.avatar_url&&!vip20AnonymousByIdentity.has(partnerId))partnerPhoto.src=partner.avatar_url;
+    else partnerPhoto.style.visibility="hidden";
+    const partnerDetails=document.createElement("div");partnerDetails.style.cssText="display:flex;flex-direction:column;gap:4px;min-width:0;flex:1";
+    const relationLabel=document.createElement("b");relationLabel.style.cssText="font-size:12px;color:#ffe29a";relationLabel.textContent=({cp:"CP ❤️",best_friend:"Best Friend 👏",bro_sis:"Bro / Sis 💞",game_friend:"Game Friend 🎮",good_friend:"Good Friend 💙"})[relation.relationship_type]||"Relationship";
+    const partnerName=document.createElement("strong");partnerName.style.cssText="font-size:14px;overflow-wrap:anywhere";partnerName.textContent=vip20AnonymousByIdentity.has(partnerId)?"Anonymous":(partner?.display_name||"صاحب العلاقة");
+    const partnerIdLine=document.createElement("span");partnerIdLine.style.cssText="font-size:10px;color:#d9c1ef";partnerIdLine.textContent=partner?.public_id?"ID "+partner.public_id:"";
+    partnerDetails.append(relationLabel,partnerName,partnerIdLine);relationBox.append(partnerPhoto,partnerDetails);
+    card.insertBefore(relationBox,levels);
+   }
+  }catch(relationError){console.warn("Mic card relationship load failed",relationError);}
   addMiniAction("👤 البروفايل",()=>{dismiss();showFullSeatProfile(person);});
   addMiniAction("🎁 إرسال هدية",()=>{const select=document.getElementById("giftRecipient");if(select){select.value=person.identity;document.getElementById("walletOverlay")?.classList.add("show");dismiss();updateStatus("اختار الهدية اللي عايز تبعتها");}else updateStatus("افتح المحفظة لإرسال هدية");});
   if(isHost)addMiniAction("⚙️ صلاحيات الإدارة",()=>{dismiss();showSeatAdminMenu(person,Number(seatNumber)||1);});
