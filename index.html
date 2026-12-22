@@ -1012,7 +1012,8 @@ function renderHomeRooms(){
 async function loadPublicRooms(){
  const list=document.getElementById("roomList");
  if(!list||!supabaseClient)return;
- const {data:{user},error:authError}=await supabaseClient.auth.getUser();
+ const {data:{session},error:authError}=await supabaseClient.auth.getSession();
+ const user=session?.user;
  if(authError||!user){homeRoomsCache=[];homeFriendsCache.clear();homeFollowingCache.clear();homeCurrentUserId=null;list.innerHTML='<p class="room-loading">سجل دخولك لعرض الغرف الصوتية والدخول إليها 💜</p>';return;}
  homeCurrentUserId=user.id;
  const {data:rooms,error}=await supabaseClient.from("rooms").select("room_id,title,description,mic_open_for_all,created_at,owner_id").order("created_at",{ascending:false}).limit(50);
@@ -1028,10 +1029,15 @@ async function loadPublicRooms(){
  homeFriendsCache=new Set((friendsResult.data||[]).map(f=>f.user_id===user.id?f.friend_id:f.user_id));
  homeFollowingCache=new Set((followsResult.data||[]).map(f=>f.followed_id));
  homeRoomsCache=(rooms||[]).map(r=>{const p=profiles.get(r.owner_id)||{},anonymous=!!p.vip20_anonymous_everywhere&&r.owner_id!==user.id;return {...r,ownerName:anonymous?"Anonymous":(p.display_name||"عضو SemsemA"),ownerAvatar:anonymous?"":(p.avatar_url||"")};});
- const {data:presenceData,error:presenceError}=await supabaseClient.functions.invoke("room-presence",{body:{roomIds:(rooms||[]).map(r=>r.room_id)}});
- if(presenceError){console.error("Room presence unavailable:",presenceError);}
- homePresenceCache=presenceData?.presence||{};
+ // Render the room list immediately; presence is supplementary and must not block the homepage.
  renderHomeRooms();
+ supabaseClient.functions.invoke("room-presence",{body:{roomIds:(rooms||[]).map(r=>r.room_id)}})
+  .then(({data:presenceData,error:presenceError})=>{
+   if(presenceError){console.warn("Room presence unavailable:",presenceError);return;}
+   homePresenceCache=presenceData?.presence||{};
+   renderHomeRooms();
+  })
+  .catch(presenceError=>console.warn("Room presence unavailable:",presenceError));
 }
 document.querySelectorAll("[data-room-filter]").forEach(button=>button.addEventListener("click",()=>{
  activeRoomFilter=button.dataset.roomFilter;
