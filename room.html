@@ -1272,7 +1272,7 @@ async function showMicNobleCard(person,seatNumber){
   levels.innerHTML="";makeLevel("Wealth Level",String(Math.max(1,Number(profile?.level)||1)),"💰");makeLevel("Charming Level",String(Math.max(1,Number(profile?.charm_level)||1)),"💎");
  }catch(error){id.textContent="تعذر تحميل مستويات العضو";console.warn("Mic Noble card failed",error);}
 }
-async function showFullSeatProfile(person){
+async async function showFullSeatProfile(person){
  if(!person||!person.identity)return;
  document.getElementById("seatProfileBackdrop")?.remove();
  const backdrop=document.createElement("div");backdrop.id="seatProfileBackdrop";backdrop.className="seat-profile-backdrop";
@@ -1868,7 +1868,7 @@ async function loadRoomSentFriendRequests(container){
   if(container.children.length===1)container.insertAdjacentHTML("beforeend",'<p class="nav-muted">تعذر عرض بيانات أصحاب الطلبات حاليًا.</p>');
  }catch(error){container.innerHTML='<h3>📤 طلبات الصداقة المرسلة</h3><p class="nav-muted">تعذر تحميل الطلبات: '+escapeNav(error?.message||"حاول تاني")+'</p>';console.warn("Room sent friend requests failed",error);}
 }
-async function searchRoomMemberById(rawValue,resultEl){
+async async function searchRoomMemberById(rawValue,resultEl){
  const memberId=String(rawValue||"").trim();
  if(!resultEl)return;
  if(!/^\d{1,32}$/.test(memberId)){resultEl.textContent="اكتب رقم عضوية صحيح بالأرقام فقط.";return;}
