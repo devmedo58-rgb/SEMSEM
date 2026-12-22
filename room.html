@@ -830,7 +830,7 @@ async function transferCoins(){
  if(!joined||!room){updateStatus("ادخل الغرفة الأول قبل التحويل");return;}
  const memberId=normalizeTransferMemberId(document.getElementById("transferRecipient").value);
  const amount=Number(document.getElementById("transferAmount").value);
- if(!/^\\d{10}$/.test(memberId)){updateStatus("اكتب ID العضو صحيح، 10 أرقام");return;}
+ if(!/^\d{10}$/.test(memberId)){updateStatus("اكتب ID العضو صحيح، 10 أرقام");return;}
  if(!Number.isSafeInteger(amount)||amount<=0){updateStatus("اكتب عدد كوينز صحيح أكبر من صفر");return;}
  const btn=document.getElementById("transferBtn");btn.disabled=true;
  try{
