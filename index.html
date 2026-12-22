@@ -269,7 +269,7 @@ button{cursor:pointer}
  <div class="me-wallet-row"><button type="button" class="me-wallet-card" onclick="openMeWallet()"><span class="me-coin-icon">◉</span><span><small>Xcoins</small><b id="meCoins">—</b></span><i>›</i></button><button type="button" class="me-wallet-card" onclick="openMeDiamonds()"><span class="me-diamond-icon">◆</span><span><small>Diamonds</small><b id="meDiamonds">—</b></span><i>›</i></button></div>
  <div class="me-feature-grid">
   <button type="button" class="me-feature" onclick="openVipCenter()"><span class="me-feature-icon vip">VIP</span><b>VIP Center</b></button><button type="button" class="me-feature" onclick="openNobleCenter()"><span class="me-feature-icon noble">♛</span><b>Noble</b></button><button type="button" class="me-feature" onclick="openMeLevel()"><span class="me-feature-icon level">⬟</span><b>Level</b></button><button type="button" class="me-feature" onclick="showMeNotice('Group')"><span class="me-feature-icon group">♟♟</span><b>Group</b></button>
-  <button type="button" class="me-feature" onclick="showMeNotice('Relationship')"><span class="me-feature-icon relation">♥</span><b>Relationship</b></button><button type="button" class="me-feature" onclick="showMeNotice('Store')"><span class="me-feature-icon store">▣</span><b>Store</b></button><button type="button" class="me-feature" onclick="openMeBackpack()"><span class="me-feature-icon bag">🎒</span><b>Backpack</b></button><button type="button" class="me-feature" onclick="showMeNotice('Game Center')"><span class="me-feature-icon games">🎮</span><b>Game Center</b></button>
+  <button type="button" class="me-feature" onclick="openRelationshipCenter()"><span class="me-feature-icon relation">♥</span><b>Relationship</b></button><button type="button" class="me-feature" onclick="showMeNotice('Store')"><span class="me-feature-icon store">▣</span><b>Store</b></button><button type="button" class="me-feature" onclick="openMeBackpack()"><span class="me-feature-icon bag">🎒</span><b>Backpack</b></button><button type="button" class="me-feature" onclick="showMeNotice('Game Center')"><span class="me-feature-icon games">🎮</span><b>Game Center</b></button>
   <button type="button" class="me-feature" onclick="showMeNotice('LUDO')"><span class="me-feature-icon ludo">🎲</span><b>LUDO</b></button>
  </div>
  <button type="button" class="me-promo" onclick="showMeNotice('المفاجآت الإضافية')"><span>🎁</span><b>مفاجآت SemsemA الإضافية</b><span>✨</span></button>
@@ -495,6 +495,82 @@ async function loadMeDashboard(){
  }catch(error){console.warn('Me dashboard load failed:',error);idEl.textContent='تعذر تحميل بيانات الحساب';}
 }
 function showMeNotice(feature){alert(feature+' لسه محتاجين نبني نظامه ونربطه بقاعدة البيانات. مش هنعرض بيانات وهمية 💜');}
+
+let relationshipSearchTarget=null;
+const relationshipTypeLabels={cp:"CP ❤️",best_friend:"Best Friend 👏",bro_sis:"Bro / Sis 💞",game_friend:"Game Friend 🎮",good_friend:"Good Friend 💙"};
+async function openRelationshipCenter(){
+ showMePanel("♥ Relationship",' <div class="me-panel-sub">اختار صديقك وابعتله طلب Best Friend. تكلفة الطلب 5000 Xcoins، وبيتفعل بعد موافقته.</div>'+
+  '<div style="display:flex;gap:7px;margin:12px 0"><input id="relationshipMemberId" inputmode="numeric" maxlength="10" placeholder="رقم عضوية الصديق" style="flex:1;min-width:0;padding:12px;border-radius:10px;border:1px solid #75419b;background:#10051f;color:white;direction:ltr"><button class="me-panel-action gold" style="width:auto;min-width:82px" onclick="searchRelationshipTarget()">بحث</button></div>'+
+  '<div id="relationshipSearchResult" class="me-panel-empty">ابحث عن صديقك برقم العضوية.</div>'+
+  '<div class="me-panel-sub" style="margin-top:18px">💌 طلبات Relationship الواردة</div><div id="relationshipIncoming" class="me-panel-empty">جاري التحميل...</div>'+
+  '<div class="me-panel-sub" style="margin-top:18px">💞 علاقاتك الحالية</div><div id="relationshipActive" class="me-panel-empty">جاري التحميل...</div>');
+ await loadRelationshipCenter();
+}
+async function searchRelationshipTarget(){
+ const input=document.getElementById("relationshipMemberId"),result=document.getElementById("relationshipSearchResult");
+ if(!input||!result)return;
+ const digits=String(input.value||"").replace(/[٠-٩۰-۹]/g,d=>String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(d)%10));
+ if(!/^\d{10}$/.test(digits)){result.textContent="اكتب رقم عضوية صحيح من 10 أرقام.";return;}
+ result.textContent="جاري البحث...";
+ try{
+  const {data,error}=await supabaseClient.rpc("search_semsema_member_by_id",{p_public_id:digits});
+  if(error)throw error;
+  const p=Array.isArray(data)?data[0]:data;
+  if(!p){result.textContent="مش لاقيين عضو بالرقم ده.";return;}
+  const {data:{user}}=await supabaseClient.auth.getUser();
+  if(!user)throw new Error("سجل الدخول الأول");
+  if(p.id===user.id){result.textContent="ده رقم عضويتك أنت.";return;}
+  relationshipSearchTarget=p;
+  result.innerHTML='<div class="me-social-person"><span class="me-social-person-avatar">'+(p.avatar_url?'<img src="'+String(p.avatar_url).replace(/["<>]/g,"")+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'👤')+'</span><span class="me-social-person-info"><b></b><small></small></span></div><button class="me-panel-action gold" onclick="sendRelationshipRequest()">👏 إرسال Best Friend — 5000 Xcoins</button>';
+  result.querySelector(".me-social-person-info b").textContent=p.display_name||"عضو SemsemA";
+  result.querySelector(".me-social-person-info small").textContent="ID: "+digits;
+ }catch(error){result.textContent=error.message||"تعذر البحث عن العضو";}
+}
+async function sendRelationshipRequest(){
+ if(!relationshipSearchTarget)return;
+ if(!confirm("إرسال Best Friend مقابل 5000 Xcoins؟ سيتم خصم المبلغ عند الإرسال، وتفعيل العلاقة بعد موافقة الطرف الآخر."))return;
+ const result=document.getElementById("relationshipSearchResult");
+ if(result)result.textContent="جاري إرسال الطلب...";
+ try{
+  const {data,error}=await supabaseClient.rpc("send_semsema_relationship_request",{p_receiver_public_id:relationshipSearchTarget.public_id,p_relationship_type:"best_friend"});
+  if(error)throw error;
+  if(result)result.textContent="💌 تم إرسال طلب Best Friend إلى "+(relationshipSearchTarget.display_name||"صديقك")+". في انتظار موافقته.";
+  relationshipSearchTarget=null;
+  await loadRelationshipCenter();
+  if(typeof loadMeDashboard==="function")loadMeDashboard();
+ }catch(error){if(result)result.textContent=error.message||"تعذر إرسال طلب العلاقة.";}
+}
+async function respondRelationshipRequest(requestId,accept){
+ try{
+  const {error}=await supabaseClient.from("semsema_relationship_requests").update({status:accept?"accepted":"rejected"}).eq("id",requestId).eq("status","pending");
+  if(error)throw error;
+  await loadRelationshipCenter();
+  alert(accept?"🎉 تم قبول العلاقة وتفعيلها!":"تم رفض طلب العلاقة.");
+ }catch(error){alert(error.message||"تعذر تحديث الطلب.");}
+}
+async function loadRelationshipCenter(){
+ const incoming=document.getElementById("relationshipIncoming"),active=document.getElementById("relationshipActive");
+ if(!incoming||!active||!supabaseClient)return;
+ try{
+  const {data:{user}}=await supabaseClient.auth.getUser();if(!user)throw new Error("سجل الدخول لعرض علاقاتك.");
+  const [reqRes,relRes]=await Promise.all([
+   supabaseClient.from("semsema_relationship_requests").select("id,sender_id,relationship_type,price_xcoins,created_at").eq("receiver_id",user.id).eq("status","pending").order("created_at",{ascending:false}),
+   supabaseClient.from("semsema_relationships").select("id,user_one,user_two,relationship_type,created_at").or("user_one.eq."+user.id+",user_two.eq."+user.id).order("created_at",{ascending:false})
+  ]);
+  if(reqRes.error)throw reqRes.error;if(relRes.error)throw relRes.error;
+  const rows=[...(reqRes.data||[]),...(relRes.data||[])],ids=[...new Set(rows.map(x=>x.sender_id|| (x.user_one===user.id?x.user_two:x.user_one)))];
+  let profiles=[];
+  if(ids.length){const {data,error}=await supabaseClient.from("profiles").select("id,display_name,public_id,avatar_url").in("id",ids);if(error)throw error;profiles=data||[];}
+  const byId=new Map(profiles.map(p=>[p.id,p]));
+  incoming.innerHTML="";
+  if(!reqRes.data?.length)incoming.textContent="مفيش طلبات Relationship جديدة.";
+  else (reqRes.data||[]).forEach(req=>{const p=byId.get(req.sender_id)||{};const row=document.createElement("div");row.className="me-social-person";const info=document.createElement("span");info.className="me-social-person-info";const name=document.createElement("b");name.textContent=p.display_name||"عضو";const meta=document.createElement("small");meta.textContent=relationshipTypeLabels[req.relationship_type]||req.relationship_type;info.append(name,meta);const actions=document.createElement("span");actions.style.cssText="display:flex;gap:5px";const yes=document.createElement("button");yes.className="me-panel-action gold";yes.style.width="auto";yes.textContent="قبول";yes.onclick=()=>respondRelationshipRequest(req.id,true);const no=document.createElement("button");no.className="me-panel-action";no.style.width="auto";no.textContent="رفض";no.onclick=()=>respondRelationshipRequest(req.id,false);actions.append(yes,no);row.append(info,actions);incoming.append(row);});
+  active.innerHTML="";
+  if(!relRes.data?.length)active.textContent="لسه مفيش علاقات مفعّلة.";
+  else (relRes.data||[]).forEach(rel=>{const p=byId.get(rel.user_one===user.id?rel.user_two:rel.user_one)||{};const row=document.createElement("div");row.className="me-social-person";const info=document.createElement("span");info.className="me-social-person-info";const name=document.createElement("b");name.textContent=p.display_name||"عضو";const meta=document.createElement("small");meta.textContent=(relationshipTypeLabels[rel.relationship_type]||rel.relationship_type)+" · ID "+(p.public_id||"—");info.append(name,meta);row.append(info);active.append(row);});
+ }catch(error){incoming.textContent=error.message||"تعذر تحميل الطلبات";active.textContent="تعذر تحميل العلاقات";}
+}
+
 function openMeIdSearch(){
  showMePanel('🔎 البحث عن عضو','<div class="me-panel-sub">اكتب رقم ID العضو للبحث عن حسابه في SemsemA</div>'+
   '<input id="meMemberIdInput" type="text" inputmode="numeric" autocomplete="off" maxlength="32" placeholder="اكتب رقم ID هنا" style="width:100%;padding:13px;margin:12px 0 8px;border:1px solid #75419b;border-radius:11px;background:#10051f;color:#fff;font-size:16px;direction:ltr;text-align:center">'+
