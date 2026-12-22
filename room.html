@@ -399,7 +399,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <div class="feed" id="feed"><p>💜 مرحباً بيك في SemsemA Chat</p></div>
 <div class="controls"><button class="main-btn" id="joinBtn">🚪 دخول الغرفة</button><button type="button" class="main-btn wallet-launch" id="openWalletBox">💎 المحفظة والهدايا</button><button class="main-btn secondary" id="micBtn" disabled>🎙️ فتح المايك</button></div>
  <div class="wallet-overlay" id="walletOverlay" aria-hidden="true"><section class="wallet-sheet"><div class="wallet-head"><b>💎 المحفظة والهدايا</b><button type="button" class="nav-close" id="closeWalletBox" aria-label="إغلاق">×</button></div><div class="wallet"><span>💎 رصيدك من الكوينز</span><b><span id="coinBalance">500</span> كوين</b></div>
-<section class="coin-transfer" id="coinTransferSection" style="display:none"><h3>💸 تحويل كوينز لعضو</h3><select id="transferRecipient"><option value="">اختار العضو المستلم</option></select><input id="transferAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="اكتب عدد الكوينز"><button type="button" id="transferBtn">تحويل الكوينز 💎</button><small>التحويل التجريبي يعمل بين أعضاء متصلين بنفس الغرفة فقط.</small></section>
+<section class="coin-transfer" id="coinTransferSection" style="display:none"><h3>💸 تحويل كوينز لعضو</h3><input id="transferRecipient" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="اكتب ID العضو المستلم (10 أرقام)"><input id="transferAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="اكتب عدد الكوينز"><button type="button" id="transferBtn">تحويل الكوينز 💎</button><small>التحويل التجريبي يعمل بين أعضاء متصلين بنفس الغرفة فقط.</small></section>
 <section class="coin-store" id="coinStore" style="display:none"><h3>💎 متجر الكوينز التجريبي</h3><p>اختار باقة مجانية للتجربة. مسموح باقة واحدة لكل حساب كل يوم.</p><div class="coin-packs"><div class="coin-pack"><b>1,000 💎</b><button type="button" data-coins="1000">استلام الباقة</button></div><div class="coin-pack"><b>5,000 💎</b><button type="button" data-coins="5000">استلام الباقة</button></div><div class="coin-pack"><b>10,000 💎</b><button type="button" data-coins="10000">استلام الباقة</button></div><div class="coin-pack"><b>25,000 💎</b><button type="button" data-coins="25000">استلام الباقة</button></div></div><div class="coin-history" id="coinHistory"><h4>📜 سجل الكوينز</h4><p>لا توجد عمليات بعد.</p></div></section>
 
 <div class="gifts" id="giftButtons">
@@ -824,23 +824,28 @@ async function connectGlobalCannonFeed(){
    .subscribe(status=>{if(status==="CHANNEL_ERROR")console.warn("Global cannon feed subscription failed");});
  }catch(error){console.warn("Global cannon feed unavailable",error);}
 }
-function renderTransferRecipients(){const select=document.getElementById("transferRecipient");if(!select)return;const old=select.value;select.innerHTML='<option value="">اختار العضو المستلم</option>';visibleParticipants().forEach(p=>{const o=document.createElement("option");o.value=p.identity;o.textContent=p.name||p.identity;select.append(o);});if([...select.options].some(o=>o.value===old))select.value=old;}
+function renderTransferRecipients(){}
+function normalizeTransferMemberId(value){return String(value||"").replace(/[٠-٩۰-۹]/g,d=>String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(d)%10)).replace(/[^0-9]/g,"");}
 async function transferCoins(){
  if(!joined||!room){updateStatus("ادخل الغرفة الأول قبل التحويل");return;}
- const recipientId=document.getElementById("transferRecipient").value;
+ const memberId=normalizeTransferMemberId(document.getElementById("transferRecipient").value);
  const amount=Number(document.getElementById("transferAmount").value);
- if(!recipientId){updateStatus("اختار العضو اللي هتحول له الأول");return;}
+ if(!/^\\d{10}$/.test(memberId)){updateStatus("اكتب ID العضو صحيح، 10 أرقام");return;}
  if(!Number.isSafeInteger(amount)||amount<=0){updateStatus("اكتب عدد كوينز صحيح أكبر من صفر");return;}
- const recipient=participants().find(p=>p.identity===recipientId);
- if(!recipient||recipient.isLocal){updateStatus("العضو مش متصل بالغرفة دلوقتي");renderTransferRecipients();return;}
- const transferId=myIdentity()+"-"+Date.now()+"-"+Math.random().toString(36).slice(2);
  const btn=document.getElementById("transferBtn");btn.disabled=true;
  try{
+  const {data:profile,error:profileError}=await supabase.from("semsema_public_profiles").select("id,public_id,display_name").eq("public_id",memberId).maybeSingle();
+  if(profileError)throw profileError;
+  if(!profile?.id)throw new Error("مش لاقيين عضو بالـ ID ده");
+  if(profile.id===myIdentity())throw new Error("مينفعش تحول لنفسك");
+  const recipient=participants().find(p=>p.identity===profile.id);
+  if(!recipient||recipient.isLocal)throw new Error("العضو مش متصل بالغرفة دلوقتي");
+  const transferId=myIdentity()+"-"+Date.now()+"-"+Math.random().toString(36).slice(2);
   const result=await callWallet("transfer",{transferId,recipientIdentity:recipient.identity,amount});
   balance=Number(result.senderBalance)||0;saveWallet();await loadWalletHistory();
   sendRoomData({type:"COIN_TRANSFER_NOTICE",transferId,senderIdentity:myIdentity(),senderName:participantLabel(room.localParticipant),recipientIdentity:recipient.identity,amount},[recipient.identity]).catch(()=>{});
-  addFeed("📤 حولت "+amount.toLocaleString("en-US")+" كوين إلى "+participantLabel(recipient));
-  updateStatus("تم التحويل وحفظه في السيرفر 💜");document.getElementById("transferAmount").value="";
+  addFeed("📤 حولت "+amount.toLocaleString("en-US")+" كوين إلى "+(profile.display_name||participantLabel(recipient)));
+  updateStatus("تم التحويل إلى "+(profile.display_name||"العضو")+" وحفظه في السيرفر 💜");document.getElementById("transferAmount").value="";
  }catch(err){updateStatus("تعذر تحويل الكوينز: "+(err?.message||"حاول مرة تانية"));console.error("Coin transfer error:",err);}
  finally{btn.disabled=false;}
 }
