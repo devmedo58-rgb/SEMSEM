@@ -12,7 +12,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .app{max-width:520px;margin:auto;min-height:100vh;padding:10px 10px 90px;position:relative;overflow:hidden;background:transparent}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 2px}
 .brand{display:flex;align-items:center;gap:9px;min-width:0}
-.logo{width:46px;height:46px;border:2px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-weight:900;box-shadow:0 0 18px #a020ff;background:#17072c}
+.logo{width:46px;height:46px;border:2px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-weight:900;box-shadow:0 0 18px #a020ff;background:#17072c}.logo.owner-profile-trigger{padding:0;cursor:pointer;font:inherit;line-height:1}.logo.owner-profile-trigger:active{transform:scale(.96);filter:brightness(1.2)}
 .brand b{display:block;font-size:16px}.brand small{color:#d9baff;font-size:11px}
 .top-actions{display:flex;gap:7px}.round{width:38px;height:38px;border-radius:50%;background:#1d0c32;border:1px solid #8d36d4;box-shadow:0 0 10px #8b20d455;font-size:17px}
 .stats{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:9px 0}
@@ -366,7 +366,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <button id="globalCannonBanner" class="global-cannon-banner" type="button" aria-live="polite"></button>
 <div id="cannonBlast" class="cannon-blast" aria-hidden="true"><div class="cannon-blast-card"><div class="cannon-blast-icon">💥🎆</div><b id="cannonBlastTitle">المدفع ضرب!</b><span>هدايا خفيفة لكل الموجودين 🎁</span></div></div>
 <div class="app">
-<header class="top"><div class="brand"><div class="logo">DS</div><div><b>SemsemA Chat – DS</b><small>غرفة صوتية عالمية 🌐</small></div></div><div class="top-actions"><button class="round" aria-label="الإعدادات">⚙</button><button type="button" class="round" id="openAdminMenu" aria-label="الإدارة" title="الإدارة">⋮</button></div></header>
+<header class="top"><div class="brand"><button type="button" class="logo owner-profile-trigger" id="openRoomOwnerProfile" aria-label="عرض بروفايل صاحب الغرفة" title="عرض بروفايل صاحب الغرفة">DS</button><div><b>SemsemA Chat – DS</b><small>غرفة صوتية عالميه 🌐</small></div></div><div class="top-actions"><button class="round" aria-label="الإعدادات">⚙</button><button type="button" class="round" id="openAdminMenu" aria-label="الإدارة" title="الإدارة">⋮</button></div></header>
 <div class="notice">🎁 أهلاً بيكم في غرفة <b>SemsemA Chat – DS</b> 💜</div>
 
 <div class="tools-overlay" id="roomToolsOverlay" aria-hidden="true"><section class="tools-sheet"><div class="tools-head"><span>🧰 أدوات الغرفة</span><button type="button" class="nav-close" id="closeRoomTools" aria-label="إغلاق">×</button></div><div class="tools-grid" id="roomToolsGrid">
@@ -516,6 +516,14 @@ async function initRoomRelationshipNotifications(){
 initRoomRelationshipNotifications();
 const seatsEl=document.getElementById("seats"),statusEl=document.getElementById("status"),countEl=document.getElementById("count"),feedEl=document.getElementById("feed"),joinBtn=document.getElementById("joinBtn"),micBtn=document.getElementById("micBtn");
 let room=null,joined=false,micOn=false,isHost=false,isRoomOwner=false,micApproved=false,micOpenForAll=false,micSeatCount=20,micRefreshTimer=null,balance=500,selectedGift=null,selectedInventoryGift=null,hostIdentity=null,hostGiftCoins=0,currentUser=null,globalCannonChannel=null,cannonBlastTimer=null,globalBannerTimer=null,roomIsLocked=false;
+const roomOwnerProfileButton=document.getElementById("openRoomOwnerProfile");
+if(roomOwnerProfileButton)roomOwnerProfileButton.addEventListener("click",()=>{
+ if(!hostIdentity){updateStatus("بيانات صاحب الغرفة لسه بتحمل، جرب كمان لحظة.");return;}
+ const ownerProfile=participantProfiles.get(hostIdentity);
+ const ownerName=participantDisplayNames.get(hostIdentity)||ownerProfile?.display_name||"صاحب الغرفة";
+ showFullSeatProfile({identity:hostIdentity,name:ownerName,avatarUrl:ownerProfile?.avatar_url||"",isLocal:hostIdentity===myIdentity()});
+});
+
 const activeSpeakerIdentities=new Set();
 const seatStartedAt=new Map();const seatGiftPoints=new Map();const seenGiftEvents=new Set();
 const seatTimerStorageKey=identity=>"semsema-seat-start:"+roomName+":"+identity;
