@@ -696,7 +696,9 @@ async function claimMeCoins(amount){
  try{const result=await callMeWallet('claim',{amount});await processVip17Rewards();await openMeWallet();alert(result?.message||'تم استلام الباقة التجريبية بنجاح 💜');}
  catch(error){alert(error.message||'تعذر استلام الباقة');}
 }
+let selectedDiamondRecipient = null;
 async function openMeDiamonds(){
+ selectedDiamondRecipient = null;
  showMePanel('💠 محفظة الألماس','<div class="me-panel-empty">جاري تحميل رصيد الألماس...</div>');
  try{
   const balance=await callMeWallet('balance');
@@ -708,7 +710,13 @@ async function openMeDiamonds(){
    '<label style="display:block;margin:14px 0 6px">عدد الألماس المراد تحويله</label>'+
    '<input id="diamondConvertAmount" type="number" min="100" step="1" inputmode="numeric" placeholder="مثال: 150" style="width:100%;padding:12px;border-radius:10px;border:1px solid #49345e;background:#10091a;color:#fff">'+
    '<div class="me-panel-sub" id="diamondConvertPreview">150 ألماسة = 105 Xcoins، والنظام يحتفظ بـ45 ألماسة.</div>'+
-   '<button class="me-panel-action gold" onclick="convertMeDiamonds()">تحويل إلى Xcoins</button>');
+   '<button class="me-panel-action gold" onclick="convertMeDiamonds()">تحويل إلى Xcoins</button>'+
+   '<hr style="border:0;border-top:1px solid #49345e;margin:20px 0">'+
+   '<h4 style="margin:0 0 8px">💎 تحويل الماسات لصديق</h4>'+
+   '<div class="me-panel-sub">اكتب رقم عضوية صديقك. الماسات هتوصله كاملة من غير خصم.</div>'+
+   '<input id="diamondFriendId" type="text" inputmode="numeric" maxlength="10" placeholder="رقم عضوية الصديق (10 أرقام)" style="width:100%;padding:12px;margin-top:8px;border-radius:10px;border:1px solid #49345e;background:#10091a;color:#fff">'+
+   '<button class="me-panel-action" onclick="searchDiamondRecipient()">بحث عن الصديق</button>'+
+   '<div id="diamondFriendResult"></div>');
   const input=document.getElementById('diamondConvertAmount');
   input.addEventListener('input',()=>{
    const n=Number(input.value);
@@ -718,6 +726,34 @@ async function openMeDiamonds(){
    preview.textContent=n.toLocaleString('en-US')+' ألماسة = '+coins.toLocaleString('en-US')+' Xcoins، والنظام يحتفظ بـ'+(n-coins).toLocaleString('en-US')+' ألماسة.';
   });
  }catch(error){showMePanel('💠 محفظة الألماس','<div class="me-panel-empty">'+escapeMeText(error.message)+'</div>');}
+}
+async function searchDiamondRecipient(){
+ const input=document.getElementById('diamondFriendId');
+ const resultBox=document.getElementById('diamondFriendResult');
+ const publicId=String(input?.value||'').trim();
+ selectedDiamondRecipient=null;
+ if(!/^\d{10}$/.test(publicId)){resultBox.innerHTML='<div class="me-panel-empty">اكتب رقم عضوية صحيح من 10 أرقام.</div>';return;}
+ resultBox.innerHTML='<div class="me-panel-empty">جاري البحث عن الصديق...</div>';
+ try{
+  const result=await callMeWallet('diamond_recipient',{publicId});
+  selectedDiamondRecipient=result.recipient;
+  resultBox.innerHTML='<div class="me-panel-row" style="margin-top:10px;align-items:center"><span>👤 '+escapeMeText(selectedDiamondRecipient.display_name||'عضو')+'<small style="display:block">ID: '+escapeMeText(selectedDiamondRecipient.public_id)+'</small></span><b>تم التأكد من الصديق ✓</b></div>'+
+   '<label style="display:block;margin:12px 0 6px">عدد الماسات المراد إرسالها</label>'+
+   '<input id="diamondFriendAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="مثال: 100" style="width:100%;padding:12px;border-radius:10px;border:1px solid #49345e;background:#10091a;color:#fff">'+
+   '<button class="me-panel-action gold" onclick="sendDiamondsToFriend()">تأكيد تحويل الماسات</button>';
+ }catch(error){resultBox.innerHTML='<div class="me-panel-empty">'+escapeMeText(error.message||'تعذر العثور على الصديق')+'</div>';}
+}
+async function sendDiamondsToFriend(){
+ const amount=Number(document.getElementById('diamondFriendAmount')?.value);
+ if(!selectedDiamondRecipient?.id){alert('ابحث عن صديقك الأول.');return;}
+ if(!Number.isSafeInteger(amount)||amount<1){alert('اكتب عدد ماسات صحيح.');return;}
+ if(!confirm('تأكيد تحويل '+amount.toLocaleString('en-US')+' ألماسة إلى '+(selectedDiamondRecipient.display_name||'صديقك')+'؟ الماسات هتوصله كاملة.'))return;
+ try{
+  const result=await callMeWallet('transfer_diamonds',{recipientId:selectedDiamondRecipient.id,amount});
+  await loadMeDashboard();
+  await openMeDiamonds();
+  alert('تم تحويل '+Number(result.diamonds_sent||amount).toLocaleString('en-US')+' ألماسة لصديقك بنجاح 💎');
+ }catch(error){alert(error.message||'تعذر تحويل الماسات');}
 }
 async function convertMeDiamonds(){
  const input=document.getElementById('diamondConvertAmount');
