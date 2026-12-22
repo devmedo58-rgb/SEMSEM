@@ -1331,8 +1331,11 @@ async function showMicNobleCard(person,seatNumber){
     const partnerId=relation.user_one===person.identity?relation.user_two:relation.user_one;
     const {data:partner,error:partnerError}=await supabase.from("semsema_public_profiles").select("id,public_id,display_name,avatar_url").eq("id",partnerId).maybeSingle();
     if(partnerError)throw partnerError;
-    const relationBox=document.createElement("div");
-    relationBox.style.cssText="display:flex;align-items:center;gap:11px;text-align:right;margin:12px 0;padding:11px;border:1px solid #d8a94c99;border-radius:15px;background:linear-gradient(120deg,#482047,#21102f)";
+    const relationBox=document.createElement("button");
+    relationBox.type="button";
+    relationBox.style.cssText="display:flex;align-items:center;gap:11px;text-align:right;width:100%;margin:12px 0;padding:11px;border:1px solid #d8a94c99;border-radius:15px;background:linear-gradient(120deg,#482047,#21102f);color:inherit;cursor:pointer";
+    relationBox.title="اضغط لفتح بروفايل صاحب العلاقة";
+    relationBox.addEventListener("click",()=>showFullSeatProfile({identity:partnerId,name:partner?.display_name||"عضو",avatarUrl:partner?.avatar_url||""}));
     const partnerPhoto=document.createElement("img");
     partnerPhoto.alt="صورة شريك العلاقة";
     partnerPhoto.style.cssText="width:52px;height:52px;flex:0 0 52px;border-radius:50%;object-fit:cover;border:2px solid #f5d47a;background:#28103f";
