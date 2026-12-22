@@ -1386,6 +1386,32 @@ async function showFullSeatProfile(person){
   const chip=t=>{const el=document.createElement("span");el.className="seat-profile-chip";el.textContent=t;chips.append(el);};
   const activeVipLevel=Number(vipBadgesByIdentity.get(person.identity)||0);if(activeVipLevel>0)chip("👑 VIP "+activeVipLevel);const nobleLevel=Number(profile?.noble_level||0);if(nobleLevel>0)chip("♛ NOBLE N"+nobleLevel);if(vipUniqueIdByIdentity.has(person.identity))chip("✦ UNIQUE ID · VIP 15");if(profile?.level!=null)chip("⭐ Level "+profile.level);if(profile?.charm_level!=null)chip("💎 Charm "+profile.charm_level);chip(person.isMicrophoneEnabled?"🎙️ على المايك":"💜 عضو في الروم");
   bio.textContent=String(profile?.bio||"").trim()||"لا توجد نبذة شخصية حتى الآن.";
+  // Show the active Relationship directly on the member's room profile.
+  try{
+   const {data:relations,error:relationError}=await supabase.from("semsema_relationships").select("id,user_one,user_two,relationship_type,created_at").or("user_one.eq."+person.identity+",user_two.eq."+person.identity).order("created_at",{ascending:false}).limit(1);
+   if(relationError)throw relationError;
+   const relation=relations?.[0];
+   if(relation){
+    const partnerId=relation.user_one===person.identity?relation.user_two:relation.user_one;
+    const {data:partner,error:partnerError}=await supabase.from("semsema_public_profiles").select("id,public_id,display_name,avatar_url").eq("id",partnerId).maybeSingle();
+    if(partnerError)throw partnerError;
+    if(relation&&backdrop.isConnected){
+     const relationSection=document.createElement("section");relationSection.className="seat-profile-section";
+     relationSection.style.cssText="border:1px solid rgba(231,180,83,.48);background:linear-gradient(135deg,rgba(100,48,133,.35),rgba(28,12,48,.9));border-radius:16px;padding:13px;margin:10px 0";
+     const relationHeading=document.createElement("div");relationHeading.className="seat-profile-section-title";relationHeading.textContent="💞 Relationship";
+     const relationRow=document.createElement("div");relationRow.style.cssText="display:flex;align-items:center;gap:11px;margin-top:10px";
+     const partnerAvatar=document.createElement("img");partnerAvatar.alt="";partnerAvatar.style.cssText="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #e7b453;background:#27133a";
+     if(partner?.avatar_url)partnerAvatar.src=partner.avatar_url;
+     const partnerInfo=document.createElement("div");partnerInfo.style.cssText="display:flex;flex-direction:column;gap:4px;min-width:0;flex:1";
+     const relationName=document.createElement("b");relationName.textContent=({cp:"CP ❤️",best_friend:"Best Friend 👏",bro_sis:"Bro / Sis 💞",game_friend:"Game Friend 🎮",good_friend:"Good Friend 💙"})[relation.relationship_type]||"Relationship";
+     const partnerName=document.createElement("span");partnerName.textContent=partner?.display_name||"عضو SemsemA";
+     const partnerIdLine=document.createElement("small");partnerIdLine.style.color="#c9b5db";partnerIdLine.textContent="ID: "+(partner?.public_id||"—");
+     partnerInfo.append(relationName,partnerName,partnerIdLine);relationRow.append(partnerAvatar,partnerInfo);
+     const since=document.createElement("small");since.style.cssText="display:block;margin-top:9px;color:#c9b5db";since.textContent="بدأت العلاقة: "+new Date(relation.created_at).toLocaleDateString("ar-EG");
+     relationSection.append(relationHeading,relationRow,since);content.insertBefore(relationSection,momentSection);
+    }
+   }
+  }catch(relationError){console.warn("Profile relationship details unavailable",relationError);}
   addStat("Level",profile?.level==null?"—":String(profile.level));addStat("الجنس",profile?.gender||"غير محدد");addStat("Charm Level",profile?.charm_level==null?"—":String(profile.charm_level));addStat("حالة المايك",person.isMicrophoneEnabled?"🎙️ مفتوح":"🔇 مغلق");
   const {data:earned,error:badgeError}=await supabase.from("user_badges").select("badge_id,badge_definitions(name,description,icon)").eq("user_id",person.identity);if(badgeError)throw badgeError;
   if(earned?.length){earned.forEach(item=>{const def=item.badge_definitions;if(!def)return;const b=document.createElement("div");b.className="seat-profile-badge";const icon=document.createElement("strong");icon.textContent=def.icon||"🏅";const title=document.createElement("span");title.textContent=def.name||"شارة";b.title=def.description||"";b.append(icon,title);badges.append(b);});}
