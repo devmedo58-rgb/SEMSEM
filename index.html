@@ -512,8 +512,9 @@ async function searchMeMemberById(){
  result.textContent='جاري البحث عن العضو...';
  try{
   const {data:{user:viewer},error:viewerError}=await supabaseClient.auth.getUser();if(viewerError)throw viewerError;if(!viewer)throw new Error('سجل الدخول الأول للبحث عن الأعضاء.');
-  const {data:p,error}=await supabaseClient.from('semsema_public_profiles').select('id,public_id,display_name,avatar_url,vip20_anonymous_everywhere').eq('public_id',memberId).maybeSingle();
+  const {data:foundProfiles,error}=await supabaseClient.rpc('search_semsema_member_by_id',{p_public_id:memberId});
   if(error)throw error;
+  const p=Array.isArray(foundProfiles)?foundProfiles[0]:foundProfiles;
   if(!p){result.textContent='ملقيناش عضو برقم ID ده. راجع الرقم وجرب تاني.';return;}
   if(p.id===viewer.id){result.textContent='ده رقم عضويتك إنت 😊';return;}
   const anonymous=!!p.vip20_anonymous_everywhere,shownName=anonymous?'Anonymous':(p.display_name||'عضو SemsemA'),name=escapeMeText(shownName),pid=escapeMeText(p.public_id||memberId);
