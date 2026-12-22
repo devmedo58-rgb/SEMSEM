@@ -1134,7 +1134,7 @@ async function signOutUser(){
   if(error){showMessage(error.message);return;}
   showMessage('تم تسجيل الخروج');
 }
-function makeMemberId(userId){ return 'DS'+userId.replace(/-/g,'').slice(0,8).toUpperCase(); }
+function makeMemberId(userId){ return String(parseInt(userId.replace(/-/g,'').slice(0,8),16)).padStart(10,'0'); }
 
 async function syncProfileRow(user, displayName, bioValue){
   const publicId=makeMemberId(user.id);
