@@ -399,7 +399,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <div class="feed" id="feed"><p>💜 مرحباً بيك في SemsemA Chat</p></div>
 <div class="controls"><button class="main-btn" id="joinBtn">🚪 دخول الغرفة</button><button type="button" class="main-btn wallet-launch" id="openWalletBox">💎 المحفظة والهدايا</button><button class="main-btn secondary" id="micBtn" disabled>🎙️ فتح المايك</button></div>
  <div class="wallet-overlay" id="walletOverlay" aria-hidden="true"><section class="wallet-sheet"><div class="wallet-head"><b>💎 المحفظة والهدايا</b><button type="button" class="nav-close" id="closeWalletBox" aria-label="إغلاق">×</button></div><div class="wallet"><span>💎 رصيدك من الكوينز</span><b><span id="coinBalance">500</span> كوين</b></div>
-<section class="coin-transfer"><h3>💸 تحويل كوينز لعضو</h3><select id="transferRecipient"><option value="">اختار العضو المستلم</option></select><input id="transferAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="اكتب عدد الكوينز"><button type="button" id="transferBtn">تحويل الكوينز 💎</button><small>التحويل التجريبي يعمل بين أعضاء متصلين بنفس الغرفة فقط.</small></section>
+<section class="coin-transfer" id="coinTransferSection" style="display:none"><h3>💸 تحويل كوينز لعضو</h3><select id="transferRecipient"><option value="">اختار العضو المستلم</option></select><input id="transferAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="اكتب عدد الكوينز"><button type="button" id="transferBtn">تحويل الكوينز 💎</button><small>التحويل التجريبي يعمل بين أعضاء متصلين بنفس الغرفة فقط.</small></section>
 <section class="coin-store" id="coinStore" style="display:none"><h3>💎 متجر الكوينز التجريبي</h3><p>اختار باقة مجانية للتجربة. مسموح باقة واحدة لكل حساب كل يوم.</p><div class="coin-packs"><div class="coin-pack"><b>1,000 💎</b><button type="button" data-coins="1000">استلام الباقة</button></div><div class="coin-pack"><b>5,000 💎</b><button type="button" data-coins="5000">استلام الباقة</button></div><div class="coin-pack"><b>10,000 💎</b><button type="button" data-coins="10000">استلام الباقة</button></div><div class="coin-pack"><b>25,000 💎</b><button type="button" data-coins="25000">استلام الباقة</button></div></div><div class="coin-history" id="coinHistory"><h4>📜 سجل الكوينز</h4><p>لا توجد عمليات بعد.</p></div></section>
 
 <div class="gifts" id="giftButtons">
@@ -634,7 +634,7 @@ function renderCoinHistory(items=[]){
   p.textContent=label+" – "+amount+" كوين "+date;box.append(p);
  });
 }
-function updateWallet(){document.getElementById("coinBalance").textContent=String(balance);document.getElementById("coinTop").textContent=String(balance);}
+function updateWallet(){document.getElementById("coinBalance").textContent=String(balance);document.getElementById("coinTop").textContent=String(balance);const transferSection=document.getElementById("coinTransferSection");if(transferSection)transferSection.style.display=Number(balance)>=20000000?"":"none";}
 function saveWallet(){updateWallet();publishMyBalance();}
 async function claimCoins(amount){
  if(!joined||!room){updateStatus("ادخل الغرفة الأول عشان تستلم الباقة");return;}
