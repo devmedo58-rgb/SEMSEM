@@ -481,6 +481,32 @@ supabase.auth.getSession().then(({data})=>setSemsemaOnlinePresence(data?.session
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)touchSemsemaOnlinePresence();});
 const params=new URLSearchParams(location.search);
 const roomName=params.get("room")||"semsema-lobby";
+
+function showIncomingRelationshipNotice(request){
+ document.getElementById("incomingRelationshipNotice")?.remove();
+ const box=document.createElement("div");box.id="incomingRelationshipNotice";box.style.cssText="position:fixed;z-index:12000;top:14px;left:12px;right:12px;max-width:480px;margin:auto;padding:13px;border:1px solid #ffd27b;border-radius:15px;background:linear-gradient(110deg,#522044,#9a3c68);color:#fff;box-shadow:0 8px 30px #0009;text-align:center";
+ const title=document.createElement("b");title.textContent="💌 وصلك طلب Relationship جديد";
+ const detail=document.createElement("div");detail.style.cssText="font-size:12px;margin:7px 0";detail.textContent=(request.senderName||"صديقك")+" بعتلك "+relationshipTypeLabelsRoom(request.relationship_type);
+ const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;justify-content:center";
+ const accept=document.createElement("button");accept.textContent="قبول العلاقة";accept.style.cssText="border:0;border-radius:9px;padding:8px 14px;background:#ffd36a;color:#31152b;font-weight:bold";
+ const later=document.createElement("button");later.textContent="لاحقًا";later.style.cssText="border:1px solid #ffffff77;border-radius:9px;padding:8px 14px;background:#ffffff18;color:#fff";
+ accept.onclick=async()=>{accept.disabled=true;try{const {error}=await supabase.from("semsema_relationship_requests").update({status:"accepted"}).eq("id",request.id).eq("status","pending");if(error)throw error;box.remove();updateStatus("🎉 تم قبول العلاقة!");roomRelationshipsRefreshAt=0;refreshRoomRelationships(true);}catch(error){accept.disabled=false;updateStatus(error.message||"تعذر قبول العلاقة");}};
+ later.onclick=()=>box.remove();actions.append(accept,later);box.append(title,detail,actions);document.body.append(box);setTimeout(()=>box.remove(),18000);
+}
+async function initRoomRelationshipNotifications(){
+ try{
+  const {data:{user}}=await supabase.auth.getUser();if(!user)return;
+  if(window.semsemaRelationshipChannel)supabase.removeChannel(window.semsemaRelationshipChannel);
+  window.semsemaRelationshipChannel=supabase.channel("semsema-relationship-"+roomName+"-"+user.id)
+   .on("postgres_changes",{event:"INSERT",schema:"public",table:"semsema_relationship_requests",filter:"receiver_id=eq."+user.id},async payload=>{
+    const req=payload.new||{};let senderName="صديقك";
+    try{const {data:p}=await supabase.from("semsema_public_profiles").select("display_name").eq("id",req.sender_id).maybeSingle();senderName=p?.display_name||senderName;}catch{}
+    showIncomingRelationshipNotice({...req,senderName});
+   }).subscribe();
+ }catch(error){console.warn("Relationship notifications unavailable",error);}
+}
+
+initRoomRelationshipNotifications();
 const seatsEl=document.getElementById("seats"),statusEl=document.getElementById("status"),countEl=document.getElementById("count"),feedEl=document.getElementById("feed"),joinBtn=document.getElementById("joinBtn"),micBtn=document.getElementById("micBtn");
 let room=null,joined=false,micOn=false,isHost=false,isRoomOwner=false,micApproved=false,micOpenForAll=false,micSeatCount=20,micRefreshTimer=null,balance=500,selectedGift=null,selectedInventoryGift=null,hostIdentity=null,hostGiftCoins=0,currentUser=null,globalCannonChannel=null,cannonBlastTimer=null,globalBannerTimer=null,roomIsLocked=false;
 const activeSpeakerIdentities=new Set();
