@@ -325,7 +325,50 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 .noble-forest[data-level="3"] .noble-moon{right:25%;top:7%;box-shadow:0 0 28px #c7a0ff66}
 .noble-forest[data-level="4"] .noble-mist{height:40%;bottom:8%;filter:blur(12px)}
 .noble-forest[data-level="5"] .noble-forest-crown{display:block}
-.seat-profile-id.vip-unique-id{color:#ffe7a3;background:linear-gradient(100deg,#8c5b16aa,#3c245caa,#9c6a1eaa);border:1px solid #f7d77c;border-radius:11px;padding:8px 10px;box-shadow:0 0 16px #f4c85a44;text-shadow:0 0 8px #ffe5a0}.vip-unique-id-mark{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:8px;background:linear-gradient(110deg,#f9d46b,#b87822);color:#291407;font-size:10px;font-weight:950;white-space:nowrap}</style>
+.seat-profile-id.vip-unique-id{color:#ffe7a3;background:linear-gradient(100deg,#8c5b16aa,#3c245caa,#9c6a1eaa);border:1px solid #f7d77c;border-radius:11px;padding:8px 10px;box-shadow:0 0 16px #f4c85a44;text-shadow:0 0 8px #ffe5a0}.vip-unique-id-mark{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:8px;background:linear-gradient(110deg,#f9d46b,#b87822);color:#291407;font-size:10px;font-weight:950;white-space:nowrap}
+/* SemsemA room visual refresh — reference-inspired mobile layout */
+body{background:
+ radial-gradient(ellipse at 50% 22%,#61218a 0,transparent 42%),
+ radial-gradient(ellipse at 8% 58%,#311052 0,transparent 38%),
+ linear-gradient(180deg,#10051e 0%,#080312 68%,#05020b 100%)}
+.app{isolation:isolate;max-width:520px;padding:calc(8px + env(safe-area-inset-top)) 10px calc(104px + env(safe-area-inset-bottom));background:
+ linear-gradient(180deg,#17072a55 0%,#08031233 48%,#05020b88 100%),
+ repeating-linear-gradient(90deg,transparent 0 31px,#b45cff08 32px 33px),
+ radial-gradient(ellipse at 50% 45%,#54207755,transparent 58%);border-left:1px solid #b66aff18;border-right:1px solid #b66aff18}
+.app:before{content:"";position:absolute;z-index:-1;left:-30px;right:-30px;top:205px;height:390px;opacity:.5;pointer-events:none;background:
+ linear-gradient(180deg,transparent 0 40%,#160927 40% 100%),
+ repeating-linear-gradient(90deg,transparent 0 13px,#080312 13px 20px,transparent 20px 31px);
+ clip-path:polygon(0 42%,5% 42%,5% 28%,10% 28%,10% 45%,15% 45%,15% 18%,20% 18%,20% 38%,25% 38%,25% 30%,31% 30%,31% 8%,37% 8%,37% 40%,42% 40%,42% 23%,48% 23%,48% 44%,54% 44%,54% 15%,60% 15%,60% 39%,66% 39%,66% 26%,72% 26%,72% 43%,78% 43%,78% 12%,84% 12%,84% 37%,90% 37%,90% 24%,96% 24%,96% 42%,100% 42%,100% 100%,0 100%)}
+.top{position:relative;padding:8px 9px;border:1px solid #b66aff55;border-radius:17px;background:linear-gradient(110deg,#1c0a31eF,#32104aeF 55%,#160923ef);box-shadow:0 5px 20px #0007,0 0 16px #a020ff22}
+.logo{width:44px;height:44px;background:radial-gradient(circle at 35% 30%,#7435a0,#180724 70%);border:2px solid #ffd36a;box-shadow:0 0 0 3px #8b42b755,0 0 17px #b45cff88}
+.brand b{font-size:15px;letter-spacing:.15px}.brand small{display:block;margin-top:3px;color:#e2c5ff}
+.round{background:linear-gradient(145deg,#3a1754,#170823);border-color:#b66aff88;box-shadow:0 0 12px #9b3bdb44}
+.notice{border-radius:12px;border-color:#a957d888;background:linear-gradient(100deg,#2b1044dd,#170824eF);box-shadow:0 4px 16px #0005}
+.host{margin:13px 0 5px;min-height:128px;padding:12px 8px 14px;border:1px solid #c17aff66;border-radius:22px;background:radial-gradient(ellipse at 50% 10%,#8c45b855,transparent 58%),linear-gradient(145deg,#28103fe8,#10071deF 75%);box-shadow:inset 0 0 22px #b95cff12,0 8px 25px #0007;overflow:visible}
+.host:before{content:"👑";position:absolute;top:7px;left:50%;transform:translateX(-50%);font-size:27px;filter:drop-shadow(0 0 8px #ffd36a);z-index:2}
+.host:after{content:"⚑ DS                         DS ⚑";position:absolute;left:0;right:0;top:46px;text-align:center;white-space:pre;font-size:12px;font-weight:900;letter-spacing:3px;color:#ffe29a;text-shadow:0 0 8px #d94dff,0 2px 3px #000;pointer-events:none}
+.host-meta{position:relative;z-index:1;margin-top:72px!important;padding:7px 12px;display:inline-block;border:1px solid #d4a2ff77;border-radius:18px;background:#160923d9;color:#fff;font-size:12px;font-weight:800;text-shadow:0 0 8px #b45cff}
+.host-gift-total{z-index:3;top:7px;left:7px;min-width:66px;min-height:48px;background:linear-gradient(145deg,#513315,#1b1020);border-color:#ffdc83}
+.host-cannon-mini{z-index:3;top:7px;right:7px}
+.seats{position:relative;isolation:isolate;gap:14px 7px;margin:12px 0 14px;padding:17px 7px 18px;border:1px solid #b66aff88;border-radius:21px;background:
+ radial-gradient(ellipse at 50% 0,#622b8755,transparent 60%),
+ linear-gradient(145deg,#170a2bdc,#0a0415ed 65%,#1b0a2bdf);
+ box-shadow:inset 0 0 28px #a020ff14,0 8px 24px #0007}
+.seat .avatar{border-color:#d18aff;box-shadow:0 0 0 2px #4b1c6c,0 0 15px #b34bff88;background:linear-gradient(145deg,#4a1d68,#13071f)}
+.seat.occupied .avatar{border-color:#ffd36a;box-shadow:0 0 0 2px #6e461c,0 0 17px #ffc94a88}
+.seat-name{background:linear-gradient(100deg,#251039,#160923);border-color:#9d5bc6;color:#fff0ff;box-shadow:0 2px 7px #0005}
+.seat-num{border-color:#c17aff;background:#0b0414;color:#ffe2a2}
+.feed{border-color:#9d56c7;background:linear-gradient(145deg,#1b0a2bdf,#0d0618f2);box-shadow:0 5px 18px #0006}
+.controls{gap:7px}
+.main-btn{border:1px solid #d09aff;background:linear-gradient(135deg,#b52dff,#5d16a5);box-shadow:0 0 16px #a020ff55}
+.main-btn.secondary{background:linear-gradient(135deg,#35134e,#170923);border-color:#a85bce}
+.wallet-launch{background:linear-gradient(135deg,#7d4a18,#34200d);border-color:#ffd36a}
+.bottom{width:min(520px,100%);padding:8px 5px calc(9px + env(safe-area-inset-bottom));border-top:1px solid #b66aff88;background:linear-gradient(180deg,#1a0a2cf5,#080311f8);box-shadow:0 -8px 25px #0009;backdrop-filter:blur(12px)}
+.bottom button{font-size:10px;color:#e7d0f7}.bottom button.active{background:linear-gradient(145deg,#522071,#281039);color:#ffe08b}
+@media(max-width:390px){.app{padding-left:7px;padding-right:7px}.host{min-height:124px}.host-cannon-mini{width:43%;}.host-gift-total{min-width:60px;font-size:9px}.host-cannon-mini h3{font-size:10px}.seats{gap:12px 4px;padding-left:4px;padding-right:4px}.avatar{width:clamp(43px,14vw,56px);height:clamp(43px,14vw,56px)}.seat-name{font-size:9px}.controls{gap:5px}.main-btn{font-size:11px;padding:12px 5px}.wallet-launch{font-size:10px}}
+@media(min-width:521px){.app{box-shadow:0 0 45px #0009}}
+
+</style>
 </head>
 <body>
 
