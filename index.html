@@ -730,13 +730,15 @@ async function openMeDiamonds(){
 async function searchDiamondRecipient(){
  const input=document.getElementById('diamondFriendId');
  const resultBox=document.getElementById('diamondFriendResult');
- const publicId=String(input?.value||'').trim();
+ const digitMap={'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9','۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9'};
+ const publicId=String(input?.value||'').trim().replace(/[٠-٩۰-۹]/g,digit=>digitMap[digit]||digit);
  selectedDiamondRecipient=null;
  if(!/^\d{10}$/.test(publicId)){resultBox.innerHTML='<div class="me-panel-empty">اكتب رقم عضوية صحيح من 10 أرقام.</div>';return;}
  resultBox.innerHTML='<div class="me-panel-empty">جاري البحث عن الصديق...</div>';
  try{
   const result=await callMeWallet('diamond_recipient',{publicId});
   selectedDiamondRecipient=result.recipient;
+  input.addEventListener('input',()=>{selectedDiamondRecipient=null;const box=document.getElementById('diamondFriendResult');if(box)box.innerHTML='';},{once:true});
   resultBox.innerHTML='<div class="me-panel-row" style="margin-top:10px;align-items:center"><span>👤 '+escapeMeText(selectedDiamondRecipient.display_name||'عضو')+'<small style="display:block">ID: '+escapeMeText(selectedDiamondRecipient.public_id)+'</small></span><b>تم التأكد من الصديق ✓</b></div>'+
    '<label style="display:block;margin:12px 0 6px">عدد الماسات المراد إرسالها</label>'+
    '<input id="diamondFriendAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="مثال: 100" style="width:100%;padding:12px;border-radius:10px;border:1px solid #49345e;background:#10091a;color:#fff">'+
