@@ -1897,8 +1897,9 @@ async function searchRoomMemberById(rawValue,resultEl){
  if(!/^[0-9]{1,32}$/.test(memberId)){resultEl.textContent="اكتب رقم عضوية صحيح بالأرقام فقط.";return;}
  resultEl.textContent="جاري البحث...";
  try{
-  const {data:{user},error:userError}=await supabase.auth.getUser();
-  if(userError)throw userError;
+  const {data:{session},error:sessionError}=await supabase.auth.getSession();
+  if(sessionError)throw sessionError;
+  const user=session?.user;
   if(!user)throw new Error("سجل الدخول الأول.");
   const {data:rows,error}=await supabase.rpc("search_semsema_member_by_id",{p_public_id:memberId});
   if(error)throw error;
