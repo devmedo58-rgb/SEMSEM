@@ -502,6 +502,7 @@ async function openRelationshipCenter(){
  showMePanel("♥ Relationship",' <div class="me-panel-sub">اختار صديقك وابعتله طلب Best Friend. تكلفة الطلب 5000 Xcoins، وبيتفعل بعد موافقته.</div>'+
   '<div style="display:flex;gap:7px;margin:12px 0"><input id="relationshipMemberId" inputmode="numeric" maxlength="10" placeholder="رقم عضوية الصديق" style="flex:1;min-width:0;padding:12px;border-radius:10px;border:1px solid #75419b;background:#10051f;color:white;direction:ltr"><button class="me-panel-action gold" style="width:auto;min-width:82px" onclick="searchRelationshipTarget()">بحث</button></div>'+
   '<div id="relationshipSearchResult" class="me-panel-empty">ابحث عن صديقك برقم العضوية.</div>'+
+  '<div class="me-panel-sub" style="margin-top:18px">📨 الطلبات اللي بعتها</div><div id="relationshipOutgoing" class="me-panel-empty">جاري التحميل...</div>'+
   '<div class="me-panel-sub" style="margin-top:18px">💌 طلبات Relationship الواردة</div><div id="relationshipIncoming" class="me-panel-empty">جاري التحميل...</div>'+
   '<div class="me-panel-sub" style="margin-top:18px">💞 علاقاتك الحالية</div><div id="relationshipActive" class="me-panel-empty">جاري التحميل...</div>');
  await loadRelationshipCenter();
@@ -549,26 +550,30 @@ async function respondRelationshipRequest(requestId,accept){
  }catch(error){alert(error.message||"تعذر تحديث الطلب.");}
 }
 async function loadRelationshipCenter(){
- const incoming=document.getElementById("relationshipIncoming"),active=document.getElementById("relationshipActive");
- if(!incoming||!active||!supabaseClient)return;
+ const incoming=document.getElementById("relationshipIncoming"),outgoing=document.getElementById("relationshipOutgoing"),active=document.getElementById("relationshipActive");
+ if(!incoming||!outgoing||!active||!supabaseClient)return;
  try{
   const {data:{user}}=await supabaseClient.auth.getUser();if(!user)throw new Error("سجل الدخول لعرض علاقاتك.");
-  const [reqRes,relRes]=await Promise.all([
+  const [reqRes,sentRes,relRes]=await Promise.all([
    supabaseClient.from("semsema_relationship_requests").select("id,sender_id,relationship_type,price_xcoins,created_at").eq("receiver_id",user.id).eq("status","pending").order("created_at",{ascending:false}),
+   supabaseClient.from("semsema_relationship_requests").select("id,receiver_id,relationship_type,price_xcoins,created_at").eq("sender_id",user.id).eq("status","pending").order("created_at",{ascending:false}),
    supabaseClient.from("semsema_relationships").select("id,user_one,user_two,relationship_type,created_at").or("user_one.eq."+user.id+",user_two.eq."+user.id).order("created_at",{ascending:false})
   ]);
-  if(reqRes.error)throw reqRes.error;if(relRes.error)throw relRes.error;
-  const rows=[...(reqRes.data||[]),...(relRes.data||[])],ids=[...new Set(rows.map(x=>x.sender_id|| (x.user_one===user.id?x.user_two:x.user_one)))];
+  if(reqRes.error)throw reqRes.error;if(sentRes.error)throw sentRes.error;if(relRes.error)throw relRes.error;
+  const rows=[...(reqRes.data||[]),...(sentRes.data||[]),...(relRes.data||[])],ids=[...new Set(rows.map(x=>x.sender_id||x.receiver_id||(x.user_one===user.id?x.user_two:x.user_one)))];
   let profiles=[];
   if(ids.length){const {data,error}=await supabaseClient.from("profiles").select("id,display_name,public_id,avatar_url").in("id",ids);if(error)throw error;profiles=data||[];}
   const byId=new Map(profiles.map(p=>[p.id,p]));
   incoming.innerHTML="";
   if(!reqRes.data?.length)incoming.textContent="مفيش طلبات Relationship جديدة.";
   else (reqRes.data||[]).forEach(req=>{const p=byId.get(req.sender_id)||{};const row=document.createElement("div");row.className="me-social-person";const info=document.createElement("span");info.className="me-social-person-info";const name=document.createElement("b");name.textContent=p.display_name||"عضو";const meta=document.createElement("small");meta.textContent=relationshipTypeLabels[req.relationship_type]||req.relationship_type;info.append(name,meta);const actions=document.createElement("span");actions.style.cssText="display:flex;gap:5px";const yes=document.createElement("button");yes.className="me-panel-action gold";yes.style.width="auto";yes.textContent="قبول";yes.onclick=()=>respondRelationshipRequest(req.id,true);const no=document.createElement("button");no.className="me-panel-action";no.style.width="auto";no.textContent="رفض";no.onclick=()=>respondRelationshipRequest(req.id,false);actions.append(yes,no);row.append(info,actions);incoming.append(row);});
+  outgoing.innerHTML="";
+  if(!sentRes.data?.length)outgoing.textContent="مفيش طلبات معلّقة بعتها.";
+  else (sentRes.data||[]).forEach(req=>{const p=byId.get(req.receiver_id)||{};const row=document.createElement("div");row.className="me-social-person";const info=document.createElement("span");info.className="me-social-person-info";const name=document.createElement("b");name.textContent=p.display_name||"عضو";const meta=document.createElement("small");meta.textContent=(relationshipTypeLabels[req.relationship_type]||req.relationship_type)+" · في انتظار الموافقة";info.append(name,meta);row.append(info);outgoing.append(row);});
   active.innerHTML="";
   if(!relRes.data?.length)active.textContent="لسه مفيش علاقات مفعّلة.";
   else (relRes.data||[]).forEach(rel=>{const p=byId.get(rel.user_one===user.id?rel.user_two:rel.user_one)||{};const row=document.createElement("div");row.className="me-social-person";const info=document.createElement("span");info.className="me-social-person-info";const name=document.createElement("b");name.textContent=p.display_name||"عضو";const meta=document.createElement("small");meta.textContent=(relationshipTypeLabels[rel.relationship_type]||rel.relationship_type)+" · ID "+(p.public_id||"—");info.append(name,meta);row.append(info);active.append(row);});
- }catch(error){incoming.textContent=error.message||"تعذر تحميل الطلبات";active.textContent="تعذر تحميل العلاقات";}
+ }catch(error){incoming.textContent=error.message||"تعذر تحميل الطلبات";outgoing.textContent="تعذر تحميل الطلبات المرسلة";active.textContent="تعذر تحميل العلاقات";}
 }
 
 function openMeIdSearch(){
