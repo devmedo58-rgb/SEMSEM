@@ -1627,14 +1627,17 @@ async function joinRoom(){
   if(roomIsLocked&&!isRoomOwner){const entered=prompt("🔒 الغرفة مقفولة\nاكتب كلمة المرور المكونة من 3 أرقام:");if(entered===null)throw new Error("تم إلغاء دخول الغرفة.");if(!/^\d{3}$/.test(entered))throw new Error("كلمة المرور لازم تكون 3 أرقام بالظبط.");roomPassword=entered;}
   hostIdentity=roomRow.owner_id;
   let roomOwnerDisplayName="صاحب الغرفة";
-  try{const {data:ownerProfile}=await supabase.from("semsema_public_profiles").select("display_name").eq("id",roomRow.owner_id).maybeSingle();if(ownerProfile?.display_name?.trim())roomOwnerDisplayName=ownerProfile.display_name.trim();}catch(ownerNameError){console.warn("Could not load room owner name",ownerNameError);}
-
-  const {data:adminRow,error:adminError}=await supabase.from("room_admins")
-    .select("user_id").eq("room_id",roomName).eq("user_id",currentUser.id).maybeSingle();
-  if(adminError)throw adminError;
-  isHost=isRoomOwner||!!adminRow;updateRoomToolsVisibility();
-
-  const {data:tokenData,error:tokenError}=await supabase.functions.invoke("livekit-token",{body:{roomName,roomPassword}});
+  // These requests do not depend on one another; run them together to shorten room entry.
+  const [ownerResult,adminResult,tokenResult]=await Promise.all([
+   supabase.from("semsema_public_profiles").select("display_name").eq("id",roomRow.owner_id).maybeSingle().catch(error=>({data:null,error})),
+   supabase.from("room_admins").select("user_id").eq("room_id",roomName).eq("user_id",currentUser.id).maybeSingle(),
+   supabase.functions.invoke("livekit-token",{body:{roomName,roomPassword}})
+  ]);
+  if(ownerResult.data?.display_name?.trim())roomOwnerDisplayName=ownerResult.data.display_name.trim();
+  if(ownerResult.error)console.warn("Could not load room owner name",ownerResult.error);
+  if(adminResult.error)throw adminResult.error;
+  isHost=isRoomOwner||!!adminResult.data;updateRoomToolsVisibility();
+  const {data:tokenData,error:tokenError}=tokenResult;
   if(tokenError)throw tokenError;
   const {serverUrl,participantToken}=tokenData||{};
   if(!serverUrl||!participantToken)throw new Error("خادم التوكن لم يرجع بيانات اتصال صالحة.");
@@ -1665,7 +1668,20 @@ async function joinRoom(){
   room.on(RoomEvent.TrackMuted,drawSeats);room.on(RoomEvent.TrackUnmuted,drawSeats);room.on(RoomEvent.LocalTrackPublished,drawSeats);room.on(RoomEvent.LocalTrackUnpublished,()=>{clearSeatStartedAt(myIdentity());drawSeats();});
   room.on(RoomEvent.ActiveSpeakersChanged,speakers=>{activeSpeakerIdentities.clear();(speakers||[]).forEach(speaker=>{if(speaker?.identity)activeSpeakerIdentities.add(speaker.identity);});drawSeats();});
   room.on(RoomEvent.Disconnected,()=>{if(joined&&room?.localParticipant?.sid&&!invisibleEntryByIdentity.has(myIdentity()))recordRoomPresence("leave",room.localParticipant).catch(error=>console.warn("Own room leave history failed",error));joined=false;participantDisplayNames.clear();micOn=false;if(micRefreshTimer){clearInterval(micRefreshTimer);micRefreshTimer=null;}micBtn.disabled=true;micBtn.textContent="🎙️ فتح المايك";joinBtn.disabled=false;joinBtn.textContent="🚪 دخول الغرفة";updateStatus("انقطع الاتصال بالغرفة");drawSeats();});
-  await room.connect(serverUrl,participantToken);joined=true;await loadRoomChatHistory();await loadRoomBackground();await loadRoomMusicState();await refreshChatMutes();await refreshSeatMutes();await refreshRoomAdmins();for(const person of room.remoteParticipants.values())sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[person.identity]).catch(()=>{});await refreshParticipantDisplayNames();await refreshRoomCosmeticEffects();if(!invisibleEntryByIdentity.has(myIdentity())){await recordRoomPresence("join",room.localParticipant);await playMemberEntrance(room.localParticipant);}try{await callMicControl("sync_permissions");}catch(syncError){console.warn("Initial microphone permission sync failed",syncError);}await loadWallet();await loadActiveRedEnvelope();await loadCannonState();await loadGiftInventory();if(isRoomOwner){hostGiftCoins=Number(localStorage.getItem(hostGiftKey())||0)||0;updateHostGiftTotal();announceHost();}joinBtn.textContent="✅ أنت داخل الغرفة";micApproved=!!tokenData.microphoneAllowed;micOpenForAll=!!tokenData.micOpenForAll;micBtn.disabled=!isHost&&!micApproved;
+  await room.connect(serverUrl,participantToken);joined=true;
+  // Start independent room data loads together instead of waiting for each request in sequence.
+  const startupTasks=[
+   loadRoomChatHistory(),loadRoomBackground(),loadRoomMusicState(),
+   refreshChatMutes(),refreshSeatMutes(),refreshRoomAdmins(),
+   refreshParticipantDisplayNames(),refreshRoomCosmeticEffects(),
+   loadWallet(),loadActiveRedEnvelope(),loadCannonState(),loadGiftInventory(),
+   callMicControl("sync_permissions").catch(syncError=>{console.warn("Initial microphone permission sync failed",syncError);}),
+   (async()=>{if(!invisibleEntryByIdentity.has(myIdentity())){await recordRoomPresence("join",room.localParticipant);await playMemberEntrance(room.localParticipant);}})()
+  ];
+  for(const person of room.remoteParticipants.values())sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[person.identity]).catch(()=>{});
+  const startupResults=await Promise.allSettled(startupTasks);
+  startupResults.forEach((result,index)=>{if(result.status==="rejected")console.warn("Room startup task failed:",index,result.reason);});
+  if(isRoomOwner){hostGiftCoins=Number(localStorage.getItem(hostGiftKey())||0)||0;updateHostGiftTotal();announceHost();}joinBtn.textContent="✅ أنت داخل الغرفة";micApproved=!!tokenData.microphoneAllowed;micOpenForAll=!!tokenData.micOpenForAll;micBtn.disabled=!isHost&&!micApproved;
   document.getElementById("requestHint").textContent=isRoomOwner?"أنت مالك الغرفة 👑":isHost?"أنت أدمن معين من مالك الغرفة 👑":micApproved?"اضغط على مقعد فاضي للصعود للمايك 🎙️":"اضغط على مقعد فاضي لطلب المايك 🎙️";
   const toggle=document.getElementById("toggleMicAllBtn");if(toggle)toggle.textContent=micOpenForAll?"🔒 قفل المايك للجميع":"🎙️ فتح المايك للجميع";
   updateStatus("متصل بالغرفة Room-"+roomOwnerDisplayName);publishMyBalance();sendRoomData({type:"COIN_STATUS_REQUEST"});drawSeats();renderRequests();await refreshMicStatus();await refreshSeatMutes();await refreshRoomLock();if(isHost)await refreshMicRequests();if(!micRefreshTimer)micRefreshTimer=setInterval(()=>{refreshMicStatus();refreshSeatMutes();refreshRoomAdmins();refreshRoomLock();if(isHost)refreshMicRequests();loadCannonState();loadGiftInventory();refreshRoomCosmeticEffects();},5000);
