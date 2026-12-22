@@ -1051,41 +1051,61 @@ function renderHomeRooms(){
 async function loadPublicRoomsNow(){
  const list=document.getElementById("roomList");
  if(!list||!supabaseClient)return;
- const {data:{session},error:authError}=await supabaseClient.auth.getSession();
- const user=session?.user;
- if(authError||!user){homeRoomsCache=[];homeFriendsCache.clear();homeFollowingCache.clear();homeCurrentUserId=null;list.innerHTML='<p class="room-loading">سجل دخولك لعرض الغرف الصوتية والدخول إليها 💜</p>';return;}
- homeCurrentUserId=user.id;
- const {data:rooms,error}=await supabaseClient.from("rooms").select("room_id,title,description,mic_open_for_all,created_at,owner_id").order("created_at",{ascending:false}).limit(50);
- if(error){list.innerHTML='<p class="room-loading">تعذر تحميل الغرف: '+String(error.message||"حاول تحديث الصفحة")+'</p>';return;}
- const ownerIds=[...new Set((rooms||[]).map(r=>r.owner_id).filter(Boolean))];
- const [profilesResult,friendsResult,followsResult]=await Promise.all([
-  ownerIds.length?supabaseClient.from("semsema_public_profiles").select("id,display_name,avatar_url,vip20_anonymous_everywhere").in("id",ownerIds):Promise.resolve({data:[],error:null}),
-  supabaseClient.from("friends").select("user_id,friend_id").or("user_id.eq."+user.id+",friend_id.eq."+user.id),
-  supabaseClient.from("user_follows").select("followed_id").eq("follower_id",user.id)
- ]);
- if(followsResult.error){console.error("Load follows failed:",followsResult.error);}
- const profiles=new Map((profilesResult.data||[]).map(p=>[p.id,p]));
- homeFriendsCache=new Set((friendsResult.data||[]).map(f=>f.user_id===user.id?f.friend_id:f.user_id));
- homeFollowingCache=new Set((followsResult.data||[]).map(f=>f.followed_id));
- homeRoomsCache=(rooms||[]).map(r=>{const p=profiles.get(r.owner_id)||{},anonymous=!!p.vip20_anonymous_everywhere&&r.owner_id!==user.id;return {...r,ownerName:anonymous?"Anonymous":(p.display_name||"عضو SemsemA"),ownerAvatar:anonymous?"":(p.avatar_url||"")};});
- // Render the room list immediately; presence is supplementary and must not block the homepage.
- renderHomeRooms();
- const presenceRoomIds=(rooms||[]).map(r=>r.room_id).filter(Boolean);
- const now=Date.now();
- const newPresenceRoomIds=presenceRoomIds.filter(id=>!homePresenceFetchedRoomIds.has(id));
- const presenceTargets=(now-homePresenceLastFetchAt>=120000)?presenceRoomIds:newPresenceRoomIds;
- if(presenceTargets.length&&!homePresenceRequest){
-  homePresenceLastFetchAt=now;
-  homePresenceRequest=supabaseClient.functions.invoke("room-presence",{body:{roomIds:presenceTargets}})
-   .then(({data:presenceData,error:presenceError})=>{
-    if(presenceError){homePresenceLastFetchAt=0;console.warn("Room presence unavailable:",presenceError);return;}
-    const fetched=presenceData?.presence||{};
-    homePresenceCache={...homePresenceCache,...fetched};
-    Object.keys(fetched).forEach(id=>homePresenceFetchedRoomIds.add(id));
-    renderHomeRooms();
-   })
-   .catch(presenceError=>{homePresenceLastFetchAt=0;console.warn("Room presence unavailable:",presenceError);})
-   .finally(()=>{homePresenceRequest=null;});
+ list.innerHTML='<p class="room-loading">جاري تحميل الغرف الصوتية...</p>';
+ try{
+  const {data:sessionData,error:authError}=await supabaseClient.auth.getSession();
+  if(authError)throw authError;
+  const user=sessionData?.session?.user;
+  if(!user){
+   homeRoomsCache=[];homeFriendsCache.clear();homeFollowingCache.clear();homeCurrentUserId=null;
+   list.innerHTML='<p class="room-loading">سجل دخولك لعرض الغرف الصوتية والدخول إليها 💜</p>';
+   return;
+  }
+  homeCurrentUserId=user.id;
+  const {data:rooms,error}=await supabaseClient.from("rooms").select("room_id,title,description,mic_open_for_all,created_at,owner_id").order("created_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  homeRoomsCache=(rooms||[]).map(r=>({...r,ownerName:"عضو SemsemA",ownerAvatar:""}));
+  homeFriendsCache=new Set();homeFollowingCache=new Set();
+  renderHomeRooms();
+  if(!rooms?.length)return;
+  const ownerIds=[...new Set(rooms.map(r=>r.owner_id).filter(Boolean))];
+  const [profilesResult,friendsResult,followsResult]=await Promise.all([
+   ownerIds.length?supabaseClient.from("semsema_public_profiles").select("id,display_name,avatar_url,vip20_anonymous_everywhere").in("id",ownerIds):Promise.resolve({data:[],error:null}),
+   supabaseClient.from("friends").select("user_id,friend_id").or("user_id.eq."+user.id+",friend_id.eq."+user.id),
+   supabaseClient.from("user_follows").select("followed_id").eq("follower_id",user.id)
+  ]);
+  if(profilesResult.error)console.warn("Room owner profiles unavailable:",profilesResult.error);
+  if(friendsResult.error)console.warn("Room friends unavailable:",friendsResult.error);
+  if(followsResult.error)console.warn("Room follows unavailable:",followsResult.error);
+  const profiles=new Map((profilesResult.data||[]).map(p=>[p.id,p]));
+  homeFriendsCache=new Set((friendsResult.data||[]).map(f=>f.user_id===user.id?f.friend_id:f.user_id));
+  homeFollowingCache=new Set((followsResult.data||[]).map(f=>f.followed_id));
+  homeRoomsCache=(rooms||[]).map(r=>{
+   const p=profiles.get(r.owner_id)||{};
+   const anonymous=!!p.vip20_anonymous_everywhere&&r.owner_id!==user.id;
+   return {...r,ownerName:anonymous?"Anonymous":(p.display_name||"عضو SemsemA"),ownerAvatar:anonymous?"":(p.avatar_url||"")};
+  });
+  renderHomeRooms();
+  const presenceRoomIds=(rooms||[]).map(r=>r.room_id).filter(Boolean);
+  const now=Date.now();
+  const newPresenceRoomIds=presenceRoomIds.filter(id=>!homePresenceFetchedRoomIds.has(id));
+  const presenceTargets=(now-homePresenceLastFetchAt>=120000)?presenceRoomIds:newPresenceRoomIds;
+  if(presenceTargets.length&&!homePresenceRequest){
+   homePresenceLastFetchAt=now;
+   homePresenceRequest=supabaseClient.functions.invoke("room-presence",{body:{roomIds:presenceTargets}})
+    .then(({data:presenceData,error:presenceError})=>{
+     if(presenceError){homePresenceLastFetchAt=0;console.warn("Room presence unavailable:",presenceError);return;}
+     const fetched=presenceData?.presence||{};
+     homePresenceCache={...homePresenceCache,...fetched};
+     Object.keys(fetched).forEach(id=>homePresenceFetchedRoomIds.add(id));
+     renderHomeRooms();
+    })
+    .catch(presenceError=>{homePresenceLastFetchAt=0;console.warn("Room presence unavailable:",presenceError);})
+    .finally(()=>{homePresenceRequest=null;});
+  }
+ }catch(error){
+  console.error("Public rooms load failed:",error);
+  list.innerHTML='<p class="room-loading">تعذر تحميل الغرف: '+String(error?.message||"تحقق من الاتصال وحاول مرة أخرى")+'</p><button type="button" class="enter" style="display:block;margin:10px auto" onclick="loadPublicRooms()">إعادة تحميل الغرف</button>';
  }
 }
 let publicRoomsReloadTimer=null;
