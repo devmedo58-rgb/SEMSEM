@@ -1885,33 +1885,66 @@ async function loadRoomSentFriendRequests(container){
   console.warn("Room sent friend requests failed",error);
  }
 }
+function normalizeRoomMemberId(value){
+ return String(value||"").trim().replace(/[٠-٩۰-۹]/g,ch=>{
+  const code=ch.charCodeAt(0);
+  return String(code>=0x06F0&&code<=0x06F9?code-0x06F0:code-0x0660);
+ });
+}
 async function searchRoomMemberById(rawValue,resultEl){
- const memberId=String(rawValue||"").trim();
+ const memberId=normalizeRoomMemberId(rawValue);
  if(!resultEl)return;
- if(!/^\d{1,32}$/.test(memberId)){resultEl.textContent="اكتب رقم عضوية صحيح بالأرقام فقط.";return;}
+ if(!/^[0-9]{1,32}$/.test(memberId)){resultEl.textContent="اكتب رقم عضوية صحيح بالأرقام فقط.";return;}
  resultEl.textContent="جاري البحث...";
  try{
-  const {data:{user},error:userError}=await supabase.auth.getUser();if(userError)throw userError;if(!user)throw new Error("سجل الدخول الأول.");
-  const {data:rows,error}=await supabase.rpc("search_semsema_member_by_id",{p_public_id:memberId});if(error)throw error;
+  const {data:{user},error:userError}=await supabase.auth.getUser();
+  if(userError)throw userError;
+  if(!user)throw new Error("سجل الدخول الأول.");
+  const {data:rows,error}=await supabase.rpc("search_semsema_member_by_id",{p_public_id:memberId});
+  if(error)throw error;
   const p=Array.isArray(rows)?rows[0]:rows;
   if(!p){resultEl.textContent="ملقيناش عضو برقم العضوية ده. راجع الرقم وجرب تاني.";return;}
   if(p.id===user.id){resultEl.textContent="ده رقم عضويتك إنت 😊";return;}
-  const {data:requests,error:requestError}=await supabase.from("friend_requests").select("id,sender_id,receiver_id,status").or("and(sender_id.eq."+user.id+",receiver_id.eq."+p.id+"),and(sender_id.eq."+p.id+",receiver_id.eq."+user.id+")").order("created_at",{ascending:false}).limit(10);
-  if(requestError)throw requestError;
-  const accepted=(requests||[]).find(x=>x.status==="accepted");
-  const incoming=(requests||[]).find(x=>x.status==="pending"&&x.sender_id===p.id&&x.receiver_id===user.id);
-  const outgoing=(requests||[]).find(x=>x.status==="pending"&&x.sender_id===user.id&&x.receiver_id===p.id);
   resultEl.innerHTML="";
   const person=document.createElement("div");person.className="nav-row";
-  const label=document.createElement("span");label.textContent="👤 "+(p.display_name||"عضو")+" · ID "+p.public_id;person.append(label);
-  const profile=document.createElement("button");profile.type="button";profile.textContent="زيارة البروفايل";profile.onclick=()=>showFullSeatProfile({identity:p.id,name:p.display_name||"عضو",isLocal:false});person.append(profile);resultEl.append(person);
-  const action=document.createElement("button");action.type="button";action.style.cssText="width:100%;margin-top:8px;padding:10px;border:0;border-radius:10px;background:linear-gradient(90deg,#7b20bb,#a32bd0);color:white;font-weight:bold";
-  if(accepted){action.textContent="💜 صديق عندك بالفعل";action.disabled=true;}
-  else if(outgoing){action.textContent="⏳ طلب الصداقة تم إرساله";action.disabled=true;}
-  else if(incoming){action.textContent="✅ قبول طلب الصداقة";action.onclick=async()=>{action.disabled=true;try{const {error}=await supabase.from("friend_requests").update({status:"accepted"}).eq("id",incoming.id).eq("receiver_id",user.id).eq("status","pending");if(error)throw error;await searchRoomMemberById(memberId,resultEl);}catch(e){action.disabled=false;resultEl.textContent="تعذر قبول الطلب: "+(e.message||"حاول مرة أخرى");}};}
-  else{action.textContent="➕ إرسال طلب صداقة";action.onclick=async()=>{action.disabled=true;try{const {error}=await supabase.from("friend_requests").insert({sender_id:user.id,receiver_id:p.id,status:"pending"});if(error)throw error;await searchRoomMemberById(memberId,resultEl);}catch(e){action.disabled=false;resultEl.textContent="تعذر إرسال الطلب: "+(e.message||"حاول مرة أخرى");}};}
+  const label=document.createElement("span");
+  label.textContent="👤 "+(p.display_name||"عضو")+" · ID "+p.public_id;
+  person.append(label);
+  const profile=document.createElement("button");
+  profile.type="button";profile.textContent="زيارة البروفايل";
+  profile.onclick=()=>showFullSeatProfile({identity:p.id,name:p.display_name||"عضو",avatarUrl:p.avatar_url||"",isLocal:false});
+  person.append(profile);resultEl.append(person);
+  const action=document.createElement("button");
+  action.type="button";
+  action.style.cssText="width:100%;margin-top:8px;padding:10px;border:0;border-radius:10px;background:linear-gradient(90deg,#7b20bb,#a32bd0);color:white;font-weight:bold";
+  action.textContent="جاري التحقق من حالة الصداقة...";
+  action.disabled=true;
   resultEl.append(action);
- }catch(error){resultEl.textContent="تعذر البحث: "+(error?.message||"حاول مرة أخرى");}
+  try{
+   const {data:requests,error:requestError}=await supabase.from("friend_requests").select("id,sender_id,receiver_id,status").or("and(sender_id.eq."+user.id+",receiver_id.eq."+p.id+"),and(sender_id.eq."+p.id+",receiver_id.eq."+user.id+")").order("created_at",{ascending:false}).limit(10);
+   if(requestError)throw requestError;
+   const accepted=(requests||[]).find(x=>x.status==="accepted");
+   const incoming=(requests||[]).find(x=>x.status==="pending"&&x.sender_id===p.id&&x.receiver_id===user.id);
+   const outgoing=(requests||[]).find(x=>x.status==="pending"&&x.sender_id===user.id&&x.receiver_id===p.id);
+   action.disabled=false;
+   if(accepted){action.textContent="💜 صديق عندك بالفعل";action.disabled=true;}
+   else if(outgoing){action.textContent="⏳ طلب الصداقة تم إرساله";action.disabled=true;}
+   else if(incoming){
+    action.textContent="✅ قبول طلب الصداقة";
+    action.onclick=async()=>{action.disabled=true;try{const {error}=await supabase.from("friend_requests").update({status:"accepted"}).eq("id",incoming.id).eq("receiver_id",user.id).eq("status","pending");if(error)throw error;await searchRoomMemberById(memberId,resultEl);}catch(e){action.disabled=false;action.textContent="تعذر قبول الطلب: "+(e.message||"حاول مرة أخرى");}};
+   }else{
+    action.textContent="➕ إرسال طلب صداقة";
+    action.onclick=async()=>{action.disabled=true;try{const {error}=await supabase.from("friend_requests").insert({sender_id:user.id,receiver_id:p.id,status:"pending"});if(error)throw error;await searchRoomMemberById(memberId,resultEl);}catch(e){action.disabled=false;action.textContent="تعذر إرسال الطلب: "+(e.message||"حاول مرة أخرى");}};
+   }
+  }catch(requestError){
+   action.disabled=true;
+   action.textContent="تم العثور على العضو، لكن تعذر تحميل حالة الصداقة.";
+   console.warn("Room member relationship lookup failed:",requestError);
+  }
+ }catch(error){
+  resultEl.textContent="تعذر البحث: "+(error?.message||"حاول مرة أخرى");
+  console.warn("Room member ID search failed:",error);
+ }
 }
 function escapeNav(v){return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 document.querySelectorAll('.bottom button[data-tab]').forEach(b=>b.addEventListener('click',()=>openNav(b.dataset.tab)));
