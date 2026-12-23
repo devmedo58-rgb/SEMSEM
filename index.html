@@ -881,18 +881,50 @@ async function convertMeDiamonds(){
  }catch(error){alert(error.message||'تعذر تحويل الألماس');}
 }
 
-const meStoreCategories=[{id:"cars",title:"Cars",icon:"🚗"},{id:"frame",title:"Frame",icon:"🖼️"},{id:"special_card",title:"Special Card",icon:"🪪"},{id:"bubble",title:"Bubble",icon:"💬"},{id:"background",title:"Background",icon:"🌌"}];
-let meStoreActiveCategory="cars";
-const meStoreProducts={cars:[],frame:[],special_card:[],bubble:[],background:[]};
-async function openMeStore(category){if(category&&meStoreCategories.some(x=>x.id===category))meStoreActiveCategory=category;let balance=0;try{const data=await callMeWallet("cosmetic_catalog");balance=Number(data.balance)||0;meStoreProducts.frame=[];}catch(error){console.warn("Store balance unavailable",error);}renderMeStore(balance);}
+const meStoreCategories=[
+ {id:"frame",title:"الإطارات",icon:"🖼️"},
+ {id:"entrance",title:"الدخوليات",icon:"✨"},
+ {id:"noble_entrance",title:"دخوليات النوبل😈",icon:"😈"},
+ {id:"vip_entrance",title:"دخوليات VIP",icon:"👑"},
+ {id:"mic_effect",title:"تأثيرات المايك",icon:"🎙️"},
+ {id:"chat_bubble",title:"Chat Bubble",icon:"💬"}
+];
+let meStoreActiveCategory="mic_effect";
+let meStoreCatalog=[],meStoreOwned=[];
+function storeCategoryItems(category){
+ return meStoreCatalog.filter(item=>category==="noble_entrance"?/^noble_entrance_[1-5]$/.test(item.code):category==="entrance"?item.category==="entrance"&&!/^noble_entrance_[1-5]$/.test(item.code):item.category===category);
+}
+async function openMeStore(category){
+ if(category&&meStoreCategories.some(x=>x.id===category))meStoreActiveCategory=category;
+ try{
+  const data=await callMeWallet("cosmetic_catalog");
+  meStoreCatalog=data.catalog||[];meStoreOwned=data.owned||[];
+  renderMeStore(data.balance||0);
+ }catch(error){showMePanel("▣ Store",'<div class="me-panel-empty">'+escapeMeText(error.message||"تعذر تحميل المتجر")+'</div>');}
+}
 function renderMeStore(balance=0){
  const tabs=meStoreCategories.map(cat=>'<button type="button" class="me-store-tab '+(cat.id===meStoreActiveCategory?'active':'')+'" onclick="openMeStore(\''+cat.id+'\')">'+cat.icon+' '+cat.title+'</button>').join("");
  const active=meStoreCategories.find(x=>x.id===meStoreActiveCategory);
- const products=meStoreProducts[meStoreActiveCategory]||[];
- const cards=products.map(item=>'<article class="me-store-product"><div class="me-store-product-media">'+(item.imageUrl?'<img src="'+escapeMeText(item.imageUrl)+'" alt="'+escapeMeText(item.name)+'">':escapeMeText(item.icon||"✨"))+'</div><b>'+escapeMeText(item.name)+'</b><small>'+escapeMeText(item.duration||"")+'</small><strong>🪙 '+Number(item.price||0).toLocaleString("en-US")+' Xcoins</strong><button type="button" onclick="buyMeStoreProduct(\''+escapeMeText(item.code)+'\')">Buy</button></article>').join("");
- showMePanel("▣ Store",'<div class="cosmetic-balance"><span>رصيدك</span><b>🪙 '+Number(balance||0).toLocaleString("en-US")+' Xcoins</b></div><div class="me-store-tabs">'+tabs+'</div><div class="me-store-grid">'+(cards||'<div class="me-store-empty"><span>'+active.icon+'</span><b>القسم جاهز ❤️</b><small>لسه مفيش منتجات مضافة هنا. أول ما ترفع العناصر على Storage هنضيفها بالصور والأسعار.</small></div>')+'</div>');
+ const ownedMap=new Map(meStoreOwned.map(x=>[x.item_code,x]));
+ const products=storeCategoryItems(meStoreActiveCategory);
+ const cards=products.map(item=>{
+  const owned=ownedMap.get(item.code);
+  const locked=item.noble||item.vip;
+  const action=owned?'<button type="button" disabled>موجود في Backpack ✓</button>':locked?'<button type="button" disabled>'+(item.noble?'يتطلب NOBLE '+Number(item.requiredNobleLevel||0):'يتطلب VIP '+Number(item.requiredVipLevel||1))+'</button>':'<button type="button" class="buy" onclick="buyMeStoreProduct(\''+item.code+'\')">شراء</button>';
+  const preview=item.category==="chat_bubble"?'<div class="cosmetic-chat-preview" style="background:'+escapeMeText(item.color)+'">رسالتك هنا 💬</div>':'<div class="me-store-product-media" style="background:'+escapeMeText(item.color)+'">'+escapeMeText(item.icon||"✨")+'</div>';
+  return '<article class="me-store-product">'+preview+'<b>'+escapeMeText(item.name)+'</b><small>'+escapeMeText(item.description||"")+'</small><strong>🪙 '+Number(item.price||0).toLocaleString("en-US")+' Xcoins</strong>'+action+'</article>';
+ }).join("");
+ showMePanel("▣ Store",'<div class="cosmetic-balance"><span>رصيدك</span><b>🪙 '+Number(balance||0).toLocaleString("en-US")+' Xcoins</b></div><div class="me-store-tabs">'+tabs+'</div><div class="me-store-grid">'+(cards||'<div class="me-store-empty"><span>'+active.icon+'</span><b>مفيش منتجات في القسم ده حالياً</b></div>')+'</div>');
 }
-async function buyMeStoreProduct(code){const item=(meStoreProducts[meStoreActiveCategory]||[]).find(x=>x.code===code);if(!item)return; if(!confirm("تأكيد شراء "+item.name+" مقابل "+Number(item.price).toLocaleString("en-US")+" Xcoins؟"))return;try{await callMeWallet("purchase_cosmetic",{itemCode:code});alert("تم شراء الإطار بنجاح 💜 ادخل الحقيبة وجهزه عشان يظهر على صورتك.");await openMeStore(meStoreActiveCategory);}catch(error){alert(error.message||"تعذر شراء الإطار");}}
+async function buyMeStoreProduct(code){
+ const item=meStoreCatalog.find(x=>x.code===code);if(!item)return;
+ if(!confirm("تأكيد شراء "+item.name+" مقابل "+Number(item.price||0).toLocaleString("en-US")+" Xcoins؟"))return;
+ try{
+  await callMeWallet("purchase_cosmetic",{itemCode:code});
+  alert("تم الشراء بنجاح! العنصر اتضاف إلى Backpack 💜");
+  await openMeStore(meStoreActiveCategory);
+ }catch(error){alert(error.message||"تعذر شراء العنصر");}
+}
 
 const meCosmeticCategories = {
  frame:{title:"شراء الإطارات",icon:"🖼️",description:"إطارات تزيّن صورتك الشخصية"},
