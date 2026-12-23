@@ -762,7 +762,7 @@ function renderRedEnvelopeCard(data){
  const meta=document.getElementById("redEnvelopeRoomMeta");
  const button=document.getElementById("redEnvelopeOpenBtn");
  if(!card||!meta||!button)return;
- if(!data||!data.envelopeId||data.status==="completed"||data.status==="expired"||Number(data.remaining)<=0){
+ if(!data||!data.envelopeId||data.claimed||data.status==="completed"||data.status==="expired"||Number(data.remaining)<=0){
   card.hidden=true;currentRedEnvelopeId=null;return;
  }
  currentRedEnvelopeId=data.envelopeId;
