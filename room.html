@@ -214,6 +214,8 @@ to{transform:scale(1.06);filter:brightness(1.35)}}
  /* Unified room tools drawer */
 .members-shortcut-group{display:flex;flex-direction:column;align-items:center;gap:5px;flex:0 0 auto}.room-side-shortcuts{display:flex;align-items:center;justify-content:center;gap:5px;margin:0;direction:rtl}.tools-launch{width:34px;height:34px;flex:0 0 34px;display:flex;align-items:center;justify-content:center;margin:0;padding:0;border-radius:13px;border:1px solid #b36bea;background:linear-gradient(135deg,#32104f,#170923);color:#ffe29a;font-weight:bold;box-shadow:0 0 16px #9a35d633;font-size:0}.tools-launch span{font-size:18px}.tools-launch span:last-child{display:none}.tools-overlay{display:none;position:fixed;inset:0;z-index:10020;background:#05020cf2;padding:16px 12px calc(18px + env(safe-area-inset-bottom));overflow:auto}.tools-overlay.show{display:flex;align-items:center;justify-content:center}.tools-sheet{width:min(520px,100%);max-height:88vh;overflow:auto;border:1px solid #a34bd7;border-radius:20px;padding:14px;background:linear-gradient(150deg,#241039,#0d0618);box-shadow:0 15px 55px #000b}.tools-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;color:#ffd36a;font-weight:bold}.tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.tool-tile{min-height:82px;border:1px solid #704095;border-radius:13px;background:linear-gradient(145deg,#251039,#130820);padding:9px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px;text-align:center}.tool-tile b{font-size:23px}.tool-tile:active{background:#542080}.tool-hint{font-size:10px;color:#cbb4e0;text-align:center;margin:12px 0 2px}
 
+.visual-effect-settings{margin:12px 0 4px;padding:12px;border:1px solid #9254bd;border-radius:14px;background:linear-gradient(145deg,#1c0c2c,#10071b);color:#fff}
+.visual-effect-settings[hidden]{display:none!important}.visual-effect-head{display:flex;flex-direction:column;gap:3px;margin-bottom:9px;color:#f1d6ff}.visual-effect-head small,.visual-effect-row small{display:block;color:#cbb4df;font-size:10px;line-height:1.5}.visual-effect-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #56356d}.visual-effect-row>div{min-width:0}.visual-effect-row b{font-size:12px}.visual-effect-toggle{flex:0 0 auto;min-width:76px;padding:8px 12px;border:1px solid #4fba83;border-radius:20px;background:#164a35;color:#d9ffe9;font-size:11px;font-weight:900}.visual-effect-toggle.off{border-color:#a66b6b;background:#4a2028;color:#ffd9dc}
 body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite alternate}
 @keyframes semsemaGlow{from{filter:drop-shadow(0 0 0 #a020ff)}to{filter:drop-shadow(0 0 13px #a020ff)}}
 
@@ -395,7 +397,11 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <button type="button" class="tool-tile" data-room-tool="sound"><b>🔊</b><span id="roomSoundLabel">Sound On</span></button>
 <button type="button" class="tool-tile" data-room-tool="scoreboard"><b>🏆</b>Scoreboard</button>
 <button type="button" class="tool-tile" id="semsema-enable-push"><b>🔔</b><span>تفعيل الإشعارات</span></button>
-</div><section class="mic-mode-picker" id="micModePicker"><h4>🎙️ اختار عدد المايكات</h4><p id="micModeCurrent">العدد الحالي: 20 مايك</p><div class="mic-mode-options" id="micModeOptions"></div></section><section class="pk-panel" id="pkPanel" aria-hidden="true"><div class="pk-head"><span>⚔️ تحدي PK — 20 دقيقة</span><button type="button" class="pk-close" id="pkClose">إغلاق</button></div><div id="pkSetup"><p>اختار عضوين من الموجودين في الروم لبدء المواجهة.</p><div class="pk-selects"><select id="pkContestantOne"><option value="">المتسابق الأول</option></select><select id="pkContestantTwo"><option value="">المتسابق الثاني</option></select></div><div class="pk-actions"><button type="button" id="pkStartBtn">⚔️ بدء PK</button></div></div><div id="pkLive" hidden><div class="pk-versus"><div class="pk-player"><b id="pkNameOne">المتسابق الأول</b><div class="pk-score" id="pkScoreOne">0 💎</div></div><strong>VS</strong><div class="pk-player"><b id="pkNameTwo">المتسابق الثاني</b><div class="pk-score" id="pkScoreTwo">0 💎</div></div></div><div class="pk-timer" id="pkTimer">20:00</div><div class="pk-actions"><button type="button" class="pk-end" id="pkEndBtn">إنهاء PK وإرجاع المايكات</button></div></div><div class="pk-note">النقاط من قيمة الهدايا العادية المرسلة للمتسابقين. فتح المايك يظل بموافقة العضو.</div></section><p class="tool-hint">كل أدوات الروم مجمعة هنا.</p></section></div>
+</div><section class="visual-effect-settings" id="visualEffectSettings" hidden>
+<div class="visual-effect-head"><b>✨ التحكم في المؤثرات</b><small>الإعدادات دي على جهازك إنت بس</small></div>
+<div class="visual-effect-row"><div><b>🎬 مؤثرات الدخول</b><small>إخفاء فيديوهات الدخوليات والمؤثرات عند دخول الأعضاء</small></div><button type="button" class="visual-effect-toggle" id="toggleEntranceVisuals" aria-pressed="true">مفعّل</button></div>
+<div class="visual-effect-row"><div><b>🎁 مؤثرات الهدايا</b><small>إخفاء مؤثرات الهدايا المرئية والمدفع</small></div><button type="button" class="visual-effect-toggle" id="toggleGiftVisuals" aria-pressed="true">مفعّل</button></div>
+</section><section class="mic-mode-picker" id="micModePicker"><h4>🎙️ اختار عدد المايكات</h4><p id="micModeCurrent">العدد الحالي: 20 مايك</p><div class="mic-mode-options" id="micModeOptions"></div></section><section class="pk-panel" id="pkPanel" aria-hidden="true"><div class="pk-head"><span>⚔️ تحدي PK — 20 دقيقة</span><button type="button" class="pk-close" id="pkClose">إغلاق</button></div><div id="pkSetup"><p>اختار عضوين من الموجودين في الروم لبدء المواجهة.</p><div class="pk-selects"><select id="pkContestantOne"><option value="">المتسابق الأول</option></select><select id="pkContestantTwo"><option value="">المتسابق الثاني</option></select></div><div class="pk-actions"><button type="button" id="pkStartBtn">⚔️ بدء PK</button></div></div><div id="pkLive" hidden><div class="pk-versus"><div class="pk-player"><b id="pkNameOne">المتسابق الأول</b><div class="pk-score" id="pkScoreOne">0 💎</div></div><strong>VS</strong><div class="pk-player"><b id="pkNameTwo">المتسابق الثاني</b><div class="pk-score" id="pkScoreTwo">0 💎</div></div></div><div class="pk-timer" id="pkTimer">20:00</div><div class="pk-actions"><button type="button" class="pk-end" id="pkEndBtn">إنهاء PK وإرجاع المايكات</button></div></div><div class="pk-note">النقاط من قيمة الهدايا العادية المرسلة للمتسابقين. فتح المايك يظل بموافقة العضو.</div></section><p class="tool-hint">كل أدوات الروم مجمعة هنا.</p></section></div>
 <input id="roomMusicFile" type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav" multiple hidden><input id="roomBackgroundFile" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden><audio id="roomMusicAudio" preload="none"></audio>
 
 <section id="roomMusicMini" class="room-music-mini" hidden><div class="room-music-now"><span>🎵</span><div><b id="roomMusicTitle">لا توجد موسيقى</b><small id="roomMusicPosition">Playlist</small></div></div><div class="room-music-controls"><button type="button" id="roomMusicPrev" aria-label="الأغنية السابقة">⏮</button><button type="button" id="roomMusicPlayPause" aria-label="تشغيل أو إيقاف مؤقت">▶️</button><button type="button" id="roomMusicNext" aria-label="الأغنية التالية">⏭</button><button type="button" id="roomMusicToggleList">☷ Playlist</button><button type="button" id="roomMusicAdd">➕ إضافة أغاني</button><button type="button" id="roomMusicBack10" aria-label="رجوع 10 ثواني">↶10</button><input id="roomMusicSeek" type="range" min="0" max="1000" value="0" aria-label="تقديم وتأخير الأغنية"><button type="button" id="roomMusicForward10" aria-label="تقديم 10 ثواني">10↷</button><span id="roomMusicTime">00:00 / 00:00</span></div><div class="room-music-volume"><button type="button" id="roomMusicVolDown" aria-label="خفض الصوت">🔉 −</button><input id="roomMusicVolume" type="range" min="0" max="100" value="70" aria-label="مستوى صوت الموسيقى"><button type="button" id="roomMusicVolUp" aria-label="رفع الصوت">🔊 +</button><small id="roomMusicVolumeLabel">70%</small></div><div id="roomMusicList" class="room-music-list" hidden></div></section>
@@ -805,6 +811,7 @@ function showRedEnvelopeBanner(event){
  if(globalBannerTimer)clearTimeout(globalBannerTimer);globalBannerTimer=setTimeout(()=>banner.classList.remove("show"),30000);
 }
 function showCannonBlast(level){
+ if(!visualEffectPrefs.showGifts)return;
  const overlay=document.getElementById("cannonBlast"),title=document.getElementById("cannonBlastTitle");
  if(!overlay||!title)return;
  title.textContent="💥 مدفع "+cannonLevelLabel(level)+" ضرب!";
@@ -1279,7 +1286,7 @@ async function getNobleProfile(identity){
  if(error)throw error;if(data)participantProfiles.set(identity,data);return data;
 }
 async function playMemberEntrance(person){
- if(!person?.identity)return;
+ if(!person?.identity||!visualEffectPrefs.showEntrances)return;
  try{
   const selected=entranceCosmeticsByIdentity.get(person.identity);
   if(selected==="entrance_vip1_tiger"||/^vip_entrance_(?:[2-9]|1[0-9]|20)$/.test(selected||"")){showVipVideoEntrance(person,selected);return;}
@@ -2472,6 +2479,32 @@ async function openKickRecord(){
  }catch(error){list.innerHTML="";const msg=document.createElement("p");msg.textContent="تعذر تحميل سجل الطرد: "+(error?.message||"حاول مرة تانية");msg.style.cssText="color:#ffb5b5;text-align:center;padding:18px";list.append(msg);}
 }
 
+const visualEffectPrefs=(()=>{
+ let saved={showEntrances:true,showGifts:true};
+ try{const parsed=JSON.parse(localStorage.getItem("semsemaRoomVisualPrefs")||"{}");saved={...saved,...parsed};}catch(_){}
+ return saved;
+})();
+function saveVisualEffectPrefs(){
+ try{localStorage.setItem("semsemaRoomVisualPrefs",JSON.stringify(visualEffectPrefs));}catch(_){}
+}
+function renderVisualEffectPrefs(){
+ const entrance=document.getElementById("toggleEntranceVisuals"),gifts=document.getElementById("toggleGiftVisuals");
+ [[entrance,visualEffectPrefs.showEntrances],[gifts,visualEffectPrefs.showGifts]].forEach(([button,enabled])=>{
+  if(!button)return;button.textContent=enabled?"مفعّل":"مخفي";button.classList.toggle("off",!enabled);button.setAttribute("aria-pressed",enabled?"true":"false");
+ });
+}
+document.getElementById("toggleEntranceVisuals")?.addEventListener("click",()=>{
+ visualEffectPrefs.showEntrances=!visualEffectPrefs.showEntrances;saveVisualEffectPrefs();renderVisualEffectPrefs();
+ if(!visualEffectPrefs.showEntrances)document.querySelectorAll(".room-vip1-tiger-video,.room-vip1-tiger-label,.room-entry-purchase-video,.room-entry-purchase-label,.noble-entry,.basic-member-entrance,#roomEntranceEffect").forEach(node=>node.remove());
+ updateStatus(visualEffectPrefs.showEntrances?"تم تفعيل مؤثرات الدخول عندك":"تم إخفاء مؤثرات الدخول عندك فقط");
+});
+document.getElementById("toggleGiftVisuals")?.addEventListener("click",()=>{
+ visualEffectPrefs.showGifts=!visualEffectPrefs.showGifts;saveVisualEffectPrefs();renderVisualEffectPrefs();
+ if(!visualEffectPrefs.showGifts){const blast=document.getElementById("cannonBlast");blast?.classList.remove("show");}
+ updateStatus(visualEffectPrefs.showGifts?"تم تفعيل مؤثرات الهدايا عندك":"تم إخفاء مؤثرات الهدايا عندك فقط");
+});
+renderVisualEffectPrefs();
+
 document.getElementById("openRoomTools")?.addEventListener("click",()=>{roomToolsOverlay.classList.add("show");roomToolsOverlay.setAttribute("aria-hidden","false");});
 document.getElementById("closeRoomTools")?.addEventListener("click",()=>{micModePicker?.classList.remove("show");closeRoomTools();});
 roomToolsOverlay?.addEventListener("click",e=>{if(e.target===roomToolsOverlay)closeRoomTools();});
@@ -2488,7 +2521,7 @@ document.getElementById("roomToolsGrid")?.addEventListener("click",async e=>{con
  if(tool==="clean-text"){if(!joined){updateStatus("ادخل الغرفة الأول");return;}if(!isHost){updateStatus("مسح الشات متاح للمالك والأدمن فقط 👑");return;}if(!confirm("تمسح كل رسائل وسجل شات الغرفة نهائيًا عند جميع الأعضاء؟"))return;try{const {data:clearResult,error:clearError}=await supabase.rpc("clear_room_chat_history",{p_room_id:roomName});if(clearError)throw clearError;if(!clearResult?.ok)throw new Error("لم يتم تأكيد مسح سجل الشات");await sendRoomData({type:"CLEAR_ROOM_TEXT"});feedEl.innerHTML="<p>🧹 تم مسح شات الغرفة.</p>";try{localStorage.removeItem(messagesKey());}catch(error){console.warn("Could not clear local inbox",error);}updateStatus("تم مسح شات الغرفة نهائيًا عند كل الموجودين 💜");closeRoomTools();}catch(error){updateStatus("تعذر مسح الشات: "+(error?.message||"حاول مرة تانية"));}return;}
  if(tool==="lock-room"){if(!joined){updateStatus("ادخل الغرفة الأول");return;}if(!isRoomOwner){updateStatus("قفل وفتح الغرفة متاح لصاحب الغرفة فقط 👑");return;}const next=!roomIsLocked;let password=null;if(next){password=prompt("🔒 اكتب كلمة مرور لقفل الغرفة (3 أرقام فقط):");if(password===null)return;if(!/^\d{3}$/.test(password)){updateStatus("كلمة المرور لازم تكون 3 أرقام بالظبط");return;}}btn.disabled=true;try{const result=await callMicControl("set_room_lock",{locked:next,password});if(!result?.ok)throw new Error("لم يتم تأكيد تغيير قفل الغرفة");roomIsLocked=!!result.isLocked;btn.innerHTML="<b>"+(roomIsLocked?"🔓":"🔒")+"</b>"+(roomIsLocked?"Unlock Room":"Lock Room");updateStatus(roomIsLocked?"🔒 تم قفل الغرفة وحفظ كلمة المرور":"🔓 تم فتح الغرفة من جديد");closeRoomTools();}catch(error){updateStatus("تعذر تغيير حالة الغرفة: "+(error?.message||"حاول مرة تانية"));}finally{btn.disabled=false;}return;}if(tool==="mic-mode"){if(!joined){updateStatus("ادخل الغرفة الأول");return;}if(!isRoomOwner){updateStatus("تغيير عدد المايكات متاح لصاحب الغرفة فقط 👑");return;}micModePicker.classList.add("show");document.getElementById("micModeCurrent").textContent="العدد الحالي: "+micSeatCount+" مايك";micModeOptions.querySelectorAll("button").forEach(b=>b.classList.toggle("selected",Number(b.dataset.micCount)===micSeatCount));return;}
  if(tool==="background"){if(!joined||!isRoomOwner){updateStatus("تغيير الخلفيات متاح لصاحب الروم فقط 👑");return;}closeRoomTools();openRoomBackgroundChooser();return;}
- if(tool==="visual-effect"){const active=document.body.classList.toggle("semsema-visual-effect");btn.dataset.active=active?"1":"0";updateStatus(active?"تم تشغيل اللمعة البصرية على جهازك ✨":"تم إيقاف اللمعة البصرية");return;}
+ if(tool==="visual-effect"){const panel=document.getElementById("visualEffectSettings");if(panel)panel.hidden=!panel.hidden;return;}
  updateStatus("أداة "+(roomToolsNames[tool]||tool)+" لسه محتاجة تنفيذ وربط.");
 });
 const roomBackgroundFile=document.getElementById("roomBackgroundFile");roomBackgroundFile?.addEventListener("change",()=>{const file=roomBackgroundFile.files?.[0],target=roomBackgroundFile.dataset.target||"mic";if(file)openRoomBackgroundEditor(file,target);});
