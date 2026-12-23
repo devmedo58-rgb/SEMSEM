@@ -1254,34 +1254,24 @@ async function showSeatProfile(person){
 }
 
 const NOBLE_LION_VIDEO="https://videos.pexels.com/video-files/7710515/7710515-hd_1920_1080_25fps.mp4";
-let nobleVideoUrls={1:NOBLE_LION_VIDEO};
+const nobleVideoUrls={
+  1:"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/NOBLE1.mp4",
+  2:"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/NOBLE2.mp4",
+  3:"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/NOBLE3.mp4",
+  4:"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/NOBLE4.mp4",
+  5:"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/NOBLE5.mp4"
+};
 let nobleVideoLoadPromise=null;
 async function loadNobleVideoUrls(){
  if(nobleVideoLoadPromise)return nobleVideoLoadPromise;
- nobleVideoLoadPromise=(async()=>{
-  try{
-   const cacheKey="semsema_noble_videos_v1";
-   let saved=null;try{saved=JSON.parse(localStorage.getItem(cacheKey)||"null");}catch(_){}
-   if(saved&&saved.savedAt&&Date.now()-saved.savedAt<86400000&&saved.videos){
-    for(const [key,item] of Object.entries(saved.videos)){if(item?.url)nobleVideoUrls[Number(key)]=item.url;}
-   }else{
-    const {data,error}=await supabase.functions.invoke("noble-videos",{body:{levels:[2,3,4,5]}});
-    if(error)throw error;
-    if(data?.error)throw new Error(data.error);
-    const videos=data?.videos||{};
-    for(const [key,item] of Object.entries(videos)){if(item?.url)nobleVideoUrls[Number(key)]=item.url;}
-    try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),videos}));}catch(_){}
-   }
-   document.querySelectorAll(".noble-forest[data-level]").forEach(scene=>{
-    const level=Number(scene.dataset.level),video=scene.querySelector("video.noble-beast"),url=nobleVideoUrls[level];
-    if(video&&url&&video.dataset.currentUrl!==url){
-     video.dataset.currentUrl=url;video.src=url;video.load();video.play().catch(()=>{});
-     video.classList.toggle("lion",level===1);
-    }
-   });
-   return nobleVideoUrls;
-  }catch(error){console.warn("Noble video links unavailable; keeping current fallback",error);return nobleVideoUrls;}
- })();
+ nobleVideoLoadPromise=Promise.resolve(nobleVideoUrls);
+ document.querySelectorAll(".noble-forest[data-level]").forEach(scene=>{
+  const level=Number(scene.dataset.level),video=scene.querySelector("video.noble-beast"),url=nobleVideoUrls[level];
+  if(video&&url&&video.dataset.currentUrl!==url){
+   video.dataset.currentUrl=url;video.src=url;video.load();video.play().catch(()=>{});
+   video.classList.toggle("lion",level===1);
+  }
+ });
  return nobleVideoLoadPromise;
 }
 function buildNobleForest(level){
