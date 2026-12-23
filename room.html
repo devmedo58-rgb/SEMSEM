@@ -1064,7 +1064,7 @@ async function refreshRoomCosmeticEffects(){
    if(!effect.user_id)return;
    if(effect.category==="mic_effect"&&(["vip16_mic_effect","mic_ring1"].includes(effect.item_code)||/^mic_ring[2-5]$/.test(effect.item_code)))micCosmeticsByIdentity.set(effect.user_id,effect.item_code);
    if(effect.category==="vip19_mic_ring"&&effect.item_code==="vip19_redgreen_ring")vip19RedGreenRingsByIdentity.add(effect.user_id);
-   if(effect.category==="vip_entrance"&&(effect.item_code==="entrance_vip1_tiger"||/^vip_entrance_(?:[2-9]|1[0-9]|20)$/.test(effect.item_code)))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);else if(effect.category==="entrance"&&/^noble_entrance_[1-5]$/.test(effect.item_code))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);
+   if(effect.category==="vip_entrance"&&(effect.item_code==="entrance_vip1_tiger"||/^vip_entrance_(?:[2-9]|1[0-9]|20)$/.test(effect.item_code)))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);else if(effect.category==="entrance"&&(/^noble_entrance_[1-5]$/.test(effect.item_code)||/^entrance_entry(?:[1-9]|10)$/.test(effect.item_code)))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);
    if(effect.category==="chat_bubble"&&["bubble_gold","bubble_rainbow","bubble_royal","vip_bubble_2"].includes(effect.item_code)&&!chatBubbleCosmeticsByIdentity.has(effect.user_id))chatBubbleCosmeticsByIdentity.set(effect.user_id,effect.item_code);
     
    if(effect.category==="vip_card_background"&&["vip_card_background_17","vip_card_background_20"].includes(effect.item_code))vipCardBackgroundByIdentity.add(effect.user_id);
@@ -1283,6 +1283,7 @@ async function playMemberEntrance(person){
  try{
   const selected=entranceCosmeticsByIdentity.get(person.identity);
   if(selected==="entrance_vip1_tiger"||/^vip_entrance_(?:[2-9]|1[0-9]|20)$/.test(selected||"")){showVipVideoEntrance(person,selected);return;}
+  if(/^entrance_entry(?:[1-9]|10)$/.test(selected||"")){showEntryVideoEntrance(person,selected);return;}
   // Entrance animations only play when an entrance item is explicitly equipped.
   // Noble level alone must not override a user's Backpack disable choice.
   const nobleMatch=selected?.match(/^noble_entrance_([1-5])$/);
@@ -1327,6 +1328,23 @@ function showVipVideoEntrance(person,itemCode){
  video.addEventListener("error",()=>{console.warn("VIP1 tiger entrance video failed to load");cleanup();},{once:true});
  video.play().catch(error=>{console.warn("VIP1 tiger entrance autoplay failed",error);cleanup();});
  setTimeout(()=>{if(video.isConnected)cleanup();},9000);
+}
+function showEntryVideoEntrance(person,itemCode){
+ const match=itemCode.match(/^entrance_entry(10|[1-9])$/);if(!match)return;
+ const videoUrl="https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/ENTRY"+match[1]+".mp4";
+ document.querySelectorAll(".room-vip1-tiger-video,.room-vip1-tiger-label,.room-entry-purchase-video,.room-entry-purchase-label").forEach(node=>node.remove());
+ const video=document.createElement("video");
+ video.className="room-entry-purchase-video";video.src=videoUrl;video.autoplay=true;video.muted=true;video.playsInline=true;video.preload="auto";
+ video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
+ video.style.cssText="position:fixed;z-index:10080;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,520px);max-height:72dvh;object-fit:contain;pointer-events:none;filter:drop-shadow(0 0 18px #b66aff99)";
+ const label=document.createElement("div");label.className="room-entry-purchase-label";label.textContent=participantLabel(person)+" · ENTRY "+match[1];
+ label.style.cssText="position:fixed;z-index:10081;left:50%;top:calc(50% + min(36dvh,260px));transform:translateX(-50%);padding:7px 16px;border:1px solid #c78aff;border-radius:22px;background:linear-gradient(120deg,#24113d,#6c3290);color:#fff;font-weight:900;font-size:13px;box-shadow:0 0 18px #a95aff88;pointer-events:none;white-space:nowrap";
+ document.body.append(video,label);
+ const cleanup=()=>{video.pause();video.removeAttribute("src");video.load();video.remove();label.remove();};
+ video.addEventListener("ended",cleanup,{once:true});
+ video.addEventListener("error",()=>{console.warn("ENTRY entrance video failed to load",itemCode);cleanup();},{once:true});
+ video.play().catch(error=>{console.warn("ENTRY entrance autoplay failed",error);cleanup();});
+ setTimeout(()=>{if(video.isConnected)cleanup();},12000);
 }
 async function showNobleEntrance(person,profile){
   const level=Math.max(0,Math.min(5,Number(profile?.noble_level)||0));if(!level)return;
