@@ -70,7 +70,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .room-entrance-effect{position:fixed;z-index:12000;left:50%;top:31%;transform:translate(-50%,-18px) scale(.78);opacity:0;pointer-events:none;width:min(440px,94vw);min-width:0;max-width:94vw;padding:10px 13px;border-radius:17px;text-align:center;background:linear-gradient(100deg,#21102e 0%,#68421a 24%,#f4d47a 49%,#68421a 74%,#21102e 100%);border:2px solid #ffe8a4;box-shadow:0 0 12px #ffe08a,0 0 32px #d99a39aa,0 12px 40px #000b;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:9px;overflow:hidden}
 .room-entrance-effect:before{content:"";position:absolute;inset:2px;border:1px solid #fff0b5;border-radius:12px;pointer-events:none;opacity:.8}
 .room-entrance-effect:after{content:"";position:absolute;top:-50%;left:-35%;width:22%;height:200%;background:linear-gradient(90deg,transparent,#fff9c8aa,transparent);transform:rotate(22deg);animation:roomEntryShine 1.8s ease-in-out infinite;pointer-events:none}
-.room-entrance-effect .room-entry-avatar{width:55px;height:55px;flex:0 0 55px;border-radius:50%;object-fit:cover;border:3px solid #fff0b8;background:#27152e;box-shadow:0 0 12px #fff0a6;position:relative;z-index:1}
+.room-vip1-tiger-video{position:fixed;z-index:12010;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);max-height:72vh;object-fit:contain;border:2px solid #ffc94a;border-radius:18px;background:#09040d;box-shadow:0 0 22px #ffb33d,0 0 55px #d8792b99;pointer-events:none}.room-vip1-tiger-label{position:fixed;z-index:12011;left:50%;top:calc(50% + min(36vh,210px) + 12px);transform:translateX(-50%);max-width:90vw;padding:8px 16px;border:1px solid #ffe0a0;border-radius:14px;background:linear-gradient(100deg,#39200c,#a45b19,#39200c);color:#fff4d0;font-weight:950;font-size:15px;text-align:center;box-shadow:0 0 16px #e5a33f99;pointer-events:none}.room-vip1-tiger-video,.room-vip1-tiger-label{animation:vip1TigerEnter .35s ease-out both}@keyframes vip1TigerEnter{from{opacity:0;filter:brightness(.5);scale:.92}to{opacity:1;filter:brightness(1);scale:1}}\n.room-entrance-effect .room-entry-avatar{width:55px;height:55px;flex:0 0 55px;border-radius:50%;object-fit:cover;border:3px solid #fff0b8;background:#27152e;box-shadow:0 0 12px #fff0a6;position:relative;z-index:1}
 .room-entrance-effect .room-entry-copy{position:relative;z-index:1;display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;gap:3px}
 .room-entrance-effect .room-entry-name{font-size:clamp(13px,3.7vw,17px);font-weight:950;color:#fff;text-shadow:0 2px 4px #251006;overflow-wrap:anywhere}
 .room-entrance-effect .room-entry-vip{font-size:12px;font-weight:950;color:#fff0a6;text-shadow:0 1px 3px #241006}
@@ -1305,6 +1305,7 @@ async function playMemberEntrance(person){
  if(!person?.identity)return;
  try{
   const selected=entranceCosmeticsByIdentity.get(person.identity);
+  if(selected==="entrance_vip1_tiger"){showVip1TigerEntrance(person);return;}
   // Entrance animations only play when an entrance item is explicitly equipped.
   // Noble level alone must not override a user's Backpack disable choice.
   const nobleMatch=selected?.match(/^noble_entrance_([1-5])$/);
@@ -1313,10 +1314,22 @@ async function playMemberEntrance(person){
    await showNobleEntrance(person,{...(profile||{}),noble_level:Number(nobleMatch[1])});
    return;
   }
-  if(selected&&(["entrance_spark","entrance_shadow","entrance_dragon","vip_entrance_4"].includes(selected)||/^vip18_vehicle_(sport|luxury|supercar|royal)$/.test(selected))){
-   showRoomEntrance(person.identity);
-  }
+  if(selected&&(["entrance_spark","entrance_shadow","entrance_dragon","vip_entrance_4"].includes(selected)||/^vip18_vehicle_(sport|luxury|supercar|royal)$/.test(selected)))showRoomEntrance(person.identity);
  }catch(error){console.warn("Member entrance could not be displayed",error);}
+}
+function showVip1TigerEntrance(person){
+ const videoUrl="https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/Dewa_perang___Gambar_sayap%2C_Binatang_buas%2C_Harimau_animasi%281080P%29.mp4";
+ document.querySelectorAll(".room-vip1-tiger-video,.room-vip1-tiger-label").forEach(node=>node.remove());
+ const video=document.createElement("video");
+ video.className="room-vip1-tiger-video";video.src=videoUrl;video.autoplay=true;video.muted=true;video.playsInline=true;video.preload="auto";
+ video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
+ const label=document.createElement("div");label.className="room-vip1-tiger-label";label.textContent=participantLabel(person)+" · VIP 1";
+ document.body.append(video,label);
+ const cleanup=()=>{video.pause();video.removeAttribute("src");video.load();video.remove();label.remove();};
+ video.addEventListener("ended",cleanup,{once:true});
+ video.addEventListener("error",()=>{console.warn("VIP1 tiger entrance video failed to load");cleanup();},{once:true});
+ video.play().catch(error=>{console.warn("VIP1 tiger entrance autoplay failed",error);cleanup();});
+ setTimeout(()=>{if(video.isConnected)cleanup();},9000);
 }
 async function showNobleEntrance(person,profile){
   const level=Math.max(0,Math.min(5,Number(profile?.noble_level)||0));if(!level)return;
