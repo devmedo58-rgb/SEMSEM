@@ -882,6 +882,7 @@ async function convertMeDiamonds(){
 const meCosmeticCategories = {
  frame:{title:"شراء الإطارات",icon:"🖼️",description:"إطارات تزيّن صورتك الشخصية"},
  entrance:{title:"شراء الدخوليات",icon:"✨",description:"تأثير يظهر عند دخولك الغرفة"},
+ vip_entrance:{title:"دخوليات VIP",icon:"👑",description:"فيديوهات دخول خاصة بمستويات VIP"},
  mic_effect:{title:"شراء تأثيرات المايك",icon:"🎙️",description:"هالات وتأثيرات حول المايك"},
  chat_bubble:{title:"شراء Chat Bubble",icon:"💬",description:"شريط ملون يظهر خلف رسائلك في الشات"}
 };
@@ -925,12 +926,12 @@ async function buyMeCosmetic(itemCode,price){
  try{
   await callMeWallet("purchase_cosmetic",{itemCode});
   alert("تم الشراء بنجاح! العنصر بقى في مخزونك 💜");
-  const category=itemCode.startsWith("frame_")?"frame":itemCode.startsWith("entrance_")?"entrance":itemCode.startsWith("mic_")?"mic_effect":"chat_bubble";
+  const category=itemCode.startsWith("frame_")?"frame":(itemCode.startsWith("entrance_")||itemCode.startsWith("vip_entrance_"))?"vip_entrance":itemCode.startsWith("mic_")?"mic_effect":"chat_bubble";
   await openMeCosmeticCategory(category);
  }catch(error){alert(error.message||"تعذر إتمام الشراء");}
 }
 async function equipMeCosmetic(itemCode,returnToInventory=false){
- try{await callMeWallet("equip_cosmetic",{itemCode});const category=itemCode.startsWith("frame_")?"frame":itemCode.startsWith("entrance_")||itemCode.startsWith("noble_entrance_")||itemCode.startsWith("vip18_vehicle_")?"entrance":itemCode.startsWith("mic_")||itemCode==="vip19_redgreen_ring"||itemCode==="vip16_mic_effect"?"mic_effect":"chat_bubble";if(returnToInventory)await openMeCosmeticInventory(category);else await openMeCosmeticCategory(category);}
+ try{await callMeWallet("equip_cosmetic",{itemCode});const category=itemCode.startsWith("frame_")?"frame":itemCode.startsWith("vip_entrance_")||itemCode==="entrance_vip1_tiger"?"vip_entrance":itemCode.startsWith("entrance_")||itemCode.startsWith("noble_entrance_")||itemCode.startsWith("vip18_vehicle_")?"entrance":itemCode.startsWith("mic_")||itemCode==="vip19_redgreen_ring"||itemCode==="vip16_mic_effect"?"mic_effect":"chat_bubble";if(returnToInventory)await openMeCosmeticInventory(category);else await openMeCosmeticCategory(category);}
  catch(error){alert(error.message||"تعذر تغيير حالة العنصر");}
 }
 async function openMeCosmeticInventory(filter="all"){
@@ -938,7 +939,7 @@ async function openMeCosmeticInventory(filter="all"){
  try{
   const data=await callMeWallet("cosmetic_catalog"),catalog=new Map((data.catalog||[]).map(x=>[x.code,x]));
   const owned=(data.owned||[]).map(x=>({...x,item:catalog.get(x.item_code)})).filter(x=>x.item);
-  const filters=[["all","الكل"],["frame","الإطارات"],["entrance","الدخوليات"],["mic_effect","تأثيرات المايك"],["chat_bubble","Chat Bubble"]];
+  const filters=[["all","الكل"],["frame","الإطارات"],["entrance","الدخوليات العادية"],["vip_entrance","دخوليات VIP"],["mic_effect","تأثيرات المايك"],["chat_bubble","Chat Bubble"]];
   const tabs=filters.map(([key,label])=>'<button type="button" class="cosmetic-inventory-tab '+(filter===key?'active':'')+'" onclick="openMeCosmeticInventory(&quot;'+key+'&quot;)">'+label+'</button>').join("");
   const shown=filter==="all"?owned:owned.filter(x=>x.category===filter);
   const rows=shown.map(entry=>{
