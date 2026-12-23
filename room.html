@@ -1076,7 +1076,7 @@ async function refreshRoomCosmeticEffects(){
    if(!effect.user_id)return;
    if(effect.category==="mic_effect"&&["mic_fire","mic_ice","mic_neon","vip16_mic_effect"].includes(effect.item_code))micCosmeticsByIdentity.set(effect.user_id,effect.item_code);
    if(effect.category==="vip19_mic_ring"&&effect.item_code==="vip19_redgreen_ring")vip19RedGreenRingsByIdentity.add(effect.user_id);
-   if(effect.category==="vip_vehicle"&&/^vip18_vehicle_(sport|luxury|supercar|royal)$/.test(effect.item_code)){if(!entranceCosmeticsByIdentity.has(effect.user_id))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);}else if(effect.category==="vip_entrance"&&(effect.item_code==="entrance_vip1_tiger"||/^vip_entrance_(?:[2-9]|1[0-9]|20)$/.test(effect.item_code)))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);else if(effect.category==="entrance"&&(["entrance_spark","entrance_shadow","entrance_dragon","entrance_vip1_tiger","vip_entrance_4"].includes(effect.item_code)||/^noble_entrance_[1-5]$/.test(effect.item_code))&&!entranceCosmeticsByIdentity.has(effect.user_id))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);
+   if(effect.category==="vip_entrance"&&(effect.item_code==="entrance_vip1_tiger"||/^vip_entrance_(?:[2-9]|1[0-9]|20)$/.test(effect.item_code)))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);else if(effect.category==="entrance"&&/^noble_entrance_[1-5]$/.test(effect.item_code))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);
    if(effect.category==="chat_bubble"&&["bubble_gold","bubble_rainbow","bubble_royal","vip_bubble_2"].includes(effect.item_code)&&!chatBubbleCosmeticsByIdentity.has(effect.user_id))chatBubbleCosmeticsByIdentity.set(effect.user_id,effect.item_code);
     if(effect.category==="frame"&&["vip_frame_1","vip_frame_16"].includes(effect.item_code))vipFramesByIdentity.set(effect.user_id,effect.item_code);
    if(effect.category==="vip_card_background"&&["vip_card_background_17","vip_card_background_20"].includes(effect.item_code))vipCardBackgroundByIdentity.add(effect.user_id);
@@ -1097,7 +1097,7 @@ function showRoomEntrance(identity){
  const person=participants().find(p=>p.identity===identity),name=participantLabel(person);
  const profile=participantProfiles.get(identity)||{};
  const vipLevel=Number(vipBadgesByIdentity.get(identity)||0);
- const styles={entrance_spark:{icon:"✨",title:"دخول مميز",className:"spark"},entrance_shadow:{icon:"🌑",title:"دخول مميز",className:"shadow"},entrance_dragon:{icon:"🐉",title:"دخول مميز",className:"dragon"},vip_entrance_4:{icon:"👑",title:"VIP Entrance",className:"vip"},vip18_vehicle_sport:{icon:"🏎️",title:"VIP 18",className:"vehicle"},vip18_vehicle_luxury:{icon:"🚙",title:"VIP 18",className:"vehicle"},vip18_vehicle_supercar:{icon:"🏁🏎️",title:"VIP 18",className:"vehicle"},vip18_vehicle_royal:{icon:"🚘👑",title:"VIP 18",className:"vehicle"}};
+ const styles={};
  const style=styles[code];if(!style)return;
  let banner=document.getElementById("roomEntranceEffect");
  if(!banner){banner=document.createElement("div");banner.id="roomEntranceEffect";document.body.appendChild(banner);}
@@ -1253,7 +1253,6 @@ async function showSeatProfile(person){
  }catch(error){id.textContent="ID "+person.identity;bio.textContent="عضو في الغرفة";console.warn("Mini profile load failed",error);}
 }
 
-const NOBLE_LION_VIDEO="https://videos.pexels.com/video-files/7710515/7710515-hd_1920_1080_25fps.mp4";
 const nobleVideoUrls={
   1:"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/NOBLE1.mp4",
   2:"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/NOBLE2.mp4",
@@ -1277,9 +1276,9 @@ async function loadNobleVideoUrls(){
 function buildNobleForest(level){
  const tier=Math.max(1,Math.min(5,Number(level)||1));
  const scene=document.createElement("div");scene.className="noble-forest noble-battle-scene";scene.dataset.level=String(tier);
- const video=document.createElement("video");video.className="noble-beast";video.autoplay=true;video.muted=true;video.loop=true;video.playsInline=true;video.preload="auto";video.setAttribute("aria-label",({1:"أسد",2:"صقر طائر",3:"فهد أسود",4:"تنين ينفث النار",5:"طائر الفينيق"}[tier])+" - Noble");
+ const video=document.createElement("video");video.className="noble-beast";video.autoplay=true;video.muted=true;video.loop=true;video.playsInline=true;video.preload="auto";video.setAttribute("aria-label","دخولية NOBLE N"+tier);
  const url=nobleVideoUrls[tier];if(url){video.src=url;video.dataset.currentUrl=url;}
- video.playbackRate=tier===1?1.35:1;video.addEventListener("loadedmetadata",()=>{video.playbackRate=tier===1?1.35:1;},{once:true});video.addEventListener("error",()=>video.classList.add("video-unavailable"),{once:true});
+ video.playbackRate=1;video.addEventListener("error",()=>video.classList.add("video-unavailable"),{once:true});
  scene.addEventListener("pointerdown",()=>video.play().catch(()=>{}));scene.append(video);
  if(tier>1&&!nobleVideoUrls[tier])loadNobleVideoUrls();
  return scene;
@@ -1304,7 +1303,7 @@ async function playMemberEntrance(person){
    await showNobleEntrance(person,{...(profile||{}),noble_level:Number(nobleMatch[1])});
    return;
   }
-  if(selected&&(["entrance_spark","entrance_shadow","entrance_dragon","vip_entrance_4"].includes(selected)||/^vip18_vehicle_(sport|luxury|supercar|royal)$/.test(selected)))showRoomEntrance(person.identity);
+  // Legacy generic and VIP18 vehicle entrances have been retired.
  }catch(error){console.warn("Member entrance could not be displayed",error);}
 }
 function showVipVideoEntrance(person,itemCode){
