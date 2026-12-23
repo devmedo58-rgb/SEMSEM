@@ -1925,6 +1925,7 @@ async function sendGift(){
  if(!selectedGift){updateStatus("اختار هدية من الهدايا الأول 🎁");return;}
  const recipient=participants().find(p=>p.identity===recipientId);
  if(!recipient){updateStatus("العضو خرج من الغرفة، اختار عضو تاني");drawSeats();return;}
+ if(selectedGift.name==="SEMO"&&!micSeatPreferences.has(recipient.identity)){updateStatus("هدية SEMO تتبعت لعضو قاعد على المايك فقط 🎙️");return;}
  const giftId=myIdentity()+"-"+Date.now()+"-"+Math.random().toString(36).slice(2);
  const btn=document.getElementById("sendGiftBtn");btn.disabled=true;
  try{
