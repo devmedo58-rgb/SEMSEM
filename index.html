@@ -1542,6 +1542,16 @@ function showGlobalCannonBanner(event){
  if(globalBannerTimer)clearTimeout(globalBannerTimer);
  globalBannerTimer=setTimeout(()=>banner.classList.remove("show"),15000);
 }
+function showRedEnvelopeBanner(event){
+ const data=event?.payload||event||{},roomId=String(data.roomId||"");
+ if(!/^[a-zA-Z0-9_-]{1,120}$/.test(roomId))return;
+ const banner=document.getElementById("globalCannonBanner");if(!banner)return;
+ banner.textContent="🧧 صندوق عملات "+Number(data.total||0).toLocaleString("en-US")+" Xcoins في "+String(data.roomTitle||"غرفة صوتية")+" — دوس هنا وادخل الروم!";
+ banner.classList.add("show");
+ banner.onclick=()=>{location.href="room.html?room="+encodeURIComponent(roomId)+"&autojoin=1&redEnvelope="+encodeURIComponent(String(data.envelopeId||""));};
+ if(globalBannerTimer)clearTimeout(globalBannerTimer);
+ globalBannerTimer=setTimeout(()=>banner.classList.remove("show"),30000);
+}
 async function connectGlobalCannonFeed(){
  try{
   const {data:{session}}=await supabaseClient.auth.getSession();
@@ -1550,6 +1560,7 @@ async function connectGlobalCannonFeed(){
   if(globalCannonChannel)return;
   globalCannonChannel=supabaseClient.channel("global-cannon-announcements",{config:{private:true}})
    .on("broadcast",{event:"cannon_fire"},showGlobalCannonBanner)
+   .on("broadcast",{event:"red_envelope"},showRedEnvelopeBanner)
    .subscribe(status=>{if(status==="CHANNEL_ERROR")console.warn("Global cannon feed subscription failed");});
  }catch(error){console.warn("Global cannon feed unavailable",error);}
 }
