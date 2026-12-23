@@ -65,7 +65,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .mic-effect-ring.vip19_redgreen_ring{inset:-11px;border:4px solid #a7192b;border-top-color:#e84b45;border-right-color:#082f24;border-bottom-color:#146344;border-left-color:#0b4b34;border-radius:50%;background:transparent;box-shadow:0 0 9px 3px #a7192b99,0 0 18px 5px #0c593b99;animation:vip19RedGreenSpin 2.1s linear infinite}
 @keyframes vip19RedGreenSpin{0%{transform:rotate(0deg) scale(.98);filter:brightness(.9)}50%{transform:rotate(180deg) scale(1.07);filter:brightness(1.35)}100%{transform:rotate(360deg) scale(.98);filter:brightness(.9)}}
 .mic-effect-ring.vip16_mic_effect{border:4px solid #f5d77b;background:conic-gradient(from 0deg,#fff0a6,#9d5cff,#40e5ff,#ff65c9,#fff0a6);box-shadow:0 0 8px 4px #f5d77b,0 0 20px 8px #c76cff,0 0 30px 12px #42dfff88;animation:vip16MicAura 1.6s linear infinite}
-.room-entrance-effect{position:fixed;z-index:12000;left:50%;top:31%;transform:translate(-50%,-18px) scale(.78);opacity:0;pointer-events:none;width:min(440px,94vw);min-width:0;max-width:94vw;padding:10px 13px;border-radius:17px;text-align:center;background:linear-gradient(100deg,#21102e 0%,#68421a 24%,#f4d47a 49%,#68421a 74%,#21102e 100%);border:2px solid #ffe8a4;box-shadow:0 0 12px #ffe08a,0 0 32px #d99a39aa,0 12px 40px #000b;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:9px;overflow:hidden}
+.basic-member-entrance{position:fixed;z-index:12000;left:50%;top:24%;transform:translate(-50%,-12px) scale(.94);opacity:0;display:flex;align-items:center;justify-content:center;gap:9px;width:max-content;max-width:78vw;min-height:34px;padding:4px 14px 4px 6px;box-sizing:border-box;border:1px solid #c88aff;border-radius:999px;background:linear-gradient(100deg,#210d35,#54257a 48%,#210d35);box-shadow:0 0 10px #b66cff99,0 5px 20px #0009;color:#fff;font-size:13px;font-weight:900;pointer-events:none;overflow:hidden}.basic-member-entrance img{width:25px;height:25px;flex:0 0 25px;border-radius:50%;object-fit:cover;border:1px solid #f2d2ff;background:#241033}.basic-member-entrance.show{animation:basicMemberEntrance 3.2s ease both}@keyframes basicMemberEntrance{0%{opacity:0;transform:translate(-50%,-12px) scale(.86)}18%,78%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-8px) scale(.96)}}\n.room-entrance-effect{position:fixed;z-index:12000;left:50%;top:31%;transform:translate(-50%,-18px) scale(.78);opacity:0;pointer-events:none;width:min(440px,94vw);min-width:0;max-width:94vw;padding:10px 13px;border-radius:17px;text-align:center;background:linear-gradient(100deg,#21102e 0%,#68421a 24%,#f4d47a 49%,#68421a 74%,#21102e 100%);border:2px solid #ffe8a4;box-shadow:0 0 12px #ffe08a,0 0 32px #d99a39aa,0 12px 40px #000b;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:9px;overflow:hidden}
 .room-entrance-effect:before{content:"";position:absolute;inset:2px;border:1px solid #fff0b5;border-radius:12px;pointer-events:none;opacity:.8}
 .room-entrance-effect:after{content:"";position:absolute;top:-50%;left:-35%;width:22%;height:200%;background:linear-gradient(90deg,transparent,#fff9c8aa,transparent);transform:rotate(22deg);animation:roomEntryShine 1.8s ease-in-out infinite;pointer-events:none}
 .room-vip1-tiger-video{position:fixed;z-index:12010;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);max-height:72vh;object-fit:contain;border:2px solid #ffc94a;border-radius:18px;background:#09040d;box-shadow:0 0 22px #ffb33d,0 0 55px #d8792b99;pointer-events:none}.room-vip1-tiger-label{position:fixed;z-index:12011;left:50%;top:calc(50% + min(36vh,210px) + 12px);transform:translateX(-50%);max-width:90vw;padding:8px 16px;border:1px solid #ffe0a0;border-radius:14px;background:linear-gradient(100deg,#39200c,#a45b19,#39200c);color:#fff4d0;font-weight:950;font-size:15px;text-align:center;box-shadow:0 0 16px #e5a33f99;pointer-events:none}.room-vip1-tiger-video,.room-vip1-tiger-label{animation:vip1TigerEnter .35s ease-out both}@keyframes vip1TigerEnter{from{opacity:0;filter:brightness(.5);scale:.92}to{opacity:1;filter:brightness(1);scale:1}}\n.room-entrance-effect .room-entry-avatar{width:55px;height:55px;flex:0 0 55px;border-radius:50%;object-fit:cover;border:3px solid #fff0b8;background:#27152e;box-shadow:0 0 12px #fff0a6;position:relative;z-index:1}
@@ -1301,8 +1301,23 @@ async function playMemberEntrance(person){
    await showNobleEntrance(person,{...(profile||{}),noble_level:Number(nobleMatch[1])});
    return;
   }
-  // Legacy generic and VIP18 vehicle entrances have been retired.
+  // Ordinary members get a clean name-and-avatar entrance strip only.
+  showBasicMemberEntrance(person);
  }catch(error){console.warn("Member entrance could not be displayed",error);}
+}
+let basicEntranceTimer=null;
+function showBasicMemberEntrance(person){
+ if(!person?.identity)return;
+ document.querySelector(".basic-member-entrance")?.remove();
+ const profile=participantProfiles.get(person.identity)||{};
+ const strip=document.createElement("div");strip.className="basic-member-entrance";
+ const avatar=document.createElement("img");avatar.alt="";avatar.src=person.avatarUrl||profile.avatar_url||"";
+ avatar.onerror=()=>{avatar.style.display="none";};
+ const name=document.createElement("span");name.textContent=participantLabel(person);
+ strip.append(avatar,name);document.body.append(strip);
+ strip.classList.add("show");
+ if(basicEntranceTimer)clearTimeout(basicEntranceTimer);
+ basicEntranceTimer=setTimeout(()=>strip.remove(),3200);
 }
 function showVipVideoEntrance(person,itemCode){
  const urls={
