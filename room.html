@@ -1319,7 +1319,7 @@ function showBasicMemberEntrance(person){
 }
 function showVipVideoEntrance(person,itemCode){
  const urls={
-  entrance_vip1_tiger:"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/Dewa_perang___Gambar_sayip%2C_Binatang_buas%2C_Harimau_animasi%281080P%29.mp4",
+  entrance_vip1_tiger:"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/Dewa_perang___Gambar_sayap%2C_Binatang_buas%2C_Harimau_animasi%281080P%29.mp4",
   ...Object.fromEntries(Array.from({length:19},(_,index)=>{const level=index+2;return ["vip_entrance_"+level,"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/vip"+level+".mp4"];}))
  };
  const vipLevel=itemCode==="entrance_vip1_tiger"?1:Number(itemCode.split("_").pop());
@@ -1337,7 +1337,7 @@ function showVipVideoEntrance(person,itemCode){
  video.addEventListener("ended",cleanup,{once:true});
  video.addEventListener("error",()=>{console.warn("VIP entrance video failed to load",itemCode);cleanup();},{once:true});
  video.play().catch(error=>{console.warn("VIP entrance autoplay blocked",error);cleanup();});
- setTimeout(()=>{if(video.isConnected)cleanup();},12000);
+ setTimeout(()=>{if(video.isConnected){console.warn("VIP entrance safety timeout",itemCode);cleanup();}},60000);
 }
 function showEntryVideoEntrance(person,itemCode){
  const match=itemCode.match(/^entrance_entry(10|[1-9])$/);if(!match)return;
