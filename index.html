@@ -884,7 +884,7 @@ async function convertMeDiamonds(){
 const meStoreCategories=[{id:"cars",title:"Cars",icon:"🚗"},{id:"frame",title:"Frame",icon:"🖼️"},{id:"special_card",title:"Special Card",icon:"🪪"},{id:"bubble",title:"Bubble",icon:"💬"},{id:"background",title:"Background",icon:"🌌"}];
 let meStoreActiveCategory="cars";
 const meStoreProducts={cars:[],frame:[],special_card:[],bubble:[],background:[]};
-async function openMeStore(category){if(category&&meStoreCategories.some(x=>x.id===category))meStoreActiveCategory=category;let balance=0;try{const data=await callMeWallet("cosmetic_catalog");balance=Number(data.balance)||0;meStoreProducts.frame=(data.catalog||[]).filter(x=>x.category==="frame"&&x.code==="frame_video1").map(x=>({...x,imageUrl:"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/FRAME1.mp4",duration:"إطار فيديو متحرك"}));}catch(error){console.warn("Store balance unavailable",error);}renderMeStore(balance);}
+async function openMeStore(category){if(category&&meStoreCategories.some(x=>x.id===category))meStoreActiveCategory=category;let balance=0;try{const data=await callMeWallet("cosmetic_catalog");balance=Number(data.balance)||0;meStoreProducts.frame=[];}catch(error){console.warn("Store balance unavailable",error);}renderMeStore(balance);}
 function renderMeStore(balance=0){
  const tabs=meStoreCategories.map(cat=>'<button type="button" class="me-store-tab '+(cat.id===meStoreActiveCategory?'active':'')+'" onclick="openMeStore(\''+cat.id+'\')">'+cat.icon+' '+cat.title+'</button>').join("");
  const active=meStoreCategories.find(x=>x.id===meStoreActiveCategory);
