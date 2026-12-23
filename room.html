@@ -668,6 +668,8 @@ async function claimCoins(amount){
  try{
   const result=await callWallet("claim",{amount:Number(amount)});
   balance=Number(result.balance)||0;saveWallet();await loadWalletHistory();
+  seenGiftEvents.add(giftId);if(seenGiftEvents.size>500)seenGiftEvents.delete(seenGiftEvents.values().next().value);
+  walletOverlay?.classList.remove("show");walletOverlay?.setAttribute("aria-hidden","true");giftBoxOverlay?.classList.remove("show");giftBoxOverlay?.setAttribute("aria-hidden","true");
   addFeed("🎉 استلمت باقة تجريبية "+Number(result.claimed).toLocaleString("en-US")+" كوين");
   updateStatus("تم إضافة الباقة لرصيدك. تقدر تستلم باقة واحدة كل يوم 💎");
  }catch(error){updateStatus(error?.message||"تعذر استلام الباقة");}
@@ -1804,7 +1806,7 @@ function handleRoomData(payload,participant){
    if(mySeat===Number(msg.seatNumber))syncLocalSeatMute(mySeat).then(()=>drawSeats()).catch(error=>console.warn("Mute sync failed",error));
   }
   else if(msg.type==="MIC_SEAT_POSITION_REQUEST"){const seatNumber=micSeatPreferences.get(myIdentity());if(room?.localParticipant?.isMicrophoneEnabled&&seatNumber)sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber},participant?.identity?[participant.identity]:undefined).catch(()=>{});}
-  else if(msg.type==="GIFT_SENT"){const eventId=String(msg.giftId||"");if(!eventId||!seenGiftEvents.has(eventId)){if(eventId){seenGiftEvents.add(eventId);if(seenGiftEvents.size>500)seenGiftEvents.delete(seenGiftEvents.values().next().value);}const cost=Number(msg.cost);if(msg.recipientIdentity&&Number.isFinite(cost)&&cost>0)seatGiftPoints.set(msg.recipientIdentity,(seatGiftPoints.get(msg.recipientIdentity)||0)+cost);updateSeatCounterDisplays();}addFeed("🎁 "+(msg.senderName||"عضو")+" أرسل "+msg.gift+" إلى "+(msg.recipientName||"عضو")+" 💎");if(msg.gift==="SEMO")showSemoGiftEffect();if(hostIdentity&&msg.recipientIdentity===hostIdentity&&participant?.identity!==myIdentity()){addHostGiftCoins(msg.cost);}if(navOverlay.classList.contains("show")&&navTitle.textContent===navNames.rank)loadRoomGiftLeaderboard();}
+  else if(msg.type==="GIFT_SENT"){const eventId=String(msg.giftId||"");const isNewGift=!eventId||!seenGiftEvents.has(eventId);if(isNewGift){if(eventId){seenGiftEvents.add(eventId);if(seenGiftEvents.size>500)seenGiftEvents.delete(seenGiftEvents.values().next().value);}const cost=Number(msg.cost);if(msg.recipientIdentity&&Number.isFinite(cost)&&cost>0)seatGiftPoints.set(msg.recipientIdentity,(seatGiftPoints.get(msg.recipientIdentity)||0)+cost);updateSeatCounterDisplays();addFeed("🎁 "+(msg.senderName||"عضو")+" أرسل "+msg.gift+" إلى "+(msg.recipientName||"عضو")+" 💎");if(msg.gift==="SEMO")showSemoGiftEffect();}if(hostIdentity&&msg.recipientIdentity===hostIdentity&&participant?.identity!==myIdentity()){addHostGiftCoins(msg.cost);}if(navOverlay.classList.contains("show")&&navTitle.textContent===navNames.rank)loadRoomGiftLeaderboard();}
    else if(msg.type==="COIN_TRANSFER_NOTICE"&&msg.recipientIdentity===myIdentity()&&participant?.identity===msg.senderIdentity){const amount=Number(msg.amount);if(Number.isSafeInteger(amount)&&amount>0){addFeed(`📥 استلمت ${amount.toLocaleString("en-US")} كوين من ${msg.senderName||"عضو"} 💎`);loadWallet();updateStatus("وصلك تحويل كوينز جديد 🎉");}}
   else if(msg.type==="CANNON_FIRE"){const level=Number(msg.level);showCannonBlast(level);addFeed("💥 مدفع "+({1:"500 ألف",2:"المليون",3:"المليون ونص",4:"4 مليون",5:"5 مليون"}[level]||level)+" ضرب تلقائيًا!");(msg.winners||[]).forEach(w=>{addFeed("🏆 المركز "+w.place+" حصل على "+Number(w.reward||0).toLocaleString("en-US")+" Xcoins");if(w.userId===myIdentity())loadWallet().then(loadWalletHistory);});loadCannonState();}
  }catch(e){console.warn("Invalid room message",e);}
@@ -1936,7 +1938,7 @@ async function sendGift(){
   seatGiftPoints.set(recipient.identity,(seatGiftPoints.get(recipient.identity)||0)+Number(result.cost||selectedGift.cost));
   updateSeatCounterDisplays();
   const giftMessage={type:"GIFT_SENT",giftId,senderName:participantLabel(room.localParticipant),recipientName:participantLabel(recipient),recipientIdentity:recipient.identity,gift:selectedGift.name,cost:Number(result.cost||selectedGift.cost)};
-  sendRoomData(giftMessage).catch(error=>console.warn("Gift announcement failed",error));if(navOverlay.classList.contains("show")&&navTitle.textContent===navNames.rank)loadRoomGiftLeaderboard();
+  sendRoomData(giftMessage).catch(error=>console.warn("Gift announcement failed",error));if(selectedGift.name==="SEMO")showSemoGiftEffect();if(navOverlay.classList.contains("show")&&navTitle.textContent===navNames.rank)loadRoomGiftLeaderboard();
   addFeed(recipient.isLocal?"🎁 أرسلت "+selectedGift.name+" لنفسك – "+giftMessage.cost+" كوين":"🎁 أنت أرسلت "+selectedGift.name+" إلى "+giftMessage.recipientName+" – "+giftMessage.cost+" كوين");
   const uniqueFires=new Map();
   (result.fires||[]).forEach(f=>uniqueFires.set(String(f.level)+":"+String(f.round),f));
