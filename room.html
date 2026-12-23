@@ -728,41 +728,24 @@ async function loadGiftInventory(){
   });
  }catch(error){console.warn("Gift inventory refresh failed",error);}
 }
-let selectedCannonLevel=null,cannonPanelOpen=false;
+let selectedCannonLevel=1,cannonPanelOpen=false,cannonStateCache=[];
 function renderCannonState(cannons){
+ if(Array.isArray(cannons))cannonStateCache=cannons;
  const box=document.getElementById("cannonList"),shortcuts=document.getElementById("cannonShortcuts"),panel=document.getElementById("cannonPanel"),title=document.getElementById("cannonPanelTitle");
  if(!box||!shortcuts||!panel)return;
  const labels={1:"500 ألف",2:"مليون",3:"مليون ونص",4:"4 مليون",5:"5 مليون"};
- box.innerHTML="";shortcuts.innerHTML="";
- if(!cannons.length){shortcuts.textContent="المدافع هتظهر بعد الاتصال بالغرفة.";panel.hidden=true;return;}
- if(!selectedCannonLevel||!cannons.some(c=>Number(c.level)===Number(selectedCannonLevel)))selectedCannonLevel=Number(cannons[0].level);
- cannons.forEach(c=>{
-  const level=Number(c.level),btn=document.createElement("button");btn.type="button";btn.className="cannon-shortcut"+(level===selectedCannonLevel?" active":"");
-  btn.textContent="💥 "+(labels[level]||level);btn.setAttribute("aria-expanded",String(level===selectedCannonLevel&&cannonPanelOpen));
-  btn.addEventListener("click",()=>{
-   if(Number(selectedCannonLevel)===level&&cannonPanelOpen){cannonPanelOpen=false;}else{selectedCannonLevel=level;cannonPanelOpen=true;}renderCannonState(cannons);
-  });
-  shortcuts.append(btn);
+ shortcuts.innerHTML="";box.innerHTML="";
+ [1,2,3,4,5].forEach(level=>{
+  const btn=document.createElement("button");btn.type="button";btn.className="cannon-shortcut"+(level===selectedCannonLevel?" active":"");btn.textContent="💥 "+labels[level];btn.setAttribute("aria-expanded",String(level===selectedCannonLevel&&cannonPanelOpen));
+  btn.addEventListener("click",()=>{if(selectedCannonLevel===level&&cannonPanelOpen)cannonPanelOpen=false;else{selectedCannonLevel=level;cannonPanelOpen=true;}renderCannonState(cannonStateCache);});shortcuts.append(btn);
  });
- const selected=cannons.find(c=>Number(c.level)===Number(selectedCannonLevel));
- title.textContent="💥 مدفع "+(labels[selected.level]||selected.level);
- panel.hidden=!cannonPanelOpen;
- cannons.forEach(c=>{
-  if(Number(c.level)!==Number(selectedCannonLevel))return;
-  const threshold=Math.max(1,Number(c.threshold)||1),progress=Math.max(0,Number(c.progress)||0),pct=Math.min(100,(progress/threshold)*100);
-  const row=document.createElement("div");row.className="cannon-row";
-  const head=document.createElement("div");head.className="cannon-row-head";
-  const name=document.createElement("b");name.textContent="التقدم";
-  const amount=document.createElement("span");amount.textContent=progress.toLocaleString("en-US")+" / "+threshold.toLocaleString("en-US");
-  head.append(name,amount);
-  const track=document.createElement("div");track.className="cannon-track";
-  const fill=document.createElement("div");fill.className="cannon-fill";fill.style.width=pct+"%";track.append(fill);
-  const meta=document.createElement("div");meta.className="cannon-meta";
-  const round=document.createElement("span");round.textContent="الجولة "+(Number(c.round)||1);
-  const fired=document.createElement("span");fired.textContent="ضرب "+(Number(c.firedCount)||0)+" مرة";
-  const cooldown=document.createElement("span");const until=c.cooldownUntil?new Date(c.cooldownUntil).getTime():0,left=until-Date.now();cooldown.textContent=left>0?"⏳ متاح بعد "+Math.floor(left/3600000)+"س "+Math.floor((left%3600000)/60000)+"د":"✅ جاهز للضربة";
-  meta.append(round,fired,cooldown);row.append(head,track,meta);box.append(row);
- });
+ title.textContent="💥 مدفع "+labels[selectedCannonLevel];panel.hidden=!cannonPanelOpen;
+ const selected=cannonStateCache.find(c=>Number(c.level)===selectedCannonLevel);
+ if(!selected){box.innerHTML="<small>جاري تحميل بيانات المدفع...</small>";return;}
+ const threshold=Math.max(1,Number(selected.threshold)||1),progress=Math.max(0,Number(selected.progress)||0),pct=Math.min(100,progress/threshold*100);
+ const row=document.createElement("div");row.className="cannon-row";const head=document.createElement("div");head.className="cannon-row-head";const name=document.createElement("b");name.textContent="التقدم";const amount=document.createElement("span");amount.textContent=progress.toLocaleString("en-US")+" / "+threshold.toLocaleString("en-US");head.append(name,amount);
+ const track=document.createElement("div");track.className="cannon-track";const fill=document.createElement("div");fill.className="cannon-fill";fill.style.width=pct+"%";track.append(fill);
+ const meta=document.createElement("div");meta.className="cannon-meta";const round=document.createElement("span");round.textContent="الجولة "+(Number(selected.round)||1);const fired=document.createElement("span");fired.textContent="ضرب "+(Number(selected.firedCount)||0)+" مرة";const cooldown=document.createElement("span");const until=selected.cooldownUntil?new Date(selected.cooldownUntil).getTime():0,left=until-Date.now();cooldown.textContent=left>0?"⏳ متاح بعد "+Math.floor(left/3600000)+"س "+Math.floor(left%3600000/60000)+"د":"✅ جاهز للضربة";meta.append(round,fired,cooldown);row.append(head,track,meta);box.append(row);
 }
 
 function addFeed(message){const p=document.createElement("p");p.textContent=message;feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
