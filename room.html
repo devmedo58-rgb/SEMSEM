@@ -1329,27 +1329,14 @@ function showVipVideoEntrance(person,itemCode){
  video.className="room-vip1-tiger-video";video.src=videoUrl;video.autoplay=true;video.muted=true;video.playsInline=true;video.preload="auto";
  video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
  const label=document.createElement("div");label.className="room-vip1-tiger-label";label.textContent=participantLabel(person)+" · VIP "+vipLevel;
- let underSeats=null;
- if(vipLevel===1){
-  const seats=document.querySelector(".seats");
-  const rect=seats?.getBoundingClientRect();
-  underSeats=document.createElement("div");underSeats.className="vip1-entrance-under-seats";
-  const width=Math.min(rect?.width||500,500);
-  const left=rect?rect.left+(rect.width-width)/2:10;
-  const top=rect?Math.max(8,rect.bottom+5):window.innerHeight*.55;
-  underSeats.style.cssText="position:fixed!important;z-index:12009!important;left:"+left+"px!important;top:"+top+"px!important;width:"+width+"px!important;height:116px!important;display:block!important;overflow:hidden!important;margin:0!important;padding:0!important;pointer-events:none!important;opacity:1!important;background:transparent!important;isolation:isolate";
-  video.style.cssText="display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:contain!important;opacity:.86!important;filter:drop-shadow(0 0 14px #ffb33d99)!important;animation:none!important;border:0!important;border-radius:0!important;background:transparent!important;pointer-events:none!important";
-  label.style.cssText="position:absolute!important;z-index:2!important;left:50%!important;bottom:3px!important;transform:translateX(-50%)!important;max-width:92%!important;padding:3px 10px!important;border:1px solid #ffe0a088!important;border-radius:12px!important;background:#21150788!important;color:#fff4d0!important;font-size:10px!important;font-weight:900!important;white-space:nowrap!important;opacity:.9!important;animation:none!important;pointer-events:none!important";
-  underSeats.append(video,label);document.body.append(underSeats);
- }else{
-  video.style.cssText="position:fixed;z-index:10080;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);max-height:72vh;object-fit:contain;border:2px solid #ffc94a;border-radius:18px;background:#09040d;box-shadow:0 0 22px #ffb33d,0 0 55px #d8792b99;pointer-events:none";
-  label.style.cssText="position:fixed;z-index:10081;left:50%;top:calc(50% + min(36vh,210px) + 12px);transform:translateX(-50%);max-width:90vw;padding:8px 16px;border:1px solid #ffe0a0;border-radius:14px;background:linear-gradient(100deg,#39200c,#a45b19,#39200c);color:#fff4d0;font-weight:950;font-size:15px;text-align:center;box-shadow:0 0 16px #e5a33f99;pointer-events:none";
-  document.body.append(video,label);
- }
- const cleanup=()=>{video.pause();video.removeAttribute("src");video.load();if(underSeats)underSeats.remove();else{video.remove();label.remove();}};
+ const vip1Style=vipLevel===1;
+ video.style.cssText="position:fixed;z-index:12010;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);max-height:72vh;object-fit:contain;"+(vip1Style?"opacity:.52!important;animation:none!important;border:0;background:transparent;box-shadow:0 0 18px #ffb33d66;":"border:2px solid #ffc94a;border-radius:18px;background:#09040d;box-shadow:0 0 22px #ffb33d,0 0 55px #d8792b99;")+"pointer-events:none";
+ label.style.cssText="position:fixed;z-index:12011;left:50%;top:calc(50% + min(36vh,210px) + 12px);transform:translateX(-50%);max-width:90vw;padding:"+(vip1Style?"6px 13px":"8px 16px")+";border:1px solid #ffe0a0;border-radius:14px;background:"+(vip1Style?"#39200c88":"linear-gradient(100deg,#39200c,#a45b19,#39200c)")+";color:#fff4d0;font-weight:950;font-size:"+(vip1Style?"12px":"15px")+";text-align:center;box-shadow:0 0 16px #e5a33f66;pointer-events:none;"+(vip1Style?"opacity:.72;animation:none":"");
+ document.body.append(video,label);
+ const cleanup=()=>{video.pause();video.removeAttribute("src");video.load();video.remove();label.remove();};
  video.addEventListener("ended",cleanup,{once:true});
  video.addEventListener("error",()=>{console.warn("VIP entrance video failed to load",itemCode);cleanup();},{once:true});
- video.play().catch(error=>{console.warn("VIP entrance autoplay blocked; keeping VIP visual mounted",error);});
+ video.play().catch(error=>{console.warn("VIP entrance autoplay blocked",error);cleanup();});
  setTimeout(()=>{if(video.isConnected)cleanup();},12000);
 }
 function showEntryVideoEntrance(person,itemCode){
