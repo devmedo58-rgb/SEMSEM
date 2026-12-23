@@ -1619,12 +1619,22 @@ function renderRoomRelationshipBanners(people){
   if(one<0||two<0||Math.abs(one-two)!==1)continue;
   const first=Math.min(one,two),seat=seats[first];if(!seat)continue;
   const makeAvatar=(identity)=>{const person=people.find(p=>p?.identity===identity);const profile=participantProfiles.get(identity)||{};const img=document.createElement("img");img.className="relationship-seat-avatar";img.alt="";img.src=profile.avatar_url||person?.avatarUrl||"";if(!img.src)img.style.visibility="hidden";return img;};
-  const banner=document.createElement("div");banner.className="relationship-seat-banner";banner.setAttribute("aria-label",relationshipTypeLabelsRoom(relation.relationship_type));
-  banner.append(makeAvatar(relation.user_one));
-  const center=document.createElement("span");center.className="relationship-seat-center";
-  const clap=document.createElement("span");clap.className="relationship-seat-clap";clap.textContent="👏";
-  const label=document.createElement("span");label.className="relationship-seat-label";label.textContent=relationshipTypeLabelsRoom(relation.relationship_type);
-  center.append(clap,label);banner.append(center,makeAvatar(relation.user_two));seat.append(banner);
+  if(relation.relationship_type==="cp"){
+   const effect=document.createElement("video");effect.className="relationship-cp-video";
+   effect.src="https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/CP.mp4?v=20261223-032206";
+   effect.autoplay=true;effect.loop=true;effect.muted=true;effect.playsInline=true;effect.preload="auto";
+   effect.setAttribute("aria-hidden","true");effect.setAttribute("playsinline","");
+   effect.style.cssText="position:absolute;z-index:15;left:50%;top:0;transform:translateX(-50%);width:calc(200% + 18px);height:66px;object-fit:contain;pointer-events:none;mix-blend-mode:screen;overflow:visible";
+   effect.addEventListener("error",()=>effect.remove(),{once:true});effect.play().catch(()=>{});
+   seat.append(effect);
+  }else{
+   const banner=document.createElement("div");banner.className="relationship-seat-banner";banner.setAttribute("aria-label",relationshipTypeLabelsRoom(relation.relationship_type));
+   banner.append(makeAvatar(relation.user_one));
+   const center=document.createElement("span");center.className="relationship-seat-center";
+   const clap=document.createElement("span");clap.className="relationship-seat-clap";clap.textContent="👏";
+   const label=document.createElement("span");label.className="relationship-seat-label";label.textContent=relationshipTypeLabelsRoom(relation.relationship_type);
+   center.append(clap,label);banner.append(center,makeAvatar(relation.user_two));seat.append(banner);
+  }
  }
 }
 
