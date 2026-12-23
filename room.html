@@ -423,12 +423,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 </div>
 <div class="gift-send"><select id="giftRecipient"><option value="">اختار العضو اللي هتبعتله الهدية</option></select><button id="sendGiftBtn">إرسال الهدية 🎁</button></div>
 <section class="gift-inventory" id="giftInventory"><h3>🎒 شنطة هدايا المدفع</h3><div class="inventory-items" id="giftInventoryItems">ادخل الغرفة لعرض هداياك.</div><div class="inventory-send-row"><button id="sendInventoryGiftBtn" type="button">إرسال الهدية المختارة للعضو المحدد 🎁</button></div></section></section></div>
-<section class="red-envelope-room-card" id="redEnvelopeRoomCard" hidden>
-<div class="red-envelope-visual" aria-hidden="true">🧧</div>
-<h3>🎁 صندوق العملات وصل!</h3>
-<p id="redEnvelopeRoomMeta">اضغط OPEN وخد نصيبك العشوائي من العملات 💎</p>
-<button type="button" class="red-envelope-open" id="redEnvelopeOpenBtn">OPEN 🧧</button>
-</section>
+<div id="redEnvelopeRoomCards" class="red-envelope-room-cards" aria-live="polite"></div>
  <div class="chat-reply-preview" id="chatReplyPreview"><span id="chatReplyLabel"></span><button type="button" id="cancelChatReply" aria-label="إلغاء الرد">×</button></div>
  <div class="chat-input"><input id="chatText" placeholder="اكتب رسالة..." maxlength="180"><button id="sendBtn">إرسال</button></div>
 </div>
@@ -747,7 +742,6 @@ async function recordRoomPresence(eventType,person){if(!person?.identity||!perso
 async function loadRoomChatHistory(){try{const result=await callWallet("room_chat_history");const data=result.events||[];feedEl.innerHTML="";data.forEach(renderRoomHistoryEvent);if(!data.length)feedEl.innerHTML="<p>💜 بداية سجل الغرفة</p>";}catch(error){console.warn("Room chat history load failed",error);addFeed("تعذر تحميل سجل الشات المحفوظ: "+String(error?.message||""));}}
 function addJoinFeed(person){const event={event_type:"join",actor_name:participantLabel(person),actor_id:person.identity,created_at:new Date().toISOString()};if(person?.identity===myIdentity()){recordRoomHistoryEvent(event);return;}const p=document.createElement("p");p.className="room-presence-event";p.textContent="💜 "+event.actor_name+" انضم إلى الروم";feedEl.prepend(p);while(feedEl.children.length>100)feedEl.lastElementChild.remove();}
 function cannonLevelLabel(level){return ({1:"500 ألف",2:"المليون",3:"المليون ونص",4:"4 مليون"})[Number(level)]||String(level||"الغرفة");}
-let currentRedEnvelopeId=null;
 function closeRedEnvelopeModal(){
  const overlay=document.getElementById("redEnvelopeOverlay");
  overlay?.classList.remove("show");overlay?.setAttribute("aria-hidden","true");
@@ -757,23 +751,14 @@ function openRedEnvelopeModal(){
  const overlay=document.getElementById("redEnvelopeOverlay");
  overlay?.classList.add("show");overlay?.setAttribute("aria-hidden","false");
 }
-function renderRedEnvelopeCard(data){
- const card=document.getElementById("redEnvelopeRoomCard");
- const meta=document.getElementById("redEnvelopeRoomMeta");
- const button=document.getElementById("redEnvelopeOpenBtn");
- if(!card||!meta||!button)return;
- if(!data||!data.envelopeId||data.claimed||data.status==="completed"||data.status==="expired"||Number(data.remaining)<=0){
-  card.hidden=true;currentRedEnvelopeId=null;return;
- }
- currentRedEnvelopeId=data.envelopeId;
- card.hidden=false;
- meta.textContent="الصندوق: "+Number(data.total||0).toLocaleString("en-US")+" 💎 — المتبقي "+Number(data.remaining||0).toLocaleString("en-US")+" 💎 — فتحه "+Number(data.claimCount||0)+"/"+Number(data.maxClaims||30);
- button.disabled=!!data.claimed||Number(data.remaining)<=0;
- button.textContent=data.claimed?"✅ استلمت نصيبك":"OPEN 🧧";
+function renderRedEnvelopeCards(items){
+ const host=document.getElementById("redEnvelopeRoomCards");if(!host)return;
+ const visible=(Array.isArray(items)?items:[]).filter(x=>x&&!x.claimed&&x.status==="open"&&Number(x.remaining)>0);
+ host.innerHTML=visible.map(data=>'<section class="red-envelope-room-card" data-envelope-card="'+data.envelopeId+'"><div class="red-envelope-visual" aria-hidden="true">🧧</div><h3>🎁 صندوق العملات وصل!</h3><p>الصندوق: '+Number(data.total||0).toLocaleString("en-US")+' 💎 — المتبقي '+Number(data.remaining||0).toLocaleString("en-US")+' 💎 — فتحه '+Number(data.claimCount||0)+'/'+Number(data.maxClaims||30)+'</p><button type="button" class="red-envelope-open" data-claim-envelope="'+data.envelopeId+'">OPEN 🧧</button></section>').join("");
 }
 async function loadActiveRedEnvelope(){
  if(!joined)return;
- try{const data=await callWallet("red_envelope_state");renderRedEnvelopeCard(data.envelope||null);}
+ try{const data=await callWallet("red_envelope_state");renderRedEnvelopeCards(data.envelopes||[]);}
  catch(error){console.warn("Red envelope state unavailable",error);}
 }
 async function createRedEnvelope(amount){
@@ -786,22 +771,22 @@ async function createRedEnvelope(amount){
   const data=await callWallet("red_envelope_create",{amount:Number(amount),maxClaims});
   balance=Number.isFinite(Number(data.balance))?Number(data.balance):balance;updateWallet();publishMyBalance();await loadWalletHistory();
   closeRedEnvelopeModal();
-  renderRedEnvelopeCard({envelopeId:data.envelopeId,total:data.total,remaining:data.total,claimCount:0,maxClaims:Number(data.maxClaims)||30});
+  await loadActiveRedEnvelope();
   updateStatus("🧧 رميت صندوق "+Number(data.total).toLocaleString("en-US")+" كوين في الروم!");
  }catch(error){updateStatus(error?.message||"تعذر رمي صندوق العملات");}
  finally{buttons.forEach(b=>b.disabled=false);}
 }
-async function claimRedEnvelope(){
- if(!joined||!currentRedEnvelopeId){updateStatus("مفيش صندوق مفتوح دلوقتي");return;}
- const button=document.getElementById("redEnvelopeOpenBtn");if(button)button.disabled=true;
+async function claimRedEnvelope(envelopeId,button){
+ if(!joined||!envelopeId){updateStatus("مفيش صندوق مفتوح دلوقتي");return;}
+ if(button)button.disabled=true;
  try{
-  const data=await callWallet("red_envelope_claim",{envelopeId:currentRedEnvelopeId});
+  const data=await callWallet("red_envelope_claim",{envelopeId});
   if(data.error)throw new Error(data.error);
   balance=Number(data.balance)||balance;updateWallet();publishMyBalance();
   await loadWalletHistory();await loadActiveRedEnvelope();
   updateStatus("🎉 مبروك! أخدت "+Number(data.amount||0).toLocaleString("en-US")+" كوين من الصندوق.");
  }catch(error){updateStatus(error?.message||"تعذر فتح الصندوق");await loadActiveRedEnvelope();}
- finally{if(button&&!button.disabled)button.disabled=false;}
+ finally{if(button&&button.isConnected)button.disabled=false;}
 }
 function showRedEnvelopeBanner(event){
  const data=event?.payload||event||{},roomId=String(data.roomId||"");
@@ -810,7 +795,7 @@ function showRedEnvelopeBanner(event){
  banner.textContent="🧧 صندوق عملات "+Number(data.total||0).toLocaleString("en-US")+" 💎 في "+String(data.roomTitle||"غرفة صوتية")+" — دوس هنا وادخل الروم!";
  banner.classList.add("show");
  banner.onclick=()=>{if(roomId===roomName){banner.classList.remove("show");return;}location.href="room.html?room="+encodeURIComponent(roomId)+"&autojoin=1&redEnvelope="+encodeURIComponent(String(data.envelopeId||""));};
- if(roomId===roomName)renderRedEnvelopeCard({envelopeId:data.envelopeId,total:data.total,remaining:data.total,claimCount:0,maxClaims:Number(data.maxClaims)||30});
+ if(roomId===roomName)loadActiveRedEnvelope();
  if(globalBannerTimer)clearTimeout(globalBannerTimer);globalBannerTimer=setTimeout(()=>banner.classList.remove("show"),30000);
 }
 function showCannonBlast(level){
@@ -2002,7 +1987,7 @@ adminMenuButton?.addEventListener("click",()=>{
 document.getElementById("closeRedEnvelope")?.addEventListener("click",closeRedEnvelopeModal);
 document.getElementById("redEnvelopeOverlay")?.addEventListener("click",e=>{if(e.target===e.currentTarget)closeRedEnvelopeModal();});
 document.querySelectorAll("[data-red-envelope-amount]").forEach(btn=>btn.addEventListener("click",()=>createRedEnvelope(Number(btn.dataset.redEnvelopeAmount))));
-document.getElementById("redEnvelopeOpenBtn")?.addEventListener("click",claimRedEnvelope);
+document.getElementById("redEnvelopeRoomCards")?.addEventListener("click",event=>{const button=event.target.closest("[data-claim-envelope]");if(button)claimRedEnvelope(button.dataset.claimEnvelope,button);});
 document.getElementById("sendGiftBtn").addEventListener("click",sendGift);
 document.getElementById("sendInventoryGiftBtn").addEventListener("click",sendInventoryGift);
 document.getElementById("transferBtn").addEventListener("click",transferCoins);
