@@ -1887,7 +1887,7 @@ async function joinRoom(){
    loadWallet(),loadActiveRedEnvelope(),loadCannonState(),loadGiftInventory(),
    callMicControl("sync_permissions").catch(syncError=>{console.warn("Initial microphone permission sync failed",syncError);}),
    refreshMicStatus(),refreshRoomLock(),...(isHost?[refreshMicRequests()]:[]),
-   (async()=>{if(!invisibleEntryByIdentity.has(myIdentity())){await recordRoomPresence("join",room.localParticipant);await playMemberEntrance(room.localParticipant);}})()
+   (async()=>{await refreshRoomCosmeticEffects();if(!invisibleEntryByIdentity.has(myIdentity())){await recordRoomPresence("join",room.localParticipant);await playMemberEntrance(room.localParticipant);}})()
   ];
   for(const person of room.remoteParticipants.values())sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[person.identity]).catch(()=>{});
   // Do not make the user wait for chat, wallet, cosmetics and other secondary data after LiveKit connects.
