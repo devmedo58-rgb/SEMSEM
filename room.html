@@ -62,11 +62,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .emoji-choice{min-height:67px;border-radius:12px;background:transparent;font-size:39px;display:grid;place-items:center}.emoji-choice:active{background:#ffffff18;transform:scale(.96)}
 .seat .avatar{overflow:visible}
 .mic-effect-ring{position:absolute;inset:-8px;border:3px solid;border-radius:50%;pointer-events:none;z-index:6;box-sizing:border-box}
-.mic-effect-ring.mic_fire{border-color:#ff8a36;box-shadow:0 0 7px 3px #ff5a1f,0 0 16px 5px #ff9d36;animation:micFireAura .85s ease-in-out infinite alternate}
-.mic-effect-ring.mic_ice{border-color:#8ceaff;box-shadow:0 0 7px 3px #42cfff,0 0 16px 5px #83eaff;animation:micIceAura 1.2s ease-in-out infinite alternate}
 .mic-effect-ring.vip19_redgreen_ring{inset:-11px;border:4px solid #a7192b;border-top-color:#e84b45;border-right-color:#082f24;border-bottom-color:#146344;border-left-color:#0b4b34;border-radius:50%;background:transparent;box-shadow:0 0 9px 3px #a7192b99,0 0 18px 5px #0c593b99;animation:vip19RedGreenSpin 2.1s linear infinite}
 @keyframes vip19RedGreenSpin{0%{transform:rotate(0deg) scale(.98);filter:brightness(.9)}50%{transform:rotate(180deg) scale(1.07);filter:brightness(1.35)}100%{transform:rotate(360deg) scale(.98);filter:brightness(.9)}}
-.mic-effect-ring.mic_neon{border-color:#45ffe0;box-shadow:0 0 7px 3px #19eacb,0 0 17px 6px #20b9ff;animation:micNeonAura 1s linear infinite}.mic-effect-ring.vip16_mic_effect{border:4px solid #f5d77b;background:conic-gradient(from 0deg,#fff0a6,#9d5cff,#40e5ff,#ff65c9,#fff0a6);box-shadow:0 0 8px 4px #f5d77b,0 0 20px 8px #c76cff,0 0 30px 12px #42dfff88;animation:vip16MicAura 1.6s linear infinite}
+.mic-effect-ring.vip16_mic_effect{border:4px solid #f5d77b;background:conic-gradient(from 0deg,#fff0a6,#9d5cff,#40e5ff,#ff65c9,#fff0a6);box-shadow:0 0 8px 4px #f5d77b,0 0 20px 8px #c76cff,0 0 30px 12px #42dfff88;animation:vip16MicAura 1.6s linear infinite}
 .room-entrance-effect{position:fixed;z-index:12000;left:50%;top:31%;transform:translate(-50%,-18px) scale(.78);opacity:0;pointer-events:none;width:min(440px,94vw);min-width:0;max-width:94vw;padding:10px 13px;border-radius:17px;text-align:center;background:linear-gradient(100deg,#21102e 0%,#68421a 24%,#f4d47a 49%,#68421a 74%,#21102e 100%);border:2px solid #ffe8a4;box-shadow:0 0 12px #ffe08a,0 0 32px #d99a39aa,0 12px 40px #000b;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:9px;overflow:hidden}
 .room-entrance-effect:before{content:"";position:absolute;inset:2px;border:1px solid #fff0b5;border-radius:12px;pointer-events:none;opacity:.8}
 .room-entrance-effect:after{content:"";position:absolute;top:-50%;left:-35%;width:22%;height:200%;background:linear-gradient(90deg,transparent,#fff9c8aa,transparent);transform:rotate(22deg);animation:roomEntryShine 1.8s ease-in-out infinite;pointer-events:none}
@@ -87,9 +85,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 .room-entrance-effect.shadow{background:radial-gradient(circle,#39205c,#080611 75%);border-color:#8b67bd;box-shadow:0 0 35px #6840a8}
 .room-entrance-effect.dragon{border-color:#ff7548;background:linear-gradient(145deg,#4b1717,#140609);box-shadow:0 0 28px #ff512f,0 0 70px #ff512f66}.room-entrance-effect.vip{border-color:#f7d47b;background:linear-gradient(145deg,#513b12,#151006);box-shadow:0 0 30px #f7d47b,0 0 70px #d59b3866}.seat .avatar.vip-headframe{outline:3px solid #f4cf69;outline-offset:3px;box-shadow:0 0 0 6px #6b4a18,0 0 22px #f4cf69aa}
 @keyframes roomEntranceShow{0%{opacity:0;transform:translate(-50%,-25px) scale(.65)}18%{opacity:1;transform:translate(-50%,0) scale(1.06)}30%,78%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-12px) scale(.92)}}
-@keyframes micFireAura{from{transform:scale(.97);filter:brightness(.9)}to{transform:scale(1.08);filter:brightness(1.35)}}
-@keyframes micIceAura{from{transform:scale(1);filter:brightness(.85)}to{transform:scale(1.06);filter:brightness(1.35)}}
-@keyframes micNeonAura{0%{transform:rotate(0deg) scale(1)}50%{transform:rotate(180deg) scale(1.06)}100%{transform:rotate(360deg) scale(1)}}@keyframes vip16MicAura{0%{transform:rotate(0deg) scale(.98);filter:hue-rotate(0deg) brightness(1)}50%{transform:rotate(180deg) scale(1.1);filter:hue-rotate(90deg) brightness(1.45)}100%{transform:rotate(360deg) scale(.98);filter:hue-rotate(180deg) brightness(1)}}.seat .avatar.vip16-headframe{outline:4px solid #f4d77d;outline-offset:4px;box-shadow:0 0 0 7px #56318a,0 0 18px 7px #f4d77d,0 0 30px 10px #b85cffaa;}
+to{transform:scale(1.08);filter:brightness(1.35)}}
+to{transform:scale(1.06);filter:brightness(1.35)}}
+50%{transform:rotate(180deg) scale(1.06)}100%{transform:rotate(360deg) scale(1)}}@keyframes vip16MicAura{0%{transform:rotate(0deg) scale(.98);filter:hue-rotate(0deg) brightness(1)}50%{transform:rotate(180deg) scale(1.1);filter:hue-rotate(90deg) brightness(1.45)}100%{transform:rotate(360deg) scale(.98);filter:hue-rotate(180deg) brightness(1)}}.seat .avatar.vip16-headframe{outline:4px solid #f4d77d;outline-offset:4px;box-shadow:0 0 0 7px #56318a,0 0 18px 7px #f4d77d,0 0 30px 10px #b85cffaa;}
 .seat-emoji-reaction{position:absolute;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);font-size:43px;line-height:1;white-space:nowrap;pointer-events:none;filter:drop-shadow(0 3px 5px #0009);animation:seatEmojiPop 7s ease-out forwards}
 @keyframes seatEmojiPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.35)}8%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}18%{transform:translate(-50%,-50%) scale(1)}88%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(.82)}}
 
@@ -1074,7 +1072,7 @@ async function refreshRoomCosmeticEffects(){
   const data=await callWallet("room_cosmetic_effects");
   (data.effects||[]).forEach(effect=>{
    if(!effect.user_id)return;
-   if(effect.category==="mic_effect"&&["mic_fire","mic_ice","mic_neon","vip16_mic_effect"].includes(effect.item_code))micCosmeticsByIdentity.set(effect.user_id,effect.item_code);
+   if(effect.category==="mic_effect"&&["vip16_mic_effect"].includes(effect.item_code))micCosmeticsByIdentity.set(effect.user_id,effect.item_code);
    if(effect.category==="vip19_mic_ring"&&effect.item_code==="vip19_redgreen_ring")vip19RedGreenRingsByIdentity.add(effect.user_id);
    if(effect.category==="vip_entrance"&&(effect.item_code==="entrance_vip1_tiger"||/^vip_entrance_(?:[2-9]|1[0-9]|20)$/.test(effect.item_code)))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);else if(effect.category==="entrance"&&/^noble_entrance_[1-5]$/.test(effect.item_code))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);
    if(effect.category==="chat_bubble"&&["bubble_gold","bubble_rainbow","bubble_royal","vip_bubble_2"].includes(effect.item_code)&&!chatBubbleCosmeticsByIdentity.has(effect.user_id))chatBubbleCosmeticsByIdentity.set(effect.user_id,effect.item_code);
