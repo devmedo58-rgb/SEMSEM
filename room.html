@@ -1076,7 +1076,7 @@ async function refreshRoomCosmeticEffects(){
    if(!effect.user_id)return;
    if(effect.category==="mic_effect"&&["mic_fire","mic_ice","mic_neon","vip16_mic_effect"].includes(effect.item_code))micCosmeticsByIdentity.set(effect.user_id,effect.item_code);
    if(effect.category==="vip19_mic_ring"&&effect.item_code==="vip19_redgreen_ring")vip19RedGreenRingsByIdentity.add(effect.user_id);
-   if(effect.category==="vip_vehicle"&&/^vip18_vehicle_(sport|luxury|supercar|royal)$/.test(effect.item_code))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);else if((effect.category==="vip_entrance"&&["entrance_vip1_tiger","vip_entrance_2","vip_entrance_3","vip_entrance_4"].includes(effect.item_code))||(effect.category==="entrance"&&(["entrance_spark","entrance_shadow","entrance_dragon","entrance_vip1_tiger","vip_entrance_4"].includes(effect.item_code)||/^noble_entrance_[1-5]$/.test(effect.item_code)))&&!entranceCosmeticsByIdentity.has(effect.user_id))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);
+   if(effect.category==="vip_vehicle"&&/^vip18_vehicle_(sport|luxury|supercar|royal)$/.test(effect.item_code)){if(!entranceCosmeticsByIdentity.has(effect.user_id))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);}else if(effect.category==="vip_entrance"&&(effect.item_code==="entrance_vip1_tiger"||/^vip_entrance_(?:[2-9]|1[0-9]|20)$/.test(effect.item_code)))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);else if(effect.category==="entrance"&&(["entrance_spark","entrance_shadow","entrance_dragon","entrance_vip1_tiger","vip_entrance_4"].includes(effect.item_code)||/^noble_entrance_[1-5]$/.test(effect.item_code))&&!entranceCosmeticsByIdentity.has(effect.user_id))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);
    if(effect.category==="chat_bubble"&&["bubble_gold","bubble_rainbow","bubble_royal","vip_bubble_2"].includes(effect.item_code)&&!chatBubbleCosmeticsByIdentity.has(effect.user_id))chatBubbleCosmeticsByIdentity.set(effect.user_id,effect.item_code);
     if(effect.category==="frame"&&["vip_frame_1","vip_frame_16"].includes(effect.item_code))vipFramesByIdentity.set(effect.user_id,effect.item_code);
    if(effect.category==="vip_card_background"&&["vip_card_background_17","vip_card_background_20"].includes(effect.item_code))vipCardBackgroundByIdentity.add(effect.user_id);
@@ -1305,7 +1305,7 @@ async function playMemberEntrance(person){
  if(!person?.identity)return;
  try{
   const selected=entranceCosmeticsByIdentity.get(person.identity);
-  if(selected==="entrance_vip1_tiger"||/^vip_entrance_[2-4]$/.test(selected||"")){showVipVideoEntrance(person,selected);return;}
+  if(selected==="entrance_vip1_tiger"||/^vip_entrance_(?:[2-9]|1[0-9]|20)$/.test(selected||"")){showVipVideoEntrance(person,selected);return;}
   // Entrance animations only play when an entrance item is explicitly equipped.
   // Noble level alone must not override a user's Backpack disable choice.
   const nobleMatch=selected?.match(/^noble_entrance_([1-5])$/);
@@ -1320,9 +1320,7 @@ async function playMemberEntrance(person){
 function showVipVideoEntrance(person,itemCode){
  const urls={
   entrance_vip1_tiger:"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/Dewa_perang___Gambar_sayap%2C_Binatang_buas%2C_Harimau_animasi%281080P%29.mp4",
-  vip_entrance_2:"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/vip2.mp4",
-  vip_entrance_3:"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/vip3.mp4",
-  vip_entrance_4:"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/vip4.mp4"
+  ...Object.fromEntries(Array.from({length:19},(_,index)=>{const level=index+2;return ["vip_entrance_"+level,"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/vip"+level+".mp4"];}))
  };
  const vipLevel=itemCode==="entrance_vip1_tiger"?1:Number(itemCode.split("_").pop());
  const videoUrl=urls[itemCode];if(!videoUrl)return;
