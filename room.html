@@ -728,7 +728,7 @@ async function loadGiftInventory(){
   });
  }catch(error){console.warn("Gift inventory refresh failed",error);}
 }
-let selectedCannonLevel=null;
+let selectedCannonLevel=null,cannonPanelOpen=false;
 function renderCannonState(cannons){
  const box=document.getElementById("cannonList"),shortcuts=document.getElementById("cannonShortcuts"),panel=document.getElementById("cannonPanel"),title=document.getElementById("cannonPanelTitle");
  if(!box||!shortcuts||!panel)return;
@@ -738,16 +738,15 @@ function renderCannonState(cannons){
  if(!selectedCannonLevel||!cannons.some(c=>Number(c.level)===Number(selectedCannonLevel)))selectedCannonLevel=Number(cannons[0].level);
  cannons.forEach(c=>{
   const level=Number(c.level),btn=document.createElement("button");btn.type="button";btn.className="cannon-shortcut"+(level===selectedCannonLevel?" active":"");
-  btn.textContent="💥 "+(labels[level]||level);btn.setAttribute("aria-expanded",String(level===selectedCannonLevel&&!panel.hidden));
+  btn.textContent="💥 "+(labels[level]||level);btn.setAttribute("aria-expanded",String(level===selectedCannonLevel&&cannonPanelOpen));
   btn.addEventListener("click",()=>{
-   if(Number(selectedCannonLevel)===level&&!panel.hidden){panel.hidden=true;btn.classList.remove("active");btn.setAttribute("aria-expanded","false");return;}
-   selectedCannonLevel=level;renderCannonState(cannons);
+   if(Number(selectedCannonLevel)===level&&cannonPanelOpen){cannonPanelOpen=false;}else{selectedCannonLevel=level;cannonPanelOpen=true;}renderCannonState(cannons);
   });
   shortcuts.append(btn);
  });
  const selected=cannons.find(c=>Number(c.level)===Number(selectedCannonLevel));
  title.textContent="💥 مدفع "+(labels[selected.level]||selected.level);
- panel.hidden=false;
+ panel.hidden=!cannonPanelOpen;
  cannons.forEach(c=>{
   if(Number(c.level)!==Number(selectedCannonLevel))return;
   const threshold=Math.max(1,Number(c.threshold)||1),progress=Math.max(0,Number(c.progress)||0),pct=Math.min(100,(progress/threshold)*100);
