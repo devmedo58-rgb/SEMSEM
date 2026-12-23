@@ -384,7 +384,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <button type="button" class="tool-tile manager-only" data-room-tool="pk"><b>⚔️</b>PK</button>
 <button type="button" class="tool-tile" data-room-tool="red-envelope"><b>🧧</b>Red Envelope</button>
 <button type="button" class="tool-tile" data-room-tool="games"><b>🎮</b>Game Center</button>
-<button type="button" class="tool-tile manager-only" data-room-tool="lottery"><b>🎰</b>Lottery</button>
+
 <button type="button" class="tool-tile manager-only" data-room-tool="clean-text"><b>🧹</b>Clean Text</button>
 <button type="button" class="tool-tile manager-only" data-room-tool="music"><b>🎵</b>Music</button>
 <button type="button" class="tool-tile" data-room-tool="voice-effect"><b>🎚️</b>Voice Effect</button>
@@ -2452,7 +2452,7 @@ document.getElementById("voiceEffectList")?.addEventListener("click",event=>{
 const roomToolsOverlay=document.getElementById("roomToolsOverlay");
 function updateRoomToolsVisibility(){const memberTools=new Set(["red-envelope","games","voice-effect","visual-effect","share","sound","scoreboard"]);document.querySelectorAll("#roomToolsGrid .tool-tile").forEach(tile=>{const tool=tile.dataset.roomTool;const alwaysAllowed=memberTools.has(tool)||tile.id==="semsema-enable-push";tile.style.display=((tool==="pk"||tool==="background")?isRoomOwner:(isHost||isRoomOwner||alwaysAllowed))?"":"none";});}
 updateRoomToolsVisibility();
-const roomToolsNames={pk:"PK", "red-envelope":"Red Envelope",games:"Game Center",lottery:"Lottery","clean-text":"Clean Text",music:"Music","voice-effect":"Voice Effect","lock-room":"Lock Room","mic-mode":"Mic Mode",background:"Background","kick-record":"Kick Record","visual-effect":"Visual Effect",share:"Share",sound:"Sound",scoreboard:"Scoreboard"};
+const roomToolsNames={pk:"PK", "red-envelope":"Red Envelope",games:"Game Center","clean-text":"Clean Text",music:"Music","voice-effect":"Voice Effect","lock-room":"Lock Room","mic-mode":"Mic Mode",background:"Background","kick-record":"Kick Record","visual-effect":"Visual Effect",share:"Share",sound:"Sound",scoreboard:"Scoreboard"};
 function closeRoomTools(){roomToolsOverlay?.classList.remove("show");roomToolsOverlay?.setAttribute("aria-hidden","true");}
 async function openKickRecord(){
  if(!joined||!isHost){updateStatus("سجل الطرد متاح لصاحب الروم والأدمن فقط 👑");return;}
