@@ -1624,7 +1624,7 @@ function renderRoomRelationshipBanners(people){
    effect.src="https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/CP.mp4?v=20261223-032206";
    effect.autoplay=true;effect.loop=true;effect.muted=true;effect.playsInline=true;effect.preload="auto";
    effect.setAttribute("aria-hidden","true");effect.setAttribute("playsinline","");
-   effect.style.cssText="position:absolute;z-index:15;left:50%;top:0;transform:translateX(-50%);width:calc(200% + 18px);height:66px;object-fit:contain;pointer-events:none;mix-blend-mode:screen;overflow:visible";
+   effect.style.cssText="position:absolute;z-index:15;left:50%;top:2px;transform:translateX(-50%);width:calc(170% + 10px);height:52px;object-fit:contain;pointer-events:none;mix-blend-mode:screen;overflow:visible";
    effect.addEventListener("error",()=>effect.remove(),{once:true});effect.play().catch(()=>{});
    seat.append(effect);
   }else{
@@ -1638,8 +1638,9 @@ function renderRoomRelationshipBanners(people){
  }
 }
 
+let lastRelationshipSeatSignature="";
 function drawSeats(){
- seatsEl.innerHTML="";const people=participantsOnMic();countEl.textContent=String(people.filter(Boolean).length);const roomCountEl=document.getElementById("roomMemberCount");if(roomCountEl)roomCountEl.textContent=String(joined?visibleParticipants().length:0);
+ seatsEl.innerHTML="";const people=participantsOnMic();const relationshipSeatSignature=people.map(p=>p?.identity||"").join("|");const relationshipSeatsChanged=relationshipSeatSignature!==lastRelationshipSeatSignature;lastRelationshipSeatSignature=relationshipSeatSignature;countEl.textContent=String(people.filter(Boolean).length);const roomCountEl=document.getElementById("roomMemberCount");if(roomCountEl)roomCountEl.textContent=String(joined?visibleParticipants().length:0);
  for(let i=0;i<micSeatCount;i++){
   const person=people[i],seat=document.createElement("button");seat.type="button";
   const seatMuted=mutedMicSeats.has(i+1);
@@ -1678,7 +1679,7 @@ function drawSeats(){
  }
  renderRoomRelationshipBanners(people);
  renderGiftRecipients();renderTransferRecipients();if(isHost)renderManagerMembers();
- if(joined&&Date.now()-roomRelationshipsRefreshAt>30000)refreshRoomRelationships();
+ if(joined&&(relationshipSeatsChanged||Date.now()-roomRelationshipsRefreshAt>30000))refreshRoomRelationships(relationshipSeatsChanged);
 }
 async function handleEmptySeat(seatNumber){
  if(!room||!joined)return;
