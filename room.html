@@ -423,11 +423,13 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 /* Soft gold arrival animation for newly occupied microphone seats */
 .seat-arrival-pop{animation:seatArrivalLift .72s cubic-bezier(.2,.8,.2,1) both}
 .seat-arrival-avatar{animation:seatArrivalAvatar .78s cubic-bezier(.18,.85,.25,1) both;transform-origin:center;will-change:transform,filter}
+.seat-arrival-avatar::after{content:"";position:absolute;inset:-7px;border:2px solid #ffe08a;border-radius:50%;box-shadow:0 0 8px #ffd36a,0 0 17px #ffbd4c99;pointer-events:none;animation:seatArrivalHalo .82s ease-out both}
 .seat-arrival-name{animation:seatArrivalName .55s ease-out .12s both}
 @keyframes seatArrivalLift{0%{opacity:.55;transform:translateY(9px)}65%{opacity:1;transform:translateY(-3px)}100%{opacity:1;transform:translateY(0)}}
 @keyframes seatArrivalAvatar{0%{transform:scale(.62);filter:brightness(.65);box-shadow:0 0 0 0 #ffd36a00}58%{transform:scale(1.13);filter:brightness(1.35);box-shadow:0 0 0 5px #ffd36a88,0 0 25px 9px #ffbd4c99}100%{transform:scale(1);filter:brightness(1);box-shadow:0 0 15px #ffbf4566}}
+@keyframes seatArrivalHalo{0%{opacity:0;transform:scale(.68)}22%{opacity:1;transform:scale(1.04)}72%{opacity:.8;transform:scale(1.16)}100%{opacity:0;transform:scale(1.32)}}
 @keyframes seatArrivalName{0%{opacity:0;transform:translateY(5px)}100%{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){.seat-arrival-pop,.seat-arrival-avatar,.seat-arrival-name{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.seat-arrival-pop,.seat-arrival-avatar,.seat-arrival-avatar::after,.seat-arrival-name{animation:none!important}}
 
 /* Gentle fade-and-shrink when a member leaves a microphone seat */
 .seat-departure-overlay{animation:seatDepartureFade .48s cubic-bezier(.4,0,.8,.4) both!important;transform-origin:center center}
