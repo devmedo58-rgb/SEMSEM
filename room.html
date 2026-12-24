@@ -418,6 +418,15 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
  .seat .avatar,.seat:not(.occupied) .avatar{width:clamp(45px,13vw,54px);height:clamp(45px,13vw,54px)}
  .seat .seat-name{font-size:8px}
 }
+
+/* Soft gold arrival animation for newly occupied microphone seats */
+.seat-arrival-pop{animation:seatArrivalLift .72s cubic-bezier(.2,.8,.2,1) both}
+.seat-arrival-avatar{animation:seatArrivalAvatar .78s cubic-bezier(.18,.85,.25,1) both;transform-origin:center;will-change:transform,filter}
+.seat-arrival-name{animation:seatArrivalName .55s ease-out .12s both}
+@keyframes seatArrivalLift{0%{opacity:.55;transform:translateY(9px)}65%{opacity:1;transform:translateY(-3px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes seatArrivalAvatar{0%{transform:scale(.62);filter:brightness(.65);box-shadow:0 0 0 0 #ffd36a00}58%{transform:scale(1.13);filter:brightness(1.35);box-shadow:0 0 0 5px #ffd36a88,0 0 25px 9px #ffbd4c99}100%{transform:scale(1);filter:brightness(1);box-shadow:0 0 15px #ffbf4566}}
+@keyframes seatArrivalName{0%{opacity:0;transform:translateY(5px)}100%{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.seat-arrival-pop,.seat-arrival-avatar,.seat-arrival-name{animation:none!important}}
 </style>
 </head>
 <body>
@@ -1697,16 +1706,17 @@ function renderRoomRelationshipBanners(people){
 }
 
 let lastRelationshipSeatSignature="";
+let seatOccupantSnapshot=null;
 function drawSeats(){
- seatsEl.innerHTML="";const people=participantsOnMic();const relationshipSeatSignature=people.map(p=>p?.identity||"").join("|");const relationshipSeatsChanged=relationshipSeatSignature!==lastRelationshipSeatSignature;lastRelationshipSeatSignature=relationshipSeatSignature;countEl.textContent=String(people.filter(Boolean).length);const roomCountEl=document.getElementById("roomMemberCount");if(roomCountEl)roomCountEl.textContent=String(joined?visibleParticipants().length:0);
+ seatsEl.innerHTML="";const people=participantsOnMic();const nextSeatOccupants=new Map();const relationshipSeatSignature=people.map(p=>p?.identity||"").join("|");const relationshipSeatsChanged=relationshipSeatSignature!==lastRelationshipSeatSignature;lastRelationshipSeatSignature=relationshipSeatSignature;countEl.textContent=String(people.filter(Boolean).length);const roomCountEl=document.getElementById("roomMemberCount");if(roomCountEl)roomCountEl.textContent=String(joined?visibleParticipants().length:0);
  for(let i=0;i<micSeatCount;i++){
   const person=people[i],seat=document.createElement("button");seat.type="button";
   const seatMuted=mutedMicSeats.has(i+1);
    const seatLocked=seatMuted||(!micOpenForAll&&!person&&!openMicSeats.has(i+1));
-   if(person)seat.dataset.identity=person.identity;seat.className="seat"+(person?" occupied":"")+(pendingRequests.has(person?.identity)?" requested":"")+(seatLocked?" locked":"")+(seatMuted?" muted-seat":"");
+   if(person)seat.dataset.identity=person.identity;const seatJustArrived=!!person&&seatOccupantSnapshot!==null&&seatOccupantSnapshot.get(i)!==person.identity;if(person)nextSeatOccupants.set(i,person.identity);seat.className="seat"+(person?" occupied":"")+(seatJustArrived?" seat-arrival-pop":"")+(pendingRequests.has(person?.identity)?" requested":"")+(seatLocked?" locked":"")+(seatMuted?" muted-seat":"");
   seat.disabled=!joined;seat.setAttribute("aria-label",person?"عرض بروفايل "+participantLabel(person):"الصعود إلى المايك – المقعد "+(i+1));
   seat.addEventListener("click",()=>{if(person){showMicNobleCard(person,i+1);return;}if(isHost){showSeatAdminMenu(null,i+1);}else{handleEmptySeat(i+1);}});
-  const avatar=document.createElement("div");avatar.className="avatar";
+  const avatar=document.createElement("div");avatar.className="avatar"+(seatJustArrived?" seat-arrival-avatar":"");
    const savedProfile=person?participantProfiles.get(person.identity):null;
    if(person)avatar.dataset.nobleLevel=String(Math.max(0,Math.min(5,Number(savedProfile?.noble_level)||0)));
    const micEffect=person&&person.isMicrophoneEnabled&&activeSpeakerIdentities.has(person.identity)?micCosmeticsByIdentity.get(person.identity):null;
@@ -1725,7 +1735,7 @@ function drawSeats(){
   const vip19RingActive=!!person&&person.isMicrophoneEnabled&&activeSpeakerIdentities.has(person.identity)&&vip19RedGreenRingsByIdentity.has(person.identity);
   if(vip19RingActive){avatar.style.overflow="visible";const ring=document.createElement("span");ring.className="mic-effect-ring vip19_redgreen_ring";ring.setAttribute("aria-hidden","true");avatar.append(ring);}
   const num=document.createElement("span");num.className="seat-num";num.textContent=String(i+1);
-  const name=document.createElement("span");name.className="seat-name";if(person&&vipNameGlowByIdentity.has(person.identity))name.classList.add("vip-name-glow");name.textContent=person?participantLabel(person):(seatMuted?"المايك عليه ميوت 🔇":(seatLocked?"الميكروفون مقفول 🔒":(openMicSeats.has(i+1)?"مايك مفتوح 🎙️":"اضغط للصعود")));
+  const name=document.createElement("span");name.className="seat-name"+(seatJustArrived?" seat-arrival-name":"");if(person&&vipNameGlowByIdentity.has(person.identity))name.classList.add("vip-name-glow");name.textContent=person?participantLabel(person):(seatMuted?"المايك عليه ميوت 🔇":(seatLocked?"الميكروفون مقفول 🔒":(openMicSeats.has(i+1)?"مايك مفتوح 🎙️":"اضغط للصعود")));
   seat.append(avatar,num);
   if(person){const started=getSeatStartedAt(person.identity);const counter=document.createElement("span");counter.className="seat-counter";counter.dataset.identity=person.identity;counter.innerHTML='<span class="counter-time">⏱ '+formatSeatTime(Date.now()-started)+'</span> · <span class="counter-points">💎 '+(seatGiftPoints.get(person.identity)||0).toLocaleString("en-US")+'</span>';seat.append(counter);}
   seat.append(name);
@@ -1734,6 +1744,7 @@ function drawSeats(){
   else if(person){const mic=document.createElement("span");mic.className="mic-state";mic.textContent="🎙️";seat.append(mic);}
   seatsEl.append(seat);
  }
+ seatOccupantSnapshot=nextSeatOccupants;
  renderRoomRelationshipBanners(people);
  renderGiftRecipients();renderTransferRecipients();if(isHost)renderManagerMembers();
  if(joined&&(relationshipSeatsChanged||Date.now()-roomRelationshipsRefreshAt>30000))refreshRoomRelationships(relationshipSeatsChanged);
