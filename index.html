@@ -217,6 +217,10 @@ button{cursor:pointer}
 @keyframes splashLoad{0%{transform:translateX(-135%)}100%{transform:translateX(330%)}}
 @media(prefers-reduced-motion:reduce){#semsemaSplash:before,#semsemaSplash:after,.splash-emblem,.splash-emblem:before,.splash-loader:after{animation:none!important}}
 </style>
+
+<style id="semsema-auth-gate-style">
+.auth-card{max-height:calc(100dvh - 36px);overflow-y:auto}.auth-card .auth-google{background:linear-gradient(110deg,#f7cb69,#d99a35);color:#29133a}.auth-divider{text-align:center;color:#c9b6dc;font-size:11px;margin:13px 0 5px}.auth-methods{margin-bottom:4px}#authBox[data-required="true"]{z-index:100000;background:radial-gradient(ellipse at 50% 20%,#392052f5,#090411f7 78%)}#authBox[data-required="true"] .auth-card{border-color:#d6a34a;box-shadow:0 15px 55px #000b,0 0 25px #a33cff44}#authBox[data-required="true"] .auth-card .close{display:none!important}
+</style>
 </head>
 <body>
 <div id="semsemaSplash" role="status" aria-label="جاري تشغيل SemsemA Chat">
@@ -330,10 +334,19 @@ button{cursor:pointer}
   <div class="auth-card">
     <h3 id="authTitle">💜 حساب سمسم</h3>
     <p class="auth-status" id="authStatus">سجل دخولك أو أنشئ حساب جديد</p>
+    <div class="auth-methods">
+      <button type="button" class="auth-google" onclick="signInWithGoogle()">🌐 المتابعة باستخدام Google</button>
+      <div class="auth-divider">أو باستخدام البريد الإلكتروني</div>
+    </div>
     <input id="authEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
     <input id="authPassword" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="current-password">
-    <button id="signupButton" onclick="signUp()">إنشاء حساب</button>
-    <button id="signinButton" onclick="signIn()">تسجيل الدخول</button>
+    <button id="signupButton" onclick="signUp()">إنشاء حساب بالبريد</button>
+    <button id="signinButton" onclick="signIn()">تسجيل الدخول بالبريد</button>
+    <div class="auth-divider">أو باستخدام رقم الموبايل</div>
+    <input id="authPhone" type="tel" inputmode="tel" placeholder="رقم الموبايل مع مفتاح الدولة مثال +201xxxxxxxxx" autocomplete="tel">
+    <button id="sendPhoneOtpButton" onclick="sendPhoneOtp()">إرسال كود التحقق SMS</button>
+    <input id="authPhoneOtp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="اكتب كود التحقق" style="display:none">
+    <button id="verifyPhoneOtpButton" onclick="verifyPhoneOtp()" style="display:none">تأكيد الكود والدخول</button>
     <button id="openProfileButton" onclick="openProfile()" style="display:none;background:#d99a35;color:#29133a">فتح ملفي الشخصي</button>
     <button id="signoutButton" onclick="signOutUser()">تسجيل الخروج</button>
     <button class="close" onclick="closeAuth()">إغلاق</button>
@@ -1385,6 +1398,10 @@ async function updateAuthStatus(){
 }
 function showSessionStatus(session){
   const signedIn=!!session;
+  const authBox=document.getElementById('authBox');
+  const closeAuthButton=authBox?.querySelector('.auth-card .close');
+  if(authBox){authBox.style.display=signedIn?'none':'flex';authBox.dataset.required=signedIn?'false':'true';}
+  if(closeAuthButton)closeAuthButton.style.display=signedIn?'':'none';
   document.getElementById('signupButton').style.display=signedIn?'none':'block';
   document.getElementById('signinButton').style.display=signedIn?'none':'block';
   document.getElementById('signoutButton').style.display=signedIn?'block':'none';
@@ -1413,6 +1430,36 @@ async function signIn(){
   if(error){showMessage(error.message);return;}
   showMessage('تم تسجيل الدخول بنجاح ❤️');
 }
+
+async function signInWithGoogle(){
+ if(!supabaseClient){showMessage('خدمة الحسابات غير متاحة حالياً.');return;}
+ const {error}=await supabaseClient.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
+ if(error)showMessage('تعذر فتح Google: '+error.message);
+}
+async function sendPhoneOtp(){
+ if(!supabaseClient){showMessage('خدمة الحسابات غير متاحة حالياً.');return;}
+ const phone=document.getElementById('authPhone').value.trim();
+ if(!/^\+[1-9]\d{7,14}$/.test(phone)){showMessage('اكتب رقم الموبايل بصيغة دولية، مثال +201xxxxxxxxx');return;}
+ const btn=document.getElementById('sendPhoneOtpButton');btn.disabled=true;
+ const {error}=await supabaseClient.auth.signInWithOtp({phone});
+ btn.disabled=false;
+ if(error){showMessage('تعذر إرسال كود SMS: '+error.message);return;}
+ document.getElementById('authPhoneOtp').style.display='block';
+ document.getElementById('verifyPhoneOtpButton').style.display='block';
+ showMessage('بعتنالك كود التحقق على الموبايل. اكتبه هنا.');
+}
+async function verifyPhoneOtp(){
+ if(!supabaseClient)return;
+ const phone=document.getElementById('authPhone').value.trim();
+ const token=document.getElementById('authPhoneOtp').value.trim();
+ if(!token){showMessage('اكتب كود التحقق اللي وصلك.');return;}
+ const btn=document.getElementById('verifyPhoneOtpButton');btn.disabled=true;
+ const {error}=await supabaseClient.auth.verifyOtp({phone,token,type:'sms'});
+ btn.disabled=false;
+ if(error){showMessage('كود التحقق غير صحيح أو انتهت صلاحيته: '+error.message);return;}
+ showMessage('تم تسجيل الدخول بنجاح ❤️');
+}
+
 async function signOutUser(){
   if(!supabaseClient)return;
   const {error}=await supabaseClient.auth.signOut();
