@@ -450,10 +450,10 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
   <div class="roulette-form">
    <label class="roulette-field">نوع الرهان<select id="rouletteBetType"><option value="color">اللون – أحمر / أسود</option><option value="parity">فردي / زوجي</option><option value="half">1–18 / 19–36</option><option value="dozen">الدستة</option><option value="number">رقم محدد</option><option value="zero">الصفر الأخضر</option></select></label>
    <label class="roulette-field">اختيارك<select id="rouletteBetValue"></select></label>
-   <label class="roulette-field amount">قيمة الرهان (10 إلى 5,000 كوين)<input id="rouletteAmount" type="number" min="10" max="5000" step="10" value="100" inputmode="numeric"></label>
+   <label class="roulette-field amount">قيمة الرهان (10 إلى 1,000,000 كوين)<input id="rouletteAmount" type="number" min="10" max="1000000" step="10" value="100" inputmode="numeric"></label>
   </div>
   <button type="button" class="roulette-play" id="roulettePlay">🎯 لف العجلة</button>
-  <div class="roulette-rules"><b>المكافآت:</b> اللون أو فردي/زوجي أو النصف = 2× إجمالي الرهان، الدستة = 3×، الرقم المحدد أو الصفر = 36×. الصفر يخسر رهانات اللون والفردي/الزوجي والنصف والدستات. النتيجة عشوائية، والحد الأقصى للرهان 5,000 كوين.</div>
+  <div class="roulette-rules"><b>المكافآت:</b> اللون أو فردي/زوجي أو النصف = 2× إجمالي الرهان، الدستة = 3×، الرقم المحدد أو الصفر = 36×. الصفر يخسر رهانات اللون والفردي/الزوجي والنصف والدستات. النتيجة عشوائية، والحد الأقصى للرهان 1,000,000 كوين.</div>
   <div class="roulette-history" id="rouletteHistory"><b>📜 آخر جولاتك</b><div class="nav-muted">لسه مفيش جولات.</div></div>
  </section>
 </div>
@@ -954,7 +954,7 @@ function renderRouletteHistory(){
 document.getElementById("roulettePlay").addEventListener("click",async()=>{
  if(!joined||!currentUser){updateStatus("سجل دخولك وادخل الغرفة الأول");return;}
  const amount=Number(document.getElementById("rouletteAmount").value);
- if(!Number.isSafeInteger(amount)||amount<10||amount>5000){updateStatus("الرهان لازم يكون من 10 إلى 5,000 كوين");return;}
+ if(!Number.isSafeInteger(amount)||amount<10||amount>1000000){updateStatus("الرهان لازم يكون من 10 إلى 1,000,000 كوين");return;}
  const button=document.getElementById("roulettePlay"),type=rouletteBetType.value,value=rouletteBetValue.value;
  button.disabled=true;button.textContent="🎰 العجلة بتلف...";rouletteWheel.classList.remove("spinning");void rouletteWheel.offsetWidth;rouletteWheel.classList.add("spinning");
  try{
