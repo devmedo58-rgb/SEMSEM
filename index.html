@@ -219,7 +219,7 @@ button{cursor:pointer}
 </style>
 
 <style id="semsema-auth-gate-style">
-.auth-card{max-height:calc(100dvh - 36px);overflow-y:auto}.auth-card .auth-google{background:linear-gradient(110deg,#f7cb69,#d99a35);color:#29133a}.auth-divider{text-align:center;color:#c9b6dc;font-size:11px;margin:13px 0 5px}.auth-methods{margin-bottom:4px}#authBox[data-required="true"]{z-index:100000;background:radial-gradient(ellipse at 50% 20%,#392052f5,#090411f7 78%)}#authBox[data-required="true"] .auth-card{border-color:#d6a34a;box-shadow:0 15px 55px #000b,0 0 25px #a33cff44}#authBox[data-required="true"] .auth-card .close{display:none!important}
+.auth-card{max-height:calc(100dvh - 36px);overflow-y:auto}.auth-divider{text-align:center;color:#c9b6dc;font-size:11px;margin:13px 0 5px}.auth-methods{margin-bottom:4px}#authBox[data-required="true"]{z-index:100000;background:radial-gradient(ellipse at 50% 20%,#392052f5,#090411f7 78%)}#authBox[data-required="true"] .auth-card{border-color:#d6a34a;box-shadow:0 15px 55px #000b,0 0 25px #a33cff44}#authBox[data-required="true"] .auth-card .close{display:none!important}
 </style>
 </head>
 <body>
@@ -334,15 +334,8 @@ button{cursor:pointer}
   <div class="auth-card">
     <h3 id="authTitle">💜 حساب سمسم</h3>
     <p class="auth-status" id="authStatus">سجل دخولك أو أنشئ حساب جديد</p>
-    <div class="auth-methods">
-      <button type="button" class="auth-google" onclick="signInWithGoogle()">🌐 المتابعة باستخدام Google</button>
-      <div class="auth-divider">أو باستخدام البريد الإلكتروني</div>
-    </div>
-    <input id="authEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
-    <input id="authPassword" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="current-password">
-    <button id="signupButton" onclick="signUp()">إنشاء حساب بالبريد</button>
-    <button id="signinButton" onclick="signIn()">تسجيل الدخول بالبريد</button>
-    <div class="auth-divider">أو باستخدام رقم الموبايل</div>
+    <p class="auth-status">سجّل دخولك أو أنشئ حسابك باستخدام رقم الموبايل فقط.</p>
+    <div class="auth-divider">الدخول برقم الهاتف</div>
     <input id="authPhone" type="tel" inputmode="tel" placeholder="رقم الموبايل مع مفتاح الدولة مثال +201xxxxxxxxx" autocomplete="tel">
     <button id="sendPhoneOtpButton" onclick="sendPhoneOtp()">إرسال كود التحقق SMS</button>
     <input id="authPhoneOtp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="اكتب كود التحقق" style="display:none">
