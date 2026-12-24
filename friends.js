@@ -108,6 +108,7 @@ async function showProfile(person) {
   const user=await currentUser();
   const {data:profile,error}=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio").eq("id",person.id).maybeSingle(); if(error)throw error;
   const p=profile||person; const own=p.id===user.id; const followStats=await getFollowStats(p.id,user.id);
+  if(!own){try{const {error:visitError}=await supabase.from("profile_visits").insert({profile_id:p.id,visitor_id:user.id});if(visitError)console.warn("Profile visit could not be recorded:",visitError);}catch(visitError){console.warn("Profile visit could not be recorded:",visitError);}}
   content.replaceChildren(); title.textContent="👤 الملف الشخصي";
   const panel=card(); panel.classList.add("sp-profile");
   const avatar=safeUrl(p.avatar_url); if(avatar){const im=el("img","sp-avatar");im.src=avatar;im.alt="الصورة الشخصية";panel.append(im);}else panel.append(el("div","sp-avatar","👤"));
