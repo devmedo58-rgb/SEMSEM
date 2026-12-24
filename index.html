@@ -1788,6 +1788,7 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
  const overlay=document.getElementById("semsemaRoomOverlay"),frame=document.getElementById("semsemaRoomFrame"),bubble=document.getElementById("semsemaRoomBubble");
  if(!overlay||!frame||!bubble)return;
  bubble.addEventListener("click",()=>{overlay.classList.add("show");bubble.classList.remove("show");overlay.setAttribute("aria-hidden","false");});
+ window.semsemaMinimizeRoom=function(roomId){const overlay=document.getElementById("semsemaRoomOverlay"),bubble=document.getElementById("semsemaRoomBubble");if(!overlay||!bubble)return false;overlay.classList.remove("show");overlay.setAttribute("aria-hidden","true");bubble.classList.add("show");return true;};
  window.addEventListener("message",event=>{
   if(event.origin!==location.origin)return;
   if(event.source!==frame.contentWindow)return;
