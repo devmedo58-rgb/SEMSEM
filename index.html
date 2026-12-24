@@ -205,12 +205,6 @@ button{cursor:pointer}
  <button class="header-btn" id="semsema-enable-push" type="button" aria-label="تفعيل الإشعارات" title="تفعيل إشعارات SemsemA">🔔</button>
 </header>
 <main id="homeView" class="tab-view">
-<section class="hero">
- <div class="eyebrow">WELCOME TO THE ROYAL ROOM</div>
- <h2>مكانك وسط أصحابك<br>وصوتك مسموع 💜</h2>
- <p>ادخل غرفتك الصوتية، اتعرف على ناس جديدة، وعيش أحلى وقت مع مجتمع SemsemA.</p>
- <button class="hero-btn" onclick="openMyRoom()">ادخل اللوبي الرئيسي　←</button>
-</section>
 <div class="section-head"><h3>الغرف الصوتية</h3><span>اكتشف غرف SemsemA ✨</span></div>
 <div class="room-discovery">
  <div class="room-filters" role="tablist" aria-label="تصنيف الغرف">
@@ -1203,10 +1197,12 @@ function renderHomeRooms(){
  const meta=document.getElementById("roomListMeta");
  if(!list)return;
  const term=(document.getElementById("roomSearch")?.value||"").trim().toLocaleLowerCase();
- let visible=homeRoomsCache;
+ const lobby=homeRoomsCache.find(r=>r.room_id==="semsema-lobby");
+ let visible=homeRoomsCache.filter(r=>r.room_id!=="semsema-lobby");
  if(activeRoomFilter==="friends")visible=visible.filter(r=>homeFriendsCache.has(r.owner_id));
  if(activeRoomFilter==="following")visible=visible.filter(r=>homeFollowingCache.has(r.owner_id));
  if(term)visible=visible.filter(r=>(r.title||"").toLocaleLowerCase().includes(term)||(r.description||"").toLocaleLowerCase().includes(term)||(r.ownerName||"").toLocaleLowerCase().includes(term));
+ if(lobby)visible=[lobby,...visible];
  if(meta)meta.textContent=activeRoomFilter==="friends"?"غرف أصدقائك":activeRoomFilter==="following"?"غرف الأعضاء اللي بتتابعهم":"أحدث الغرف";
  list.innerHTML="";
  if(!visible.length){
