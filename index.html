@@ -196,8 +196,38 @@ button{cursor:pointer}
 .vip-crown{font-size:28px;color:#f8df8b}.vip-rank{font-size:54px;font-weight:1000;line-height:1.1;color:#f4d879;text-shadow:0 4px 20px #d6a84355}.vip-sub{font-size:11px;letter-spacing:2px;color:#cbb77e}.vip-exp{margin-top:13px;padding:11px;border-radius:13px;background:#050b08aa;border:1px solid #5f653e;font-size:12px}.vip-exp strong{font-size:19px;color:#f7d87c}.vip-progress{height:9px;border-radius:20px;background:#27342b;overflow:hidden;margin:10px 0 5px}.vip-progress i{display:block;height:100%;background:linear-gradient(90deg,#9e7938,#ffe99a);border-radius:20px;width:0}.vip-meta{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:#c9c0a6;margin-top:8px}
 .vip-section-title{font-size:15px;font-weight:900;margin:18px 2px 10px}.vip-benefit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.vip-benefit{min-height:94px;border:1px solid #4f5439;border-radius:13px;background:linear-gradient(145deg,#1d2c20,#0c130e);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px;gap:5px}.vip-benefit span{font-size:25px}.vip-benefit b{font-size:10px}.vip-benefit small{font-size:9px;color:#b6b99a}.vip-muted{color:#b8b49b;font-size:10px;line-height:1.7}.vip-rules-table{width:100%;border-collapse:collapse;min-width:420px;font-size:11px;text-align:center}.vip-rules-table th{background:#29233b;color:#f3d88c;position:sticky;top:0}.vip-rules-table th,.vip-rules-table td{padding:10px 7px;border-bottom:1px solid #ffffff12}.vip-rules-table tr:nth-child(even){background:#ffffff08}.vip-table-wrap{overflow:auto;border:1px solid #ffffff18;border-radius:13px;margin-top:12px}.vip-rule-copy{padding:13px;border-radius:14px;background:#211532;border:1px solid #4e3b62;font-size:12px;line-height:1.8;margin-top:12px}.vip-privacy-box{margin-top:16px;padding:14px;border:1px solid #73552b;border-radius:13px;background:#171109}.vip-privacy-box h4{margin:0 0 12px;color:#f5d47b}.vip-privacy-box label{display:flex;align-items:center;gap:9px;padding:9px 0;color:#f5e8ca;font-size:13px}.vip-privacy-box input{width:18px;height:18px;accent-color:#d8a83b}.vip-privacy-box small{display:block;color:#b9a77f;margin-top:6px}.vip-view-visitors{width:100%;margin-top:14px;padding:13px;border:1px solid #d8ad58;border-radius:12px;background:linear-gradient(110deg,#4d3510,#9a7029);color:#fff4d0;font-weight:900;font-size:14px}.vip-my-card{padding:15px;border:1px solid #8e7747;border-radius:17px;background:linear-gradient(145deg,#1c2d20,#0a100c);margin-top:12px}.vip-my-card h3{color:#f4d77d;margin:0 0 10px}.vip-expired{color:#ffb3a9}
 </style>
+
+<style id="semsema-splash-style">
+#semsemaSplash{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#542078 0%,#241039 42%,#090411 82%);opacity:1;visibility:visible;transition:opacity .55s ease,visibility .55s ease}
+#semsemaSplash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+#semsemaSplash:before,#semsemaSplash:after{content:"";position:absolute;width: min(82vw,390px);aspect-ratio:1;border:1px solid #d9a5ff35;border-radius:50%;box-shadow:0 0 45px #a83cff22,inset 0 0 45px #a83cff18;animation:splashOrbit 7s linear infinite}
+#semsemaSplash:after{width:min(65vw,300px);border-color:#f7cb6940;animation-direction:reverse;animation-duration:10s}
+.splash-content{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px}
+.splash-emblem{width:118px;height:118px;border-radius:36px;display:grid;place-items:center;position:relative;border:2px solid #f7cb69;background:linear-gradient(145deg,#542078,#170b29 72%);box-shadow:0 0 22px #a33cff99,0 0 55px #a33cff55,inset 0 0 22px #f7cb6933;animation:splashFloat 2.2s ease-in-out infinite}
+.splash-emblem:before{content:"";position:absolute;inset:-9px;border:1px solid #f7cb6977;border-radius:42px;animation:splashPulse 2s ease-out infinite}
+.splash-crown{position:absolute;top:-24px;font-size:30px;filter:drop-shadow(0 0 9px #f7cb69)}
+.splash-letter{font-size:57px;font-weight:900;line-height:1;color:#f7cb69;text-shadow:0 0 12px #f7cb69aa,0 0 26px #b34cff}
+.splash-name{margin-top:27px;font-size:27px;font-weight:900;letter-spacing:1px;color:#fff;text-shadow:0 0 16px #bd70ff}
+.splash-subtitle{margin-top:8px;font-size:10px;letter-spacing:3px;color:#e4c8fa}
+.splash-loader{width:126px;height:3px;margin-top:34px;border-radius:9px;overflow:hidden;background:#ffffff26}
+.splash-loader:after{content:"";display:block;width:42%;height:100%;border-radius:9px;background:linear-gradient(90deg,#f7cb69,#e45bff);animation:splashLoad 1.15s ease-in-out infinite}
+@keyframes splashFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-7px) scale(1.035)}}
+@keyframes splashPulse{0%{transform:scale(.92);opacity:.75}100%{transform:scale(1.18);opacity:0}}
+@keyframes splashOrbit{to{transform:rotate(360deg)}}
+@keyframes splashLoad{0%{transform:translateX(-135%)}100%{transform:translateX(330%)}}
+@media(prefers-reduced-motion:reduce){#semsemaSplash:before,#semsemaSplash:after,.splash-emblem,.splash-emblem:before,.splash-loader:after{animation:none!important}}
+</style>
 </head>
 <body>
+<div id="semsemaSplash" role="status" aria-label="جاري تشغيل SemsemA Chat">
+ <div class="splash-content">
+  <div class="splash-emblem"><span class="splash-crown">♛</span><span class="splash-letter">S</span></div>
+  <div class="splash-name">SemsemA Chat</div>
+  <div class="splash-subtitle">VOICE • FRIENDS • ROOMS</div>
+  <div class="splash-loader" aria-hidden="true"></div>
+ </div>
+</div>
+
 <button id="globalCannonBanner" class="global-cannon-banner" type="button" aria-live="polite"></button>
 <div class="page">
 <header>
@@ -1735,5 +1765,8 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
 </script>
 <script type="module" src="./push.js"></script>
 
+<script>
+(()=>{const splash=document.getElementById('semsemaSplash');if(!splash)return;const hide=()=>{splash.classList.add('is-leaving');window.setTimeout(()=>splash.remove(),650)};if(document.readyState==='complete'){window.setTimeout(hide,1700)}else{window.addEventListener('load',()=>window.setTimeout(hide,1700),{once:true});window.setTimeout(hide,4200)}})();
+</script>
 </body>
 </html>
