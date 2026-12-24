@@ -966,15 +966,17 @@ document.getElementById("rouletteChips").addEventListener("click",e=>{
  rouletteChip=Number(chip.dataset.chip);
  document.querySelectorAll(".roulette-chip").forEach(el=>el.classList.toggle("selected",el===chip));
  document.getElementById("rouletteBetInfo").textContent="قيمة الرهان: "+rouletteChip.toLocaleString("en-US")+" كوين";
- if(rouletteSelection){rouletteLastBet={...rouletteSelection,amount:rouletteChip};document.getElementById("rouletteSelected").textContent="رهانك: "+rouletteSelection.label+" • "+rouletteChip.toLocaleString("en-US")+" كوين";}
+ if(rouletteSelection){document.getElementById("rouletteBetInfo").textContent="الشريحة: "+rouletteChip.toLocaleString("en-US")+" • إجمالي الرهان: "+Number(rouletteLastBet?.amount||0).toLocaleString("en-US")+" / 1,000,000";}
 });
 document.getElementById("rouletteNumberBoard").addEventListener("click",e=>{
  const cell=e.target.closest("button[data-type]");if(!cell||rouletteBusy)return;
- document.querySelectorAll(".roulette-bet-cell.selected").forEach(el=>el.classList.remove("selected"));
- cell.classList.add("selected");
- rouletteSelection={type:cell.dataset.type,value:cell.dataset.value,label:rouletteSelectionLabel(cell.dataset.type,cell.dataset.value)};
- rouletteLastBet={...rouletteSelection,amount:rouletteChip};
- document.getElementById("rouletteSelected").textContent="رهانك: "+rouletteSelection.label+" • "+rouletteChip.toLocaleString("en-US")+" كوين";
+ const same=rouletteSelection&&rouletteSelection.type===cell.dataset.type&&rouletteSelection.value===cell.dataset.value;
+ if(!same){document.querySelectorAll(".roulette-bet-cell.selected").forEach(el=>el.classList.remove("selected"));cell.classList.add("selected");rouletteSelection={type:cell.dataset.type,value:cell.dataset.value,label:rouletteSelectionLabel(cell.dataset.type,cell.dataset.value)};rouletteLastBet={...rouletteSelection,amount:0};}
+ const nextAmount=Math.min(1000000,(Number(rouletteLastBet?.amount)||0)+rouletteChip);
+ rouletteLastBet={...rouletteSelection,amount:nextAmount};
+ cell.querySelector("small").textContent=nextAmount.toLocaleString("en-US")+"/"+nextAmount.toLocaleString("en-US");
+ document.getElementById("rouletteSelected").textContent="رهانك: "+rouletteSelection.label+" • "+nextAmount.toLocaleString("en-US")+" كوين";
+ document.getElementById("rouletteBetInfo").textContent="الشريحة: "+rouletteChip.toLocaleString("en-US")+" • إجمالي الرهان: "+nextAmount.toLocaleString("en-US")+" / 1,000,000";
 });
 document.getElementById("rouletteAuto").addEventListener("click",()=>{
  rouletteAuto=!rouletteAuto;
@@ -995,7 +997,7 @@ function renderRouletteHistory(){
 async function playRouletteRound(){
  if(rouletteBusy)return;
  if(!joined||!currentUser){updateStatus("سجل دخولك وادخل الغرفة الأول");return;}
- const bet=rouletteLastBet;if(!bet){updateStatus("اختار خانة الرهان الأول");return;}
+ const bet=rouletteLastBet;if(!bet||!Number(bet.amount)){updateStatus("اختار خانة الرهان وحط عليها شريحة الأول");return;}if(bet.amount>1000000){updateStatus("الحد الأقصى للرهان مليون كوين");return;}
  rouletteBusy=true;
  const button=document.getElementById("roulettePlay"),type=bet.type,value=bet.value,amount=Number(bet.amount);
  button.disabled=true;button.textContent=rouletteAuto?"🔁 AUTO — بنكرر آخر رهان...":"🎰 العجلة بتلف...";
