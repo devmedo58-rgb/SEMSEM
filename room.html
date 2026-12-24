@@ -427,6 +427,12 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 @keyframes seatArrivalAvatar{0%{transform:scale(.62);filter:brightness(.65);box-shadow:0 0 0 0 #ffd36a00}58%{transform:scale(1.13);filter:brightness(1.35);box-shadow:0 0 0 5px #ffd36a88,0 0 25px 9px #ffbd4c99}100%{transform:scale(1);filter:brightness(1);box-shadow:0 0 15px #ffbf4566}}
 @keyframes seatArrivalName{0%{opacity:0;transform:translateY(5px)}100%{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.seat-arrival-pop,.seat-arrival-avatar,.seat-arrival-name{animation:none!important}}
+
+/* Gentle fade-and-shrink when a member leaves a microphone seat */
+.seat-departure-overlay{animation:seatDepartureFade .48s cubic-bezier(.4,0,.8,.4) both!important;transform-origin:center center}
+.seat-departure-overlay *{pointer-events:none!important}
+@keyframes seatDepartureFade{0%{opacity:1;transform:scale(1) translateY(0);filter:brightness(1)}45%{opacity:.78;transform:scale(.9) translateY(-3px);filter:brightness(1.18)}100%{opacity:0;transform:scale(.58) translateY(7px);filter:brightness(.7)}}
+@media(prefers-reduced-motion:reduce){.seat-departure-overlay{animation:none!important;opacity:0!important}}
 </style>
 </head>
 <body>
@@ -1708,7 +1714,7 @@ function renderRoomRelationshipBanners(people){
 let lastRelationshipSeatSignature="";
 let seatOccupantSnapshot=null;
 function drawSeats(){
- seatsEl.innerHTML="";const people=participantsOnMic();const nextSeatOccupants=new Map();const relationshipSeatSignature=people.map(p=>p?.identity||"").join("|");const relationshipSeatsChanged=relationshipSeatSignature!==lastRelationshipSeatSignature;lastRelationshipSeatSignature=relationshipSeatSignature;countEl.textContent=String(people.filter(Boolean).length);const roomCountEl=document.getElementById("roomMemberCount");if(roomCountEl)roomCountEl.textContent=String(joined?visibleParticipants().length:0);
+ const people=participantsOnMic();const nextSeatOccupants=new Map();const nextIdentities=new Set(people.filter(Boolean).map(p=>p.identity));seatsEl.querySelectorAll(".seat.occupied[data-identity]").forEach(oldSeat=>{const oldIdentity=oldSeat.dataset.identity;if(!nextIdentities.has(oldIdentity)){const rect=oldSeat.getBoundingClientRect();const ghost=oldSeat.cloneNode(true);ghost.classList.add("seat-departure-overlay");ghost.style.cssText+=";position:fixed;left:"+rect.left+"px;top:"+rect.top+"px;width:"+rect.width+"px;height:"+rect.height+"px;margin:0;z-index:12020;pointer-events:none;";document.body.append(ghost);setTimeout(()=>ghost.remove(),520);}});seatsEl.innerHTML="";const relationshipSeatSignature=people.map(p=>p?.identity||"").join("|");const relationshipSeatsChanged=relationshipSeatSignature!==lastRelationshipSeatSignature;lastRelationshipSeatSignature=relationshipSeatSignature;countEl.textContent=String(people.filter(Boolean).length);const roomCountEl=document.getElementById("roomMemberCount");if(roomCountEl)roomCountEl.textContent=String(joined?visibleParticipants().length:0);
  for(let i=0;i<micSeatCount;i++){
   const person=people[i],seat=document.createElement("button");seat.type="button";
   const seatMuted=mutedMicSeats.has(i+1);
