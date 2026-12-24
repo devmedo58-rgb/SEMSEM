@@ -243,21 +243,20 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 .roulette-result-text{font-size:12px;color:#f4e6ff}.roulette-result-text b{display:block;color:#ffd36a;font-size:14px;margin-bottom:3px}
 .roulette-board-wrap{margin:8px 0 12px;padding:9px;border:1px solid #8052a5;border-radius:13px;background:#0a0612}
 .roulette-board-label{text-align:center;color:#f4dcff;font-size:11px;margin-bottom:8px}
-.roulette-number-board{display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px}
-.roulette-cell,.roulette-bet-cell{min-width:0;min-height:34px;border:1px solid #b99a5b;border-radius:5px;color:#fff;font-weight:900;font-size:12px;padding:3px;background:#17151e}
-.roulette-cell.green{background:#13844e;grid-row:1/4}
-.roulette-number-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}
-.roulette-cell.red,.roulette-bet-cell.red{background:#b51f39}
-.roulette-cell.black,.roulette-bet-cell.black{background:#17151e}
-.roulette-cell.selected,.roulette-bet-cell.selected{outline:3px solid #ffe18a;outline-offset:1px;box-shadow:0 0 12px #ffd36a;transform:scale(.97)}
-.roulette-dozens,.roulette-outside-bets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:5px}
-.roulette-outside-bets{grid-template-columns:repeat(6,minmax(0,1fr))}
-.roulette-bet-cell{font-size:10px;min-height:34px}
+.roulette-number-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.roulette-bet-cell{min-width:0;min-height:78px;border:2px solid #73d69a;border-radius:8px;color:#d9ffd8;font-weight:900;font-size:15px;padding:6px 3px;background:linear-gradient(145deg,#087b43,#07572f);box-shadow:inset 0 0 10px #aaffbb22}
+.roulette-bet-cell small{display:block;font-size:12px;color:#d8ff66;margin-bottom:6px}
+.roulette-bet-cell.red{background:linear-gradient(145deg,#a51c35,#681126)}
+.roulette-bet-cell.black{background:linear-gradient(145deg,#26232b,#111015)}
+.roulette-bet-cell.selected{outline:3px solid #ffe18a;outline-offset:1px;box-shadow:0 0 12px #ffd36a;transform:scale(.98)}
 .roulette-selected{text-align:center;color:#ffd36a;font-size:11px;margin-top:8px;font-weight:800}
-.roulette-field{display:grid;gap:5px;font-size:11px;color:#e7d4f6}
-.roulette-field input{width:100%;min-width:0;padding:11px;border-radius:10px;border:1px solid #8052a5;background:#0e0719;color:#fff}
-.roulette-field.amount{margin-top:8px}
-@media(max-width:390px){.roulette-cell{font-size:10px;min-height:30px}.roulette-outside-bets{grid-template-columns:repeat(3,minmax(0,1fr))}.roulette-bet-cell{min-height:32px}}
+.roulette-chips{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:10px;padding:7px 4px;border-top:2px solid #9c783c;background:#090811}
+.roulette-chip{width:48px;height:48px;flex:0 0 48px;border-radius:50%;border:4px dashed #c9c9c9;background:radial-gradient(circle,#777 0 55%,#333 57%);color:#fff;font-weight:900;font-size:13px;box-shadow:0 2px 5px #000}
+.roulette-chip.selected{border-color:#baff7a;background:radial-gradient(circle,#8dff72 0 55%,#278d38 57%);color:#102b13;box-shadow:0 0 10px #9cff76}
+.roulette-auto{padding:10px 12px;border:2px solid #a9df70;border-radius:9px;background:linear-gradient(#48b949,#087b32);color:white;font-weight:900;font-size:12px}
+.roulette-auto.active{box-shadow:0 0 12px #9cff76;background:linear-gradient(#f3c94a,#a86a08)}
+.roulette-play{width:100%;margin-top:8px;padding:12px;border-radius:13px;background:linear-gradient(135deg,#b58a30,#74501a);color:#fff;font-weight:900;box-shadow:0 5px 16px #0006}
+.roulette-play:disabled{opacity:.5}
 .roulette-play{width:100%;margin-top:10px;padding:12px;border-radius:13px;background:linear-gradient(135deg,#b58a30,#74501a);color:#fff;font-weight:900;box-shadow:0 5px 16px #0006}
 .roulette-play:disabled{opacity:.5}
 .roulette-rules{margin-top:10px;padding:9px;border-radius:11px;background:#ffffff08;border:1px solid #ffffff18;color:#d6c0e8;font-size:10px;line-height:1.7}
@@ -461,31 +460,27 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
   <div class="roulette-stage"><div class="roulette-wheel" id="rouletteWheel"><span>🎰</span></div></div>
   <div class="roulette-result" id="rouletteResult"><div class="roulette-result-number black" id="rouletteResultNumber">—</div><div class="roulette-result-text"><b id="rouletteResultTitle">جاهز للجولة؟</b><span id="rouletteResultDetail">اختار رهانك واضغط لف العجلة</span></div></div>
   <div class="roulette-board-wrap">
-   <div class="roulette-board-label">اختار خانة الرهان بالضغط عليها مباشرة 👇</div>
+   <div class="roulette-board-label">اختار قيمة الشريحة وبعدها اضغط على خانة الرهان 👇</div>
    <div class="roulette-number-board" id="rouletteNumberBoard">
-    <button type="button" class="roulette-cell green" data-type="zero" data-value="0">0</button>
-    <div class="roulette-number-grid">
-     <button type="button" class="roulette-cell red" data-type="number" data-value="3">3</button><button type="button" class="roulette-cell black" data-type="number" data-value="6">6</button><button type="button" class="roulette-cell red" data-type="number" data-value="9">9</button><button type="button" class="roulette-cell red" data-type="number" data-value="12">12</button><button type="button" class="roulette-cell black" data-type="number" data-value="15">15</button><button type="button" class="roulette-cell red" data-type="number" data-value="18">18</button><button type="button" class="roulette-cell red" data-type="number" data-value="21">21</button><button type="button" class="roulette-cell black" data-type="number" data-value="24">24</button><button type="button" class="roulette-cell red" data-type="number" data-value="27">27</button><button type="button" class="roulette-cell red" data-type="number" data-value="30">30</button><button type="button" class="roulette-cell black" data-type="number" data-value="33">33</button><button type="button" class="roulette-cell red" data-type="number" data-value="36">36</button>
-     <button type="button" class="roulette-cell black" data-type="number" data-value="2">2</button><button type="button" class="roulette-cell red" data-type="number" data-value="5">5</button><button type="button" class="roulette-cell black" data-type="number" data-value="8">8</button><button type="button" class="roulette-cell black" data-type="number" data-value="11">11</button><button type="button" class="roulette-cell red" data-type="number" data-value="14">14</button><button type="button" class="roulette-cell black" data-type="number" data-value="17">17</button><button type="button" class="roulette-cell black" data-type="number" data-value="20">20</button><button type="button" class="roulette-cell red" data-type="number" data-value="23">23</button><button type="button" class="roulette-cell black" data-type="number" data-value="26">26</button><button type="button" class="roulette-cell black" data-type="number" data-value="29">29</button><button type="button" class="roulette-cell red" data-type="number" data-value="32">32</button><button type="button" class="roulette-cell black" data-type="number" data-value="35">35</button>
-     <button type="button" class="roulette-cell red" data-type="number" data-value="1">1</button><button type="button" class="roulette-cell black" data-type="number" data-value="4">4</button><button type="button" class="roulette-cell red" data-type="number" data-value="7">7</button><button type="button" class="roulette-cell black" data-type="number" data-value="10">10</button><button type="button" class="roulette-cell black" data-type="number" data-value="13">13</button><button type="button" class="roulette-cell red" data-type="number" data-value="16">16</button><button type="button" class="roulette-cell red" data-type="number" data-value="19">19</button><button type="button" class="roulette-cell black" data-type="number" data-value="22">22</button><button type="button" class="roulette-cell red" data-type="number" data-value="25">25</button><button type="button" class="roulette-cell black" data-type="number" data-value="28">28</button><button type="button" class="roulette-cell black" data-type="number" data-value="31">31</button><button type="button" class="roulette-cell red" data-type="number" data-value="34">34</button>
-    </div>
-   </div>
-   <div class="roulette-dozens">
-    <button type="button" class="roulette-bet-cell" data-type="dozen" data-value="1">الدستة الأولى<br>1–12</button>
-    <button type="button" class="roulette-bet-cell" data-type="dozen" data-value="2">الدستة الثانية<br>13–24</button>
-    <button type="button" class="roulette-bet-cell" data-type="dozen" data-value="3">الدستة الثالثة<br>25–36</button>
-   </div>
-   <div class="roulette-outside-bets">
-    <button type="button" class="roulette-bet-cell" data-type="half" data-value="low">1–18</button>
-    <button type="button" class="roulette-bet-cell" data-type="parity" data-value="even">زوجي</button>
-    <button type="button" class="roulette-bet-cell red" data-type="color" data-value="red">أحمر</button>
-    <button type="button" class="roulette-bet-cell black" data-type="color" data-value="black">أسود</button>
-    <button type="button" class="roulette-bet-cell" data-type="parity" data-value="odd">فردي</button>
-    <button type="button" class="roulette-bet-cell" data-type="half" data-value="high">19–36</button>
+    <button type="button" class="roulette-bet-cell" data-type="zero" data-value="0"><small>0/0</small>0<br><span>×36</span></button>
+    <button type="button" class="roulette-bet-cell" data-type="dozen" data-value="1"><small>0/0</small>1–12<br><span>×3</span></button>
+    <button type="button" class="roulette-bet-cell" data-type="dozen" data-value="2"><small>0/0</small>13–24<br><span>×3</span></button>
+    <button type="button" class="roulette-bet-cell" data-type="dozen" data-value="3"><small>0/0</small>25–36<br><span>×3</span></button>
+    <button type="button" class="roulette-bet-cell red" data-type="color" data-value="red"><small>0/0</small>Red<br><span>×2</span></button>
+    <button type="button" class="roulette-bet-cell black" data-type="color" data-value="black"><small>0/0</small>Black<br><span>×2</span></button>
+    <button type="button" class="roulette-bet-cell" data-type="parity" data-value="odd"><small>0/0</small>Strange<br><span>×2</span></button>
+    <button type="button" class="roulette-bet-cell" data-type="parity" data-value="even"><small>0/0</small>Even<br><span>×2</span></button>
    </div>
    <div class="roulette-selected" id="rouletteSelected">الخانة المختارة: لم تختار بعد</div>
   </div>
-  <label class="roulette-field amount">قيمة الرهان (10 إلى 1,000,000 كوين)<input id="rouletteAmount" type="number" min="10" max="1000000" step="10" value="100" inputmode="numeric"></label>
+  <div class="roulette-chips" id="rouletteChips">
+   <button type="button" class="roulette-chip selected" data-chip="100">100</button>
+   <button type="button" class="roulette-chip" data-chip="500">500</button>
+   <button type="button" class="roulette-chip" data-chip="1000">1K</button>
+   <button type="button" class="roulette-chip" data-chip="10000">10K</button>
+   <button type="button" class="roulette-auto" id="rouletteAuto" aria-pressed="false">AUTO</button>
+  </div>
+  <div class="roulette-selected" id="rouletteBetInfo">قيمة الرهان: 100 كوين</div>
   <button type="button" class="roulette-play" id="roulettePlay">🎯 لف العجلة</button>
   <div class="roulette-rules"><b>المكافآت:</b> اللون أو فردي/زوجي أو النصف = 2× إجمالي الرهان، الدستة = 3×، الرقم المحدد أو الصفر = 36×. الصفر يخسر رهانات اللون والفردي/الزوجي والنصف والدستات. النتيجة عشوائية، والحد الأقصى للرهان 1,000,000 كوين.</div>
   <div class="roulette-history" id="rouletteHistory"><b>📜 آخر جولاتك</b><div class="nav-muted">لسه مفيش جولات.</div></div>
@@ -960,26 +955,35 @@ async function transferCoins(){
 const rouletteOverlay=document.getElementById("rouletteOverlay");
 const rouletteWheel=document.getElementById("rouletteWheel");
 const rouletteRecent=[];
-let rouletteSelection=null;
-const rouletteBetLabels={zero:"الصفر 0",number:"الرقم ",color:"اللون ",parity:" ",half:" ",dozen:"الدستة "};
+let rouletteSelection=null,rouletteChip=100,rouletteAuto=false,rouletteAutoTimer=null,rouletteBusy=false,rouletteLastBet=null;
 function rouletteSelectionLabel(type,value){
- const labels={red:"أحمر",black:"أسود",odd:"فردي",even:"زوجي",low:"من 1 إلى 18",high:"من 19 إلى 36","1":"الأولى 1–12","2":"الثانية 13–24","3":"الثالثة 25–36"};
- if(type==="number")return "الرقم "+value;
- if(type==="zero")return "الصفر 0";
- if(type==="color")return labels[value];
- if(type==="parity"||type==="half")return labels[value];
- return "الدستة "+labels[value];
+ const labels={red:"Red",black:"Black",odd:"Strange",even:"Even","1":"1–12","2":"13–24","3":"25–36"};
+ if(type==="zero")return "0";
+ return labels[value]||String(value);
 }
+document.getElementById("rouletteChips").addEventListener("click",e=>{
+ const chip=e.target.closest("button[data-chip]");if(!chip)return;
+ rouletteChip=Number(chip.dataset.chip);
+ document.querySelectorAll(".roulette-chip").forEach(el=>el.classList.toggle("selected",el===chip));
+ document.getElementById("rouletteBetInfo").textContent="قيمة الرهان: "+rouletteChip.toLocaleString("en-US")+" كوين";
+ if(rouletteSelection){rouletteLastBet={...rouletteSelection,amount:rouletteChip};document.getElementById("rouletteSelected").textContent="رهانك: "+rouletteSelection.label+" • "+rouletteChip.toLocaleString("en-US")+" كوين";}
+});
 document.getElementById("rouletteNumberBoard").addEventListener("click",e=>{
- const cell=e.target.closest("button[data-type]");
- if(!cell)return;
- document.querySelectorAll(".roulette-cell.selected,.roulette-bet-cell.selected").forEach(el=>el.classList.remove("selected"));
+ const cell=e.target.closest("button[data-type]");if(!cell||rouletteBusy)return;
+ document.querySelectorAll(".roulette-bet-cell.selected").forEach(el=>el.classList.remove("selected"));
  cell.classList.add("selected");
  rouletteSelection={type:cell.dataset.type,value:cell.dataset.value,label:rouletteSelectionLabel(cell.dataset.type,cell.dataset.value)};
- document.getElementById("rouletteSelected").textContent="الخانة المختارة: "+rouletteSelection.label;
+ rouletteLastBet={...rouletteSelection,amount:rouletteChip};
+ document.getElementById("rouletteSelected").textContent="رهانك: "+rouletteSelection.label+" • "+rouletteChip.toLocaleString("en-US")+" كوين";
+});
+document.getElementById("rouletteAuto").addEventListener("click",()=>{
+ rouletteAuto=!rouletteAuto;
+ const b=document.getElementById("rouletteAuto");b.classList.toggle("active",rouletteAuto);b.setAttribute("aria-pressed",String(rouletteAuto));
+ if(!rouletteAuto&&rouletteAutoTimer){clearTimeout(rouletteAutoTimer);rouletteAutoTimer=null;}
+ if(rouletteAuto&&!rouletteLastBet){rouletteAuto=false;b.classList.remove("active");b.setAttribute("aria-pressed","false");updateStatus("اختار رهان الأول عشان AUTO يكرره");}
 });
 function openRoulette(){if(!joined){updateStatus("ادخل الغرفة الأول عشان تلعب Roulette");return;}rouletteOverlay.classList.add("show");rouletteOverlay.setAttribute("aria-hidden","false");}
-function closeRoulette(){rouletteOverlay.classList.remove("show");rouletteOverlay.setAttribute("aria-hidden","true");}
+function closeRoulette(){rouletteOverlay.classList.remove("show");rouletteOverlay.setAttribute("aria-hidden","true");rouletteAuto=false;document.getElementById("rouletteAuto").classList.remove("active");document.getElementById("rouletteAuto").setAttribute("aria-pressed","false");if(rouletteAutoTimer)clearTimeout(rouletteAutoTimer);}
 document.getElementById("rouletteClose").addEventListener("click",closeRoulette);
 rouletteOverlay.addEventListener("click",e=>{if(e.target===rouletteOverlay)closeRoulette();});
 function rouletteColor(number){if(number===0)return "green";return [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].includes(number)?"red":"black";}
@@ -988,13 +992,14 @@ function renderRouletteHistory(){
  if(!rouletteRecent.length){box.insertAdjacentHTML("beforeend",'<div class="nav-muted">لسه مفيش جولات.</div>');return;}
  rouletteRecent.slice(0,5).forEach(item=>{const row=document.createElement("div");row.className="roulette-history-row";const left=document.createElement("span");left.textContent="رقم "+item.result+" • "+item.bet;const right=document.createElement("b");right.className=item.won?"roulette-win":"roulette-loss";right.textContent=item.won?"+"+Math.max(0,item.payout-item.stake).toLocaleString("en-US")+" 💎":"-"+item.stake.toLocaleString("en-US")+" 💎";row.append(left,right);box.append(row);});
 }
-document.getElementById("roulettePlay").addEventListener("click",async()=>{
+async function playRouletteRound(){
+ if(rouletteBusy)return;
  if(!joined||!currentUser){updateStatus("سجل دخولك وادخل الغرفة الأول");return;}
- const amount=Number(document.getElementById("rouletteAmount").value);
- if(!Number.isSafeInteger(amount)||amount<10||amount>1000000){updateStatus("الرهان لازم يكون من 10 إلى 1,000,000 كوين");return;}
- if(!rouletteSelection){updateStatus("اختار خانة من لوحة الروليت الأول");return;}
- const button=document.getElementById("roulettePlay"),type=rouletteSelection.type,value=rouletteSelection.value;
- button.disabled=true;button.textContent="🎰 العجلة بتلف...";rouletteWheel.classList.remove("spinning");void rouletteWheel.offsetWidth;rouletteWheel.classList.add("spinning");
+ const bet=rouletteLastBet;if(!bet){updateStatus("اختار خانة الرهان الأول");return;}
+ rouletteBusy=true;
+ const button=document.getElementById("roulettePlay"),type=bet.type,value=bet.value,amount=Number(bet.amount);
+ button.disabled=true;button.textContent=rouletteAuto?"🔁 AUTO — بنكرر آخر رهان...":"🎰 العجلة بتلف...";
+ rouletteWheel.classList.remove("spinning");void rouletteWheel.offsetWidth;rouletteWheel.classList.add("spinning");
  try{
   const roundId=crypto.randomUUID();
   const result=await callWallet("roulette",{roundId,betType:type,betValue:value,amount});
@@ -1005,12 +1010,14 @@ document.getElementById("roulettePlay").addEventListener("click",async()=>{
   document.getElementById("rouletteResultTitle").textContent=result.won?"🎉 مبروك! كسبت":"حظ أوفر في الجولة الجاية";
   const profit=Number(result.payout||0)-amount;
   document.getElementById("rouletteResultDetail").textContent=result.won?"رجعلك "+Number(result.payout).toLocaleString("en-US")+" كوين (صافي المكسب "+profit.toLocaleString("en-US")+")":"الرهان اتخصم: "+amount.toLocaleString("en-US")+" كوين";
-  balance=Number(result.balance)||0;saveWallet();await loadWalletHistory();
-  rouletteRecent.unshift({result:number,bet:rouletteSelection?.label||value,won:!!result.won,payout:Number(result.payout)||0,stake:amount});renderRouletteHistory();
+  balance=Number(result.balance)||0;saveWallet();updateWallet();await loadWalletHistory();
+  rouletteRecent.unshift({result:number,bet:bet.label,won:!!result.won,payout:Number(result.payout)||0,stake:amount});renderRouletteHistory();
   updateStatus(result.won?"🎉 كسبت في Roulette!":"انتهت الجولة — حظ أوفر 💜");
+  if(rouletteAuto&&rouletteOverlay.classList.contains("show"))rouletteAutoTimer=setTimeout(()=>{rouletteAutoTimer=null;if(rouletteAuto)playRouletteRound();},1800);
  }catch(error){rouletteWheel.classList.remove("spinning");updateStatus("تعذر تشغيل Roulette: "+(error?.message||"حاول تاني"));}
- finally{button.disabled=false;button.textContent="🎯 لف العجلة";}
-});
+ finally{rouletteBusy=false;button.disabled=false;button.textContent="🎯 لف العجلة";}
+}
+document.getElementById("roulettePlay").addEventListener("click",playRouletteRound);
 
 let leaderboardRefreshTimer=null;
 let leaderboardLoadVersion=0;
