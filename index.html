@@ -297,7 +297,7 @@ button{cursor:pointer}
   <div class="vip-section-title">Upcoming privileges</div><div class="vip-benefit-grid" id="vipUpcoming"></div>
   <div class="vip-rule-copy">VIP EXP التجريبي فقط: كل 1 Xcoin من شحن الاختبار يمنح 1 VIP EXP. لا توجد مدفوعات حقيقية مفعّلة حاليًا.</div>
  </div>
- <div id="vipMyPane" style="display:none"><div class="vip-my-card"><h3 id="vipMyTitle">My VIP privileges</h3><div class="vip-benefit-grid" id="vipMyBenefits"></div><p class="vip-muted" id="vipMyExpiry"></p><button type="button" class="vip-view-visitors" onclick="openVipVisitors()">👀 مشاهدة زوار ملفي الشخصي</button><div class="vip-privacy-box"><h4>🔒 إعدادات الخصوصية</h4><label><input id="vipHideLastOnline" type="checkbox" onchange="saveVipPrivacySettings()"> إخفاء آخر ظهور (VIP 2)</label><label><input id="vipHideAge" type="checkbox" onchange="saveVipPrivacySettings()"> إخفاء العمر (VIP 3)</label><label><input id="vipAnonymousRanking" type="checkbox" onchange="saveVipRankingPrivacy()"> إخفاء اسمي وصورتي من الترتيب (VIP 11)</label><label><input id="vipHideHostSign" type="checkbox" onchange="saveVipHostSignPrivacy()"> إخفاء شارة المضيف (VIP 9)</label><label><input id="vipInvisibleEntry" type="checkbox" onchange="saveVipInvisibleEntry()"> دخول الروم بشكل مخفي (VIP 14)</label><label><input id="vip20AnonymousEverywhere" type="checkbox" onchange="saveVip20Anonymous()"> إخفاء الاسم والصورة في كل أنحاء التطبيق (VIP 20)</label><small id="vipPrivacyStatus">إعدادات الخصوصية الخاصة بحسابك.</small></div></div></div>
+ <div id="vipMyPane" style="display:none"><div class="vip-my-card"><h3 id="vipMyTitle">My VIP privileges</h3><div class="vip-benefit-grid" id="vipMyBenefits"></div><p class="vip-muted" id="vipMyExpiry"></p><div class="vip-privacy-box"><h4>🔒 إعدادات الخصوصية</h4><label><input id="vipHideLastOnline" type="checkbox" onchange="saveVipPrivacySettings()"> إخفاء آخر ظهور (VIP 2)</label><label><input id="vipHideAge" type="checkbox" onchange="saveVipPrivacySettings()"> إخفاء العمر (VIP 3)</label><label><input id="vipAnonymousRanking" type="checkbox" onchange="saveVipRankingPrivacy()"> إخفاء اسمي وصورتي من الترتيب (VIP 11)</label><label><input id="vipHideHostSign" type="checkbox" onchange="saveVipHostSignPrivacy()"> إخفاء شارة المضيف (VIP 9)</label><label><input id="vipInvisibleEntry" type="checkbox" onchange="saveVipInvisibleEntry()"> دخول الروم بشكل مخفي (VIP 14)</label><label><input id="vip20AnonymousEverywhere" type="checkbox" onchange="saveVip20Anonymous()"> إخفاء الاسم والصورة في كل أنحاء التطبيق (VIP 20)</label><small id="vipPrivacyStatus">إعدادات الخصوصية الخاصة بحسابك.</small></div></div></div>
  <div id="vipRulesPane" style="display:none"><div class="vip-rule-copy"><b>How to get VIP Exp?</b><p>VIP EXP is earned from recharge: 1 coin = 1 VIP EXP. EXP is used to upgrade VIP level. Refunded recharge EXP is deducted from VIP EXP. In SemsemA, this phase uses demo top-ups only; real payment integration is deferred.</p></div><div class="vip-section-title">VIP Exp of upgrade and maintain required for each level</div><div class="vip-table-wrap"><table class="vip-rules-table"><thead><tr><th>Level</th><th>Total recharge coins</th><th>Upgrade VIP Exp</th><th>Maintain VIP Exp</th></tr></thead><tbody id="vipRulesBody"></tbody></table></div><div class="vip-rule-copy"><b>VIP validity period</b><p>Each VIP level is valid for 30 days. During the 30-day period, if VIP EXP reaches the upgrade requirement, VIP level is upgraded immediately and the required EXP is deducted. At expiry, if remaining EXP reaches the maintenance requirement, the requirement is deducted and the VIP level is renewed for another 30 days. If the maintenance requirement is not met, the VIP level drops by one and the remaining VIP EXP stays in the balance.</p></div></div>
 </div></section>
 <div class="noble-detail" id="nobleDetail" onclick="if(event.target===this)closeNobleDetail()"><div class="noble-detail-card"><button class="noble-detail-close" onclick="closeNobleDetail()">×</button><div class="noble-detail-art" id="nobleDetailArt">♛</div><h3 id="nobleDetailTitle"></h3><p id="nobleDetailText"></p></div></div>
@@ -332,7 +332,7 @@ button{cursor:pointer}
    <div class="profile-item"><b id="profileFriends">0</b><small>الأصدقاء</small></div>
    <div class="profile-item"><b id="profileFollowers">0</b><small>المتابعون</small></div>
   </div>
-  <button type="button" id="openProfileVisitorsBtn" onclick="openProfileVisitors()">👁 زوار ملفي</button>
+  <button type="button" id="openProfileVisitorsBtn" onclick="openProfileVisitors()" style="width:100%;margin:12px 0;padding:13px;border:1px solid #d8ad58;border-radius:12px;background:linear-gradient(110deg,#4d3510,#9a7029);color:#fff4d0;font-weight:900;font-size:14px">👁 زوار ملفي الشخصي</button>
   <div id="profileVisitorsPanel" hidden></div>
   <label for="displayName" style="font-size:12px;color:#e5caff">الاسم اللي يظهر للأعضاء</label>
   <input id="displayName" maxlength="24" placeholder="اكتب اسمك في سمسم">
@@ -690,7 +690,10 @@ async function openMePublicProfile(userId){
   const {data:{user},error:userError}=await supabaseClient.auth.getUser();if(userError)throw userError;
   const {data:p,error}=await supabaseClient.from('semsema_public_profiles').select('id,public_id,display_name,avatar_url,cover_url,bio,level,vip20_anonymous_everywhere').eq('id',userId).maybeSingle();
   if(error)throw error;if(!p)throw new Error('الملف الشخصي غير متاح.');
-  if(user&&user.id!==userId){const {error:visitError}=await supabaseClient.from('profile_visits').insert({profile_id:userId,visitor_id:user.id});if(visitError)console.warn("Profile visit log failed",visitError);}
+  if(user&&user.id!==userId){
+   const {error:visitError}=await supabaseClient.from('profile_visits').insert({profile_id:userId,visitor_id:user.id});
+   if(visitError){console.error('Profile visit log failed',visitError);throw new Error('تعذر تسجيل زيارتك للملف الشخصي: '+(visitError.message||'تحقق من الاتصال وحاول مرة تانية.'));}
+  }
   const anonymous=!!p.vip20_anonymous_everywhere&&p.id!==user?.id;const shownName=anonymous?'Anonymous':(p.display_name||'عضو سمسم');
   const name=escapeMeText(shownName),pid=escapeMeText(p.public_id||'—'),bio=escapeMeText(anonymous?'هذا العضو فعّل وضع إخفاء الهوية.':(p.bio||'لا توجد نبذة حالياً.'));
   const avatar=anonymous?'👤':(p.avatar_url?'<img src="'+escapeMeText(p.avatar_url)+'" alt="">':escapeMeText((shownName||'S').trim()[0]||'S'));
@@ -1449,7 +1452,7 @@ async function openProfile(){
 }
 async function openProfileVisitors(){
  const panel=document.getElementById('profileVisitorsPanel'),button=document.getElementById('openProfileVisitorsBtn');if(!panel||!supabaseClient)return;
- if(!panel.hidden){panel.hidden=true;button.textContent='👁 زوار ملفي';return;}
+ if(!panel.hidden){panel.hidden=true;button.textContent='👁 زوار ملفي الشخصي';return;}
  panel.hidden=false;panel.replaceChildren();button.textContent='إخفاء الزوار';
  const loading=document.createElement('p');loading.className='profile-note';loading.textContent='جاري تحميل زوار ملفك...';panel.append(loading);
  try{
