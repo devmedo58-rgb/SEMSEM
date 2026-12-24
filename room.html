@@ -768,7 +768,7 @@ async function claimCoins(amount){
  const buttons=[...document.querySelectorAll("[data-coins]")];buttons.forEach(b=>b.disabled=true);
  try{
   const result=await callWallet("claim",{amount:Number(amount)});
-  balance=Number(result.balance)||0;saveWallet();await loadWalletHistory();
+  balance=Number(result.balance)||0;saveWallet();updateWallet();await loadWalletHistory();
   seenGiftEvents.add(giftId);if(seenGiftEvents.size>500)seenGiftEvents.delete(seenGiftEvents.values().next().value);
   walletOverlay?.classList.remove("show");walletOverlay?.setAttribute("aria-hidden","true");giftBoxOverlay?.classList.remove("show");giftBoxOverlay?.setAttribute("aria-hidden","true");
   addFeed("🎉 استلمت باقة تجريبية "+Number(result.claimed).toLocaleString("en-US")+" كوين");
