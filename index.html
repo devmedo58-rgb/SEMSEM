@@ -332,6 +332,8 @@ button{cursor:pointer}
    <div class="profile-item"><b id="profileFriends">0</b><small>الأصدقاء</small></div>
    <div class="profile-item"><b id="profileFollowers">0</b><small>المتابعون</small></div>
   </div>
+  <button type="button" id="openProfileVisitorsBtn" onclick="openProfileVisitors()">👁 زوار ملفي</button>
+  <div id="profileVisitorsPanel" hidden></div>
   <label for="displayName" style="font-size:12px;color:#e5caff">الاسم اللي يظهر للأعضاء</label>
   <input id="displayName" maxlength="24" placeholder="اكتب اسمك في سمسم">
   <label for="profileBio" style="font-size:12px;color:#e5caff">نبذة عنك</label>
@@ -1444,6 +1446,31 @@ async function openProfile(){
     document.getElementById('profileFollowers').textContent=followers.count??0;
     document.getElementById('profileMessage').textContent='عدّل بياناتك وارفع صورتك وغلافك 💜';
   }catch(err){document.getElementById('profileMessage').textContent='تعذر تحميل بيانات الملف: '+err.message;}
+}
+async function openProfileVisitors(){
+ const panel=document.getElementById('profileVisitorsPanel'),button=document.getElementById('openProfileVisitorsBtn');if(!panel||!supabaseClient)return;
+ if(!panel.hidden){panel.hidden=true;button.textContent='👁 زوار ملفي';return;}
+ panel.hidden=false;panel.replaceChildren();button.textContent='إخفاء الزوار';
+ const loading=document.createElement('p');loading.className='profile-note';loading.textContent='جاري تحميل زوار ملفك...';panel.append(loading);
+ try{
+  const {data:{user},error:userError}=await supabaseClient.auth.getUser();if(userError)throw userError;if(!user)throw new Error('سجل الدخول الأول.');
+  const {data:visits,error}=await supabaseClient.from('profile_visits').select('visitor_id,created_at').eq('profile_id',user.id).order('created_at',{ascending:false}).limit(100);if(error)throw error;
+  const latest=[],seen=new Set();for(const visit of visits||[]){if(!seen.has(visit.visitor_id)){seen.add(visit.visitor_id);latest.push(visit);if(latest.length>=30)break;}}
+  panel.replaceChildren();const heading=document.createElement('p');heading.className='profile-note';heading.textContent='آخر '+latest.length+' زائر لملفك الشخصي';panel.append(heading);
+  if(!latest.length){const empty=document.createElement('p');empty.className='profile-note';empty.textContent='لسه محدش زار ملفك الشخصي.';panel.append(empty);return;}
+  const ids=latest.map(v=>v.visitor_id);const {data:profiles,error:profilesError}=await supabaseClient.from('semsema_public_profiles').select('id,public_id,display_name,avatar_url,vip20_anonymous_everywhere').in('id',ids);if(profilesError)throw profilesError;
+  const byId=new Map((profiles||[]).map(p=>[p.id,p]));
+  latest.forEach(visit=>{
+   const person=byId.get(visit.visitor_id)||{},anonymous=!!person.vip20_anonymous_everywhere;
+   const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:10px;padding:9px 7px;border-top:1px solid #50306c;background:#170b27;border-radius:10px;margin:6px 0';
+   const avatar=document.createElement('span');avatar.style.cssText='width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:grid;place-items:center;border:1px solid #a45bd5;background:#29133e;overflow:hidden';
+   if(!anonymous&&person.avatar_url){const img=document.createElement('img');img.src=person.avatar_url;img.alt='';img.style.cssText='width:100%;height:100%;object-fit:cover';avatar.append(img);}else avatar.textContent='👤';
+   const info=document.createElement('span');info.style.cssText='min-width:0;flex:1;text-align:right';
+   const name=document.createElement('b');name.style.cssText='display:block;color:#fff;font-size:13px';name.textContent=anonymous?'زائر مجهول':(person.display_name||'عضو SemsemA');
+   const detail=document.createElement('small');detail.style.cssText='display:block;color:#c9b6dc;font-size:10px;margin-top:4px';detail.textContent=(anonymous?'':('ID: '+String(person.public_id||'').replace(/^DS/i,'' )+' • '))+(visit.created_at?new Date(visit.created_at).toLocaleString('ar-EG'):'');
+   info.append(name,detail);row.append(avatar,info);panel.append(row);
+  });
+ }catch(error){panel.replaceChildren();const msg=document.createElement('p');msg.className='profile-note';msg.textContent='تعذر تحميل الزوار: '+(error.message||'حاول مرة تانية');panel.append(msg);}
 }
 async function saveProfileName(){
   if(!supabaseClient)return;
