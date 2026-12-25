@@ -2233,7 +2233,7 @@ async function sendGift(){
   if(total>1)updateStatus("🎉 تم إرسال "+sent+" هدية إلى "+targets.length+" عضو بنجاح!");
  }catch(error){updateStatus("تم إرسال "+sent+" من "+total+" هدية. الباقي توقف بسبب: "+(error?.message||"تعذر الإرسال"));}
  finally{if(sendButton)sendButton.disabled=false;}
-
+}
 
 document.querySelectorAll("[data-gift-target]").forEach(b=>b.addEventListener("click",()=>{giftSelectedRecipients.clear();giftTargetMode=b.dataset.giftTarget==="clear"?"":b.dataset.giftTarget;renderGiftRecipients();updateStatus(giftTargetMode==="mic"?"تم تحديد كل الموجودين على المايكات":giftTargetMode==="room"?"تم تحديد كل أعضاء الغرفة":"تم إلغاء التحديد");}));document.querySelectorAll("[data-gift-quantity]").forEach(b=>b.addEventListener("click",()=>{giftSendQuantity=Number(b.dataset.giftQuantity)||1;document.querySelectorAll(".gift-quantity").forEach(x=>x.classList.toggle("active",x===b));}));
 joinBtn.addEventListener("click",joinRoom);micBtn.addEventListener("click",toggleMic);document.getElementById("toggleMicAllBtn").addEventListener("click",toggleAllMics);document.getElementById("managerSeatUpBtn").addEventListener("click",()=>manageSelectedMember("approve"));document.getElementById("managerKickBtn").addEventListener("click",()=>manageSelectedMember("kick"));
