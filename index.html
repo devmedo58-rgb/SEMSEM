@@ -251,7 +251,7 @@ button{cursor:pointer}
  <div class="room-list-meta" id="roomListMeta">أحدث الغرف</div>
  <section class="rooms" id="roomList"><p class="room-loading">جاري تحميل الغرف الصوتية...</p></section>
 </div>
-<button class="create" type="button" onclick="openCreateRoom()">＋　إنشاء غرفة جديدة</button>
+<button class="create" id="createRoomLaunchBtn" type="button" onclick="openCreateRoom()" style="display:none">＋　إنشاء غرفة جديدة</button>
 <section class="stats">
  <div class="stat"><b>20</b><small>مقعد مايك بالغرفة</small></div>
  <div class="stat"><b>DS</b><small>هوية مجتمعنا</small></div>
@@ -395,6 +395,20 @@ const supabaseClient = window.supabase
   : null;
 
 let semsemaOnlinePresenceTimer=null;
+async function syncCreateRoomButton(session=null){
+ const button=document.getElementById('createRoomLaunchBtn');
+ if(!button)return;
+ button.style.display='none';
+ try{
+  if(!supabaseClient){button.style.display='';return;}
+  let user=session?.user||null;
+  if(!session){const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;user=data.session?.user||null;}
+  if(!user){button.style.display='';return;}
+  const {data:ownedRoom,error}=await supabaseClient.from('rooms').select('room_id').eq('owner_id',user.id).limit(1).maybeSingle();
+  if(error)throw error;
+  button.style.display=ownedRoom?'none':'';
+ }catch(error){console.warn('Could not check room ownership for create button',error);button.style.display='none';}
+}
 async function touchSemsemaOnlinePresence(){
  if(!supabaseClient)return;
  try{const {data:{session}}=await supabaseClient.auth.getSession();if(!session)return;const {error}=await supabaseClient.rpc('touch_semsema_online_presence');if(error)throw error;}
@@ -1713,12 +1727,13 @@ async function connectSemsemaLevelNotifications(userId){
 }
 
 if(supabaseClient){
-  supabaseClient.auth.onAuthStateChange((_event,session)=>{showSessionStatus(session);setSemsemaOnlinePresence(session);if(session?.access_token)supabaseClient.realtime.setAuth(session.access_token);loadPublicRooms();if(session){connectGlobalCannonFeed();connectSemsemaLevelNotifications(session.user.id);}else{if(semsemaLevelChannel)supabaseClient.removeChannel(semsemaLevelChannel);semsemaLevelChannel=null;semsemaLevelUserId=null;semsemaLevelBaseline=null;}});
+  supabaseClient.auth.onAuthStateChange((_event,session)=>{showSessionStatus(session);setSemsemaOnlinePresence(session);syncCreateRoomButton(session);if(session?.access_token)supabaseClient.realtime.setAuth(session.access_token);loadPublicRooms();if(session){connectGlobalCannonFeed();connectSemsemaLevelNotifications(session.user.id);}else{if(semsemaLevelChannel)supabaseClient.removeChannel(semsemaLevelChannel);semsemaLevelChannel=null;semsemaLevelUserId=null;semsemaLevelBaseline=null;}});
   publicRoomsChannel=supabaseClient
     .channel('public-rooms-list')
     .on('postgres_changes',{event:'*',schema:'public',table:'rooms'},()=>loadPublicRooms())
     .subscribe((status)=>{if(status==='SUBSCRIBED')loadPublicRooms();});
   updateAuthStatus();
+  syncCreateRoomButton();
   loadPublicRooms();
   connectGlobalCannonFeed();
 }
