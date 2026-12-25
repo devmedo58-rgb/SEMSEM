@@ -838,28 +838,29 @@ function renderCannonState(cannons){
 
 const SEMO_GIFT_VIDEO_URL="https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/semo.mp4";
 let semoGiftAudioUnlocked=false,semoGiftActiveVideo=null;
+function unlockSemoGiftAudio(){
+ if(semoGiftAudioUnlocked)return;
+ semoGiftAudioUnlocked=true;
+}
+["pointerdown","touchstart","click","keydown"].forEach(type=>
+ document.addEventListener(type,unlockSemoGiftAudio,{capture:true,passive:true,once:true})
+);
 function showSemoGiftEffect(){
  const wrap=document.createElement("div");
  wrap.style.cssText="position:fixed;inset:0;z-index:10060;display:flex;align-items:center;justify-content:center;pointer-events:none;background:#08001466";
  const video=document.createElement("video");
- video.src=SEMO_GIFT_VIDEO_URL;video.autoplay=true;video.muted=true;video.defaultMuted=true;video.volume=1;video.playsInline=true;video.setAttribute("playsinline","");video.preload="auto";
+ video.src=SEMO_GIFT_VIDEO_URL;video.autoplay=true;video.muted=!semoGiftAudioUnlocked;video.defaultMuted=!semoGiftAudioUnlocked;video.volume=1;video.playsInline=true;video.setAttribute("playsinline","");video.preload="auto";
  video.style.cssText="width:min(92vw,560px);max-width:92vw;max-height:82vh;object-fit:contain;filter:drop-shadow(0 0 30px #e63cff)";
  wrap.append(video);document.body.append(wrap);
  let timer;
  const cleanup=()=>{if(timer)clearTimeout(timer);video.pause();video.removeAttribute("src");video.load();wrap.remove();if(semoGiftActiveVideo===video)semoGiftActiveVideo=null;};
  semoGiftActiveVideo=video;
  video.addEventListener("ended",cleanup,{once:true});
- const prompt=document.createElement("button");
- prompt.type="button";prompt.textContent="🔊 اضغط لتشغيل صوت هدية SEMO";
- prompt.style.cssText="position:absolute;bottom:12%;pointer-events:auto;z-index:2;padding:12px 18px;border-radius:24px;background:#6b1aa8;color:white;border:1px solid #ffd36a;font-weight:bold;box-shadow:0 0 18px #a020ff";
- prompt.addEventListener("click",()=>{
-   video.muted=false;video.defaultMuted=false;video.volume=1;
-   video.play().then(()=>{semoGiftAudioUnlocked=true;prompt.textContent="🔊 صوت SEMO يعمل";prompt.disabled=true;prompt.style.opacity=".8";})
-   .catch(err=>{console.warn("SEMO audio playback failed",err);prompt.textContent="⚠️ اضغط مرة أخرى لتشغيل الصوت";});
+ video.play().catch(error=>{
+   console.warn("SEMO gift autoplay with sound was blocked by the browser",error);
+   video.muted=true;video.play().catch(cleanup);
  });
- wrap.append(prompt);
- video.play().catch(error=>console.warn("SEMO muted autoplay failed",error));
- timer=setTimeout(cleanup,9000);
+ timer=setTimeout(cleanup,Math.max(9000,((Number(video.duration)||8)+1)*1000));
 }
 function addFeed(message){const p=document.createElement("p");p.textContent=message;feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
 function renderRoomHistoryEvent(event){if(event.event_type==="message"){renderChatMessage(event.actor_name,event.message,event.reply_to||null,event.actor_id,event.bubble_code,event.created_at);return;}const p=document.createElement("p");p.className="room-presence-event";p.textContent=(event.event_type==="join"?"💜 ":"🚪 ")+event.actor_name+(event.event_type==="join"?" انضم إلى الروم":" غادر الروم");feedEl.prepend(p);while(feedEl.children.length>100)feedEl.lastElementChild.remove();}
