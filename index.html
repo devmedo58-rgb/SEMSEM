@@ -1237,7 +1237,7 @@ function openRoom(roomName){
  if(!overlay||!frame)return;
  const currentSrc=frame.getAttribute("src");
  if(!currentSrc||currentSrc==="about:blank"){
-  frame.src="room.html?room="+encodeURIComponent(roomName)+"&autojoin=1";
+  frame.src="room.html?room="+encodeURIComponent(roomName)+"&autojoin=1&ui=giftfix20261225b";
  }
  overlay.classList.add("show");overlay.setAttribute("aria-hidden","false");
  document.getElementById("semsemaRoomBubble")?.classList.remove("show");
