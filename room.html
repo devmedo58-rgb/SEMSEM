@@ -2206,7 +2206,8 @@ async function sendGiftSingle(recipientIdOverride){
   if((result.rewards||[]).some(w=>w.userId===myIdentity())){await loadWallet();await loadWalletHistory();}
   await loadCannonState();
   if(isLuckyGift){const reward=Number(result.reward||0),multiplier=Number(result.multiplier||0);addFeed(reward>0?"🍀 هدية "+selectedGift.name+" رجعتلك "+reward.toLocaleString("en-US")+" Xcoins ("+multiplier+"x)!":"🍀 هدية "+selectedGift.name+" مفيهاش مردود المرة دي، حظ أوفر!");updateStatus(reward>0?"🍀 مبروك! رجعلك "+reward.toLocaleString("en-US")+" Xcoins بمضاعف "+multiplier+"x. رصيدك الحالي "+balance.toLocaleString("en-US"):"🍀 حظ أوفر المرة الجاية! تم خصم "+Number(result.cost||selectedGift.cost).toLocaleString("en-US")+" Xcoins.");}else updateStatus(recipient.isLocal?"وصلتلك الهدية لنفسك 💜":"تم إرسال الهدية بنجاح 💜");
- }catch(err){updateStatus("تعذر إرسال الهدية: "+(err?.message||"حاول مرة تانية"));console.error("Gift send error:",err);}
+  return true;
+ }catch(err){updateStatus("تعذر إرسال الهدية: "+(err?.message||"حاول مرة تانية"));console.error("Gift send error:",err);return false;}
  finally{btn.disabled=false;}
 }
 async function sendGift(){
@@ -2225,7 +2226,7 @@ async function sendGift(){
  const sendButton=document.getElementById("sendGiftBtn");if(sendButton)sendButton.disabled=true;
  let sent=0;
  try{
-  for(const person of targets){for(let n=0;n<qty;n++){document.getElementById("giftRecipient").value=person.identity;await sendGiftSingle(person.identity);sent++;}}
+  for(const person of targets){for(let n=0;n<qty;n++){document.getElementById("giftRecipient").value=person.identity;const ok=await sendGiftSingle(person.identity);if(ok!==true)throw new Error("تعذر إرسال هدية إلى "+participantLabel(person));sent++;}}
   giftSelectedRecipients.clear();giftTargetMode="";giftSendQuantity=1;
   document.querySelectorAll(".gift-quantity").forEach(b=>b.classList.toggle("active",b.dataset.giftQuantity==="1"));
   renderGiftRecipients();
@@ -2840,7 +2841,7 @@ document.getElementById("openWalletBox")?.addEventListener("click",()=>{walletOv
 document.getElementById("closeWalletBox")?.addEventListener("click",()=>{walletOverlay?.classList.remove("show");walletOverlay?.setAttribute("aria-hidden","true");});
 const giftBoxOverlay=document.getElementById("giftBoxOverlay");const giftBoxEmpty=document.getElementById("giftBoxEmpty");
 function renderLuckyGiftCards(){if(!giftBoxEmpty)return;const icons=["🍀","🎲","💰","💎","🌟","🧧","🎁","🪙","✨","🏆"];const cards=Array.from({length:30},(_,index)=>{const number=index+1,cost=number<=10?100:number<=20?300:1000,name="Lucky "+String(number).padStart(2,"0");return '<div class="fire-gift-card lucky-gift-card"><strong style="font-size:25px">'+icons[index%icons.length]+'</strong><strong>'+name+'</strong><small>'+cost.toLocaleString("en-US")+' Xcoins</small><button type="button" data-fire-gift="'+name+'" data-cost="'+cost+'">جرب حظك 🍀</button></div>';}).join("");giftBoxEmpty.innerHTML='<b>🍀 Lucky – هدايا الحظ</b><p class="lucky-info">30 هدية • أول 10 بسعر 100، والثاني 10 بسعر 300، وآخر 10 بسعر 1,000 Xcoins. الجوائز عشوائية وقد تصل إلى 1000x.</p>'+cards;}
-document.addEventListener("click",event=>{const categoryButton=event.target.closest(".gift-box-category[data-gift-category='Lucky']");if(!categoryButton)return;renderLuckyGiftCards();},{capture:true});const giftBoxCategoryNames={Fire:"🔥 Fire",Lucky:"🍀 Lucky",Country:"🌍 Country",VIP:"👑 VIP",Customized:"✨ Customized"};document.getElementById("openGiftBox")?.addEventListener("click",()=>{giftBoxOverlay?.classList.add("show");giftBoxOverlay?.setAttribute("aria-hidden","false");});document.getElementById("closeGiftBox")?.addEventListener("click",()=>{giftBoxOverlay?.classList.remove("show");giftBoxOverlay?.setAttribute("aria-hidden","true");});giftBoxOverlay?.addEventListener("click",event=>{if(event.target===giftBoxOverlay){giftBoxOverlay.classList.remove("show");giftBoxOverlay.setAttribute("aria-hidden","true");}});document.querySelectorAll(".gift-box-category").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll(".gift-box-category").forEach(item=>item.classList.toggle("active",item===button));const category=button.dataset.giftCategory||"Fire";if(giftBoxEmpty){if(category==="Lucky"){
+document.addEventListener("click",event=>{const categoryButton=event.target.closest(".gift-box-category[data-gift-category='Lucky']");if(!categoryButton)return;renderLuckyGiftCards();},{capture:true});const giftBoxCategoryNames={Fire:"🔥 Fire",Lucky:"🍀 Lucky",Country:"🌍 Country",VIP:"👑 VIP",Customized:"✨ Customized"};document.getElementById("openGiftBox")?.addEventListener("click",()=>{renderGiftRecipients();giftBoxOverlay?.classList.add("show");giftBoxOverlay?.setAttribute("aria-hidden","false");});document.getElementById("closeGiftBox")?.addEventListener("click",()=>{giftBoxOverlay?.classList.remove("show");giftBoxOverlay?.setAttribute("aria-hidden","true");});giftBoxOverlay?.addEventListener("click",event=>{if(event.target===giftBoxOverlay){giftBoxOverlay.classList.remove("show");giftBoxOverlay.setAttribute("aria-hidden","true");}});document.querySelectorAll(".gift-box-category").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll(".gift-box-category").forEach(item=>item.classList.toggle("active",item===button));const category=button.dataset.giftCategory||"Fire";if(giftBoxEmpty){if(category==="Lucky"){
  const luckyIcons=["🍀","🎲","💰","💎","🌟","🧧","🎁","🪙","✨","🏆"];
  const luckyCards=Array.from({length:30},(_,index)=>{
   const number=index+1,cost=number<=10?100:number<=20?300:1000;
