@@ -1737,10 +1737,18 @@ if(supabaseClient){
  </div>
 </div>
 <script>
-function openCreateRoom(){
+async function openCreateRoom(){
   if(!supabaseClient){alert('خدمة الحسابات غير متاحة حاليًا.');return;}
-  document.getElementById('createRoomStatus').textContent='';
-  document.getElementById('createRoomModal').style.display='flex';
+  try{
+    const {data:{user},error:userError}=await supabaseClient.auth.getUser();
+    if(userError)throw userError;
+    if(!user){openAuth();return;}
+    const {data:ownedRoom,error}=await supabaseClient.from('rooms').select('room_id').eq('owner_id',user.id).limit(1).maybeSingle();
+    if(error)throw error;
+    if(ownedRoom){alert('حسابك عنده غرفة بالفعل 💜 هتفتحلك غرفتك الحالية.');openRoom(ownedRoom.room_id);return;}
+    document.getElementById('createRoomStatus').textContent='';
+    document.getElementById('createRoomModal').style.display='flex';
+  }catch(error){console.error('Check owned room failed:',error);alert('تعذر التأكد من غرفتك: '+(error?.message||'حاول مرة أخرى'));}
 }
 function closeCreateRoom(){document.getElementById('createRoomModal').style.display='none';}
 async function createRoomNow(){
@@ -1756,6 +1764,9 @@ async function createRoomNow(){
     const {data:{user},error:userError}=await supabaseClient.auth.getUser();
     if(userError)throw userError;
     if(!user){status.textContent='سجل دخولك الأول لإنشاء غرفة.';button.disabled=false;openAuth();return;}
+    const {data:ownedRoom,error:ownedRoomError}=await supabaseClient.from('rooms').select('room_id').eq('owner_id',user.id).limit(1).maybeSingle();
+    if(ownedRoomError)throw ownedRoomError;
+    if(ownedRoom){status.textContent='حسابك عنده غرفة بالفعل. جاري فتح غرفتك الحالية...';openRoom(ownedRoom.room_id);return;}
     const roomId='room-'+crypto.randomUUID().replace(/-/g,'').slice(0,20);
     const {error}=await supabaseClient.from('rooms').insert({
       room_id:roomId,
@@ -1769,7 +1780,7 @@ async function createRoomNow(){
     openRoom(roomId);
   }catch(error){
     console.error('Create room failed:',error);
-    status.textContent='تعذر إنشاء الغرفة: '+(error?.message||'حاول مرة أخرى');
+    status.textContent=error?.code==='23505'?'حسابك عنده غرفة بالفعل، ومسموح بغرفة واحدة فقط.':'تعذر إنشاء الغرفة: '+(error?.message||'حاول مرة أخرى');
     button.disabled=false;
   }
 }
