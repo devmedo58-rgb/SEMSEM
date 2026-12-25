@@ -1322,7 +1322,7 @@ function renderGiftRecipients(){
  const old=select.value;select.innerHTML='<option value="">اختار مستلم الهدية</option>';
  visibleParticipants().forEach(p=>{const o=document.createElement("option");o.value=p.identity;const name=participantLabel(p);o.textContent=p.isLocal?"🎁 لنفسي ("+name+")":"👤 "+name;select.append(o);});
  if([...select.options].some(o=>o.value===old))select.value=old;
- if(chips){chips.innerHTML="";visibleParticipants().forEach(p=>{const b=document.createElement("button");b.type="button";b.className="gift-recipient-chip"+(giftSelectedRecipients.has(p.identity)?" selected":"");b.innerHTML='<span class="gift-chip-avatar">'+(p.isLocal?"🎁":"🎙️")+'</span><span>'+escapeHtml(participantLabel(p))+'</span>';b.addEventListener("click",()=>{giftTargetMode="";if(giftSelectedRecipients.has(p.identity))giftSelectedRecipients.delete(p.identity);else giftSelectedRecipients.add(p.identity);renderGiftRecipients();});chips.append(b);});}
+ if(chips){chips.innerHTML="";visibleParticipants().forEach(p=>{const b=document.createElement("button");b.type="button";b.className="gift-recipient-chip"+(giftSelectedRecipients.has(p.identity)?" selected":"");b.innerHTML='<span class="gift-chip-avatar">'+(p.isLocal?"🎁":"🎙️")+'</span><span>'+escapeNav(participantLabel(p))+'</span>';b.addEventListener("click",()=>{giftTargetMode="";if(giftSelectedRecipients.has(p.identity))giftSelectedRecipients.delete(p.identity);else giftSelectedRecipients.add(p.identity);renderGiftRecipients();});chips.append(b);});}
 }
 
 function showMemberAdminProfile(person){
@@ -2164,7 +2164,7 @@ async function toggleMic(){
 }
 
 
-let giftThrowBannerTimer=null;function showGiftThrowBanner(msg){const old=document.getElementById("giftThrowBanner");if(old)old.remove();const el=document.createElement("div");el.id="giftThrowBanner";el.className="gift-throw-banner";el.innerHTML='<div style="font-size:25px">🎁✨ 👑 ✨🎁</div><div><strong>'+escapeHtml(msg.senderName||"عضو")+'</strong> أرسل <strong>'+escapeHtml(msg.gift||"هدية")+'</strong></div><div class="gift-throw-line">إلى '+escapeHtml(msg.recipientName||"أعضاء الغرفة")+' 💜</div>';document.body.append(el);clearTimeout(giftThrowBannerTimer);giftThrowBannerTimer=setTimeout(()=>el.remove(),4200);}
+let giftThrowBannerTimer=null;function showGiftThrowBanner(msg){const old=document.getElementById("giftThrowBanner");if(old)old.remove();const el=document.createElement("div");el.id="giftThrowBanner";el.className="gift-throw-banner";el.innerHTML='<div style="font-size:25px">🎁✨ 👑 ✨🎁</div><div><strong>'+escapeNav(msg.senderName||"عضو")+'</strong> أرسل <strong>'+escapeNav(msg.gift||"هدية")+'</strong></div><div class="gift-throw-line">إلى '+escapeNav(msg.recipientName||"أعضاء الغرفة")+' 💜</div>';document.body.append(el);clearTimeout(giftThrowBannerTimer);giftThrowBannerTimer=setTimeout(()=>el.remove(),4200);}
 let lastLuckyRepeat=null,luckyEffectTimer=null;
 function showLuckyGiftEffect(data){
  const old=document.getElementById("luckyGiftCelebration");if(old)old.remove();
