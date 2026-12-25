@@ -885,14 +885,14 @@ function showFireVideoGiftEffect(videoUrl,giftName,glow){
  wrap.style.cssText="position:fixed;inset:0;z-index:10060;display:flex;align-items:center;justify-content:center;pointer-events:none;background:#08001466";
  const video=document.createElement("video");
  video.src=videoUrl;video.autoplay=true;video.muted=!semoGiftAudioUnlocked;video.defaultMuted=!semoGiftAudioUnlocked;video.volume=1;video.playsInline=true;video.setAttribute("playsinline","");video.preload="auto";if(giftName==="Habyby")video.loop=true;
- video.style.cssText="width:min(92vw,560px);max-width:92vw;max-height:82vh;object-fit:contain;filter:drop-shadow(0 0 30px "+glow+")";
+ if(giftName==="Habyby"){wrap.style.background="#000";video.style.cssText="position:absolute;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;object-fit:cover;border:0;border-radius:0;filter:drop-shadow(0 0 30px "+glow+")";}else{video.style.cssText="width:min(92vw,560px);max-width:92vw;max-height:82vh;object-fit:contain;filter:drop-shadow(0 0 30px "+glow+")";}
  wrap.append(video);document.body.append(wrap);
  let timer;
  const cleanup=()=>{if(timer)clearTimeout(timer);video.pause();video.removeAttribute("src");video.load();wrap.remove();if(semoGiftActiveVideo===video)semoGiftActiveVideo=null;};
  semoGiftActiveVideo=video;
  if(giftName!=="Habyby")video.addEventListener("ended",cleanup,{once:true});
  video.play().catch(error=>{console.warn(giftName+" gift autoplay with sound was blocked",error);video.muted=true;video.play().catch(cleanup);});
- timer=setTimeout(cleanup,giftName==="Habyby"?12000:Math.max(9000,((Number(video.duration)||8)+1)*1000));
+ timer=setTimeout(cleanup,giftName==="Habyby"?13000:Math.max(9000,((Number(video.duration)||8)+1)*1000));
 }
 function addFeed(message){const p=document.createElement("p");p.textContent=message;feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
 function renderRoomHistoryEvent(event){if(event.event_type==="message"){renderChatMessage(event.actor_name,event.message,event.reply_to||null,event.actor_id,event.bubble_code,event.created_at);return;}const p=document.createElement("p");p.className="room-presence-event";p.textContent=(event.event_type==="join"?"💜 ":"🚪 ")+event.actor_name+(event.event_type==="join"?" انضم إلى الروم":" غادر الروم");feedEl.prepend(p);while(feedEl.children.length>100)feedEl.lastElementChild.remove();}
