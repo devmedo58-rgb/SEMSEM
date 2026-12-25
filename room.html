@@ -1484,7 +1484,7 @@ function showVipVideoEntrance(person,itemCode){
  return new Promise(resolve=>{
  let finished=false;
  const cleanup=()=>{if(finished)return;finished=true;clearTimeout(displayTimer);video.pause();video.removeAttribute("src");video.load();video.remove();label.remove();resolve();};
- const displayTimer=setTimeout(cleanup,13000);
+ const displayTimer=setTimeout(cleanup,10000);
  video.addEventListener("error",()=>{console.warn("VIP entrance video failed to load",itemCode);cleanup();},{once:true});
  video.play().catch(error=>{console.warn("VIP entrance sound playback waiting for a screen tap",error);video.dataset.soundPending="true";});
  });
@@ -1503,7 +1503,7 @@ function showEntryVideoEntrance(person,itemCode){
  return new Promise(resolve=>{
  let finished=false;
  const cleanup=()=>{if(finished)return;finished=true;clearTimeout(displayTimer);video.pause();video.removeAttribute("src");video.load();video.remove();label.remove();resolve();};
- const displayTimer=setTimeout(cleanup,13000);
+ const displayTimer=setTimeout(cleanup,10000);
  video.addEventListener("error",()=>{console.warn("ENTRY entrance video failed to load",itemCode);cleanup();},{once:true});
  video.play().catch(error=>{console.warn("ENTRY entrance sound playback waiting for a screen tap",error);video.dataset.soundPending="true";});
  });
@@ -1521,7 +1521,7 @@ async function showNobleEntrance(person,profile){
   const videos=Array.from(battle.querySelectorAll("video"));
   if(!videos.length){entry.remove();return;}
   videos.forEach(v=>{v.loop=true;});
-  await new Promise(resolve=>setTimeout(resolve,13000));
+  await new Promise(resolve=>setTimeout(resolve,10000));
   videos.forEach(v=>{v.pause();v.removeAttribute("src");v.load();});
   entry.remove();
  }
