@@ -1680,7 +1680,7 @@ function showRedEnvelopeBanner(event){
  const banner=document.getElementById("globalCannonBanner");if(!banner)return;
  banner.textContent="🧧 صندوق عملات "+Number(data.total||0).toLocaleString("en-US")+" Xcoins في "+String(data.roomTitle||"غرفة صوتية")+" — دوس هنا وادخل الروم!";
  banner.classList.add("show");
- banner.onclick=()=>{location.href="room.html?room="+encodeURIComponent(roomId)+"&autojoin=1&build=lucky30-64b28f1&redEnvelope="+encodeURIComponent(String(data.envelopeId||""));};
+ banner.onclick=()=>{location.href="room.html?room="+encodeURIComponent(roomId)+"&autojoin=1&build=luckyfix-a1140a0&redEnvelope="+encodeURIComponent(String(data.envelopeId||""));};
  if(globalBannerTimer)clearTimeout(globalBannerTimer);
  globalBannerTimer=setTimeout(()=>banner.classList.remove("show"),30000);
 }
