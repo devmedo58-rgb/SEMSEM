@@ -1215,6 +1215,15 @@ function showRoomEntrance(identity){
  roomEntranceTimer=setTimeout(()=>banner.classList.remove("show"),3900);
 }
 
+// Retry entrance video audio after the member's next direct screen interaction (Android autoplay policy).
+document.addEventListener("pointerdown",()=>{
+ document.querySelectorAll(".room-entry-purchase-video,.room-vip1-tiger-video,.noble-entry video.noble-beast").forEach(video=>{
+  if(video.isConnected&&(video.paused||video.dataset.soundPending==="true")){
+   video.muted=false;video.defaultMuted=false;video.volume=1;
+   video.play().then(()=>{delete video.dataset.soundPending;}).catch(error=>console.warn("Entrance audio is still blocked by the browser",error));
+  }
+ });
+},true);
 function participantLabel(person){
  if(!person)return "عضو";
  if(vip20AnonymousByIdentity.has(person.identity))return "Anonymous";
@@ -1373,10 +1382,10 @@ async function loadNobleVideoUrls(){
  });
  return nobleVideoLoadPromise;
 }
-function buildNobleForest(level){
+function buildNobleForest(level,withSound=false){
  const tier=Math.max(1,Math.min(5,Number(level)||1));
  const scene=document.createElement("div");scene.className="noble-forest noble-battle-scene";scene.dataset.level=String(tier);
- const video=document.createElement("video");video.className="noble-beast";video.autoplay=true;video.muted=true;video.loop=true;video.playsInline=true;video.preload="auto";video.setAttribute("aria-label","دخولية NOBLE N"+tier);
+ const video=document.createElement("video");video.className="noble-beast";video.autoplay=true;video.muted=!withSound;video.defaultMuted=!withSound;video.volume=withSound?1:0;video.loop=true;video.playsInline=true;video.preload="auto";video.setAttribute("aria-label","دخولية NOBLE N"+tier);
  const url=nobleVideoUrls[tier];if(url){video.src=url;video.dataset.currentUrl=url;}
  video.playbackRate=1;video.addEventListener("error",()=>video.classList.add("video-unavailable"),{once:true});
  scene.addEventListener("pointerdown",()=>video.play().catch(()=>{}));scene.append(video);
@@ -1431,7 +1440,7 @@ function showVipVideoEntrance(person,itemCode){
  const videoUrl=urls[itemCode];if(!videoUrl)return;
  document.querySelectorAll(".room-vip1-tiger-video,.room-vip1-tiger-label,.vip1-entrance-under-seats").forEach(node=>node.remove());
  const video=document.createElement("video");
- video.className="room-vip1-tiger-video";video.src=videoUrl;video.autoplay=true;video.muted=true;video.playsInline=true;video.preload="auto";
+ video.className="room-vip1-tiger-video";video.src=videoUrl;video.autoplay=true;video.muted=false;video.defaultMuted=false;video.volume=1;video.playsInline=true;video.preload="auto";
  video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
  const label=document.createElement("div");label.className="room-vip1-tiger-label";label.textContent=participantLabel(person)+" · VIP "+vipLevel;
  const vip1Style=vipLevel===1;
@@ -1441,7 +1450,7 @@ function showVipVideoEntrance(person,itemCode){
  const cleanup=()=>{video.pause();video.removeAttribute("src");video.load();video.remove();label.remove();};
  video.addEventListener("ended",cleanup,{once:true});
  video.addEventListener("error",()=>{console.warn("VIP entrance video failed to load",itemCode);cleanup();},{once:true});
- video.play().catch(error=>{console.warn("VIP entrance autoplay blocked",error);cleanup();});
+ video.play().catch(error=>{console.warn("VIP entrance sound playback waiting for a screen tap",error);video.dataset.soundPending="true";});
  setTimeout(()=>{if(video.isConnected){console.warn("VIP entrance safety timeout",itemCode);cleanup();}},60000);
 }
 function showEntryVideoEntrance(person,itemCode){
@@ -1449,7 +1458,7 @@ function showEntryVideoEntrance(person,itemCode){
  const videoUrl="https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/ENTRY"+match[1]+".mp4";
  document.querySelectorAll(".room-vip1-tiger-video,.room-vip1-tiger-label,.room-entry-purchase-video,.room-entry-purchase-label").forEach(node=>node.remove());
  const video=document.createElement("video");
- video.className="room-entry-purchase-video";video.src=videoUrl;video.autoplay=true;video.muted=true;video.playsInline=true;video.preload="auto";
+ video.className="room-entry-purchase-video";video.src=videoUrl;video.autoplay=true;video.muted=false;video.defaultMuted=false;video.volume=1;video.playsInline=true;video.preload="auto";
  video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
  video.style.cssText="position:fixed;z-index:10080;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,520px);max-height:72dvh;object-fit:contain;pointer-events:none;filter:drop-shadow(0 0 18px #b66aff99)";
  const label=document.createElement("div");label.className="room-entry-purchase-label";label.textContent=participantLabel(person)+" · ENTRY "+match[1];
@@ -1458,7 +1467,7 @@ function showEntryVideoEntrance(person,itemCode){
  const cleanup=()=>{video.pause();video.removeAttribute("src");video.load();video.remove();label.remove();};
  video.addEventListener("ended",cleanup,{once:true});
  video.addEventListener("error",()=>{console.warn("ENTRY entrance video failed to load",itemCode);cleanup();},{once:true});
- video.play().catch(error=>{console.warn("ENTRY entrance autoplay failed",error);cleanup();});
+ video.play().catch(error=>{console.warn("ENTRY entrance sound playback waiting for a screen tap",error);video.dataset.soundPending="true";});
  setTimeout(()=>{if(video.isConnected)cleanup();},12000);
 }
 async function showNobleEntrance(person,profile){
@@ -1468,10 +1477,10 @@ async function showNobleEntrance(person,profile){
   document.querySelector(".noble-entry")?.remove();
   const entry=document.createElement("div");entry.className="noble-entry";entry.dataset.level=String(level);
   const wrap=document.createElement("div");wrap.className="noble-entry-video-wrap noble-entry-battle";
-  const battle=buildNobleForest(level);battle.classList.add("noble-entry-battle-scene");wrap.append(battle);
+  const battle=buildNobleForest(level,true);battle.classList.add("noble-entry-battle-scene");wrap.append(battle);
   const tag=document.createElement("div");tag.className="noble-entry-tag";tag.textContent="♛ NOBLE N"+level;
   const label=document.createElement("div");label.className="noble-entry-label";label.textContent=(profile?.display_name||participantLabel(person))+" دخل الغرفة";
-  wrap.append(tag,label);entry.append(wrap);document.body.append(entry);battle.querySelectorAll("video").forEach(v=>v.play().catch(()=>{}));
+  wrap.append(tag,label);entry.append(wrap);document.body.append(entry);battle.querySelectorAll("video").forEach(v=>{v.muted=false;v.defaultMuted=false;v.volume=1;v.play().catch(error=>{console.warn("NOBLE entrance sound playback waiting for a screen tap",error);v.dataset.soundPending="true";});});
   setTimeout(()=>{if(entry.isConnected)entry.remove();},4300);
  }
 async function showMicNobleCard(person,seatNumber){
