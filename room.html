@@ -1385,7 +1385,7 @@ async function loadNobleVideoUrls(){
 function buildNobleForest(level,withSound=false){
  const tier=Math.max(1,Math.min(5,Number(level)||1));
  const scene=document.createElement("div");scene.className="noble-forest noble-battle-scene";scene.dataset.level=String(tier);
- const video=document.createElement("video");video.className="noble-beast";video.autoplay=true;video.muted=!withSound;video.defaultMuted=!withSound;video.volume=withSound?1:0;video.loop=true;video.playsInline=true;video.preload="auto";video.setAttribute("aria-label","دخولية NOBLE N"+tier);
+ const video=document.createElement("video");video.className="noble-beast";video.autoplay=true;video.muted=!withSound;video.defaultMuted=!withSound;video.volume=withSound?1:0;video.loop=!withSound;video.playsInline=true;video.preload="auto";video.setAttribute("aria-label","دخولية NOBLE N"+tier);
  const url=nobleVideoUrls[tier];if(url){video.src=url;video.dataset.currentUrl=url;}
  video.playbackRate=1;video.addEventListener("error",()=>video.classList.add("video-unavailable"),{once:true});
  scene.addEventListener("pointerdown",()=>video.play().catch(()=>{}));scene.append(video);
@@ -1451,7 +1451,7 @@ function showVipVideoEntrance(person,itemCode){
  video.addEventListener("ended",cleanup,{once:true});
  video.addEventListener("error",()=>{console.warn("VIP entrance video failed to load",itemCode);cleanup();},{once:true});
  video.play().catch(error=>{console.warn("VIP entrance sound playback waiting for a screen tap",error);video.dataset.soundPending="true";});
- setTimeout(()=>{if(video.isConnected){console.warn("VIP entrance safety timeout",itemCode);cleanup();}},60000);
+ 
 }
 function showEntryVideoEntrance(person,itemCode){
  const match=itemCode.match(/^entrance_entry(10|[1-9])$/);if(!match)return;
@@ -1468,7 +1468,7 @@ function showEntryVideoEntrance(person,itemCode){
  video.addEventListener("ended",cleanup,{once:true});
  video.addEventListener("error",()=>{console.warn("ENTRY entrance video failed to load",itemCode);cleanup();},{once:true});
  video.play().catch(error=>{console.warn("ENTRY entrance sound playback waiting for a screen tap",error);video.dataset.soundPending="true";});
- setTimeout(()=>{if(video.isConnected)cleanup();},12000);
+ 
 }
 async function showNobleEntrance(person,profile){
   const level=Math.max(0,Math.min(5,Number(profile?.noble_level)||0));if(!level)return;
@@ -1481,7 +1481,7 @@ async function showNobleEntrance(person,profile){
   const tag=document.createElement("div");tag.className="noble-entry-tag";tag.textContent="♛ NOBLE N"+level;
   const label=document.createElement("div");label.className="noble-entry-label";label.textContent=(profile?.display_name||participantLabel(person))+" دخل الغرفة";
   wrap.append(tag,label);entry.append(wrap);document.body.append(entry);battle.querySelectorAll("video").forEach(v=>{v.muted=false;v.defaultMuted=false;v.volume=1;v.play().catch(error=>{console.warn("NOBLE entrance sound playback waiting for a screen tap",error);v.dataset.soundPending="true";});});
-  setTimeout(()=>{if(entry.isConnected)entry.remove();},4300);
+  battle.querySelectorAll("video").forEach(v=>{v.addEventListener("ended",()=>{if(entry.isConnected)entry.remove();},{once:true});v.addEventListener("error",()=>{if(entry.isConnected)entry.remove();},{once:true});});
  }
 async function showMicNobleCard(person,seatNumber){
  if(!person||!person.identity||!supabase)return;
