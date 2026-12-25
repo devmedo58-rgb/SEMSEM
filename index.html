@@ -1235,9 +1235,10 @@ async function openProfileFromMe(){
 function openRoom(roomName){
  const overlay=document.getElementById("semsemaRoomOverlay"),frame=document.getElementById("semsemaRoomFrame");
  if(!overlay||!frame)return;
- const currentSrc=frame.getAttribute("src");
- if(!currentSrc||currentSrc==="about:blank"){
-  frame.src="room.html?room="+encodeURIComponent(roomName)+"&autojoin=1&ui=giftfix20261225b";
+ const currentSrc=frame.getAttribute("src")||"";
+ const latestUi="giftfix20261225c";
+ if(!currentSrc||currentSrc==="about:blank"||!currentSrc.includes(latestUi)){
+  frame.src="room.html?room="+encodeURIComponent(roomName)+"&autojoin=1&ui="+latestUi;
  }
  overlay.classList.add("show");overlay.setAttribute("aria-hidden","false");
  document.getElementById("semsemaRoomBubble")?.classList.remove("show");
