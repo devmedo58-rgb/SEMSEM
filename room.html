@@ -838,9 +838,29 @@ function renderCannonState(cannons){
 
 const SEMO_GIFT_VIDEO_URL="https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/semo.mp4";
 let semoGiftAudioUnlocked=false,semoGiftActiveVideo=null;
-function unlockSemoGiftAudio(){if(semoGiftAudioUnlocked)return;const prime=document.createElement("video");prime.src=SEMO_GIFT_VIDEO_URL;prime.muted=true;prime.playsInline=true;prime.preload="auto";prime.setAttribute("playsinline","");prime.style.cssText="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px";document.body.append(prime);prime.play().then(()=>{semoGiftAudioUnlocked=true;prime.pause();prime.currentTime=0;prime.remove();}).catch(()=>prime.remove());}
-["pointerdown","touchstart","click","keydown"].forEach(type=>document.addEventListener(type,unlockSemoGiftAudio,{capture:true,passive:true}));
-function showSemoGiftEffect(){const wrap=document.createElement("div");wrap.style.cssText="position:fixed;inset:0;z-index:10060;display:flex;align-items:center;justify-content:center;pointer-events:none;background:#08001466";const video=document.createElement("video");video.src=SEMO_GIFT_VIDEO_URL;video.autoplay=true;video.muted=!semoGiftAudioUnlocked;video.defaultMuted=!semoGiftAudioUnlocked;video.volume=1;video.playsInline=true;video.setAttribute("playsinline","");video.preload="auto";video.style.cssText="width:min(92vw,560px);max-width:92vw;max-height:82vh;object-fit:contain;filter:drop-shadow(0 0 30px #e63cff)";wrap.append(video);document.body.append(wrap);let timer;const cleanup=()=>{if(timer)clearTimeout(timer);video.pause();video.removeAttribute("src");video.load();wrap.remove();if(semoGiftActiveVideo===video)semoGiftActiveVideo=null;};semoGiftActiveVideo=video;video.addEventListener("ended",cleanup,{once:true});video.play().then(()=>{if(!semoGiftAudioUnlocked)showAudioPrompt();}).catch(error=>{console.warn("SEMO gift audio playback blocked",error);showAudioPrompt();video.muted=true;video.play().catch(cleanup);});function showAudioPrompt(){if(wrap.querySelector("button"))return;const prompt=document.createElement("button");prompt.type="button";prompt.textContent="🔊 اضغط لتشغيل صوت هدية SEMO";prompt.style.cssText="position:absolute;bottom:12%;pointer-events:auto;padding:12px 18px;border-radius:24px;background:#6b1aa8;color:white;border:1px solid #ffd36a;font-weight:bold;box-shadow:0 0 18px #a020ff";prompt.addEventListener("click",()=>{video.muted=false;video.volume=1;video.play().then(()=>{semoGiftAudioUnlocked=true;prompt.remove();}).catch(err=>console.warn("SEMO audio still blocked",err));});wrap.append(prompt);}timer=setTimeout(cleanup,Math.max(8000,(Number(video.duration)||8)*1000+500));}
+function showSemoGiftEffect(){
+ const wrap=document.createElement("div");
+ wrap.style.cssText="position:fixed;inset:0;z-index:10060;display:flex;align-items:center;justify-content:center;pointer-events:none;background:#08001466";
+ const video=document.createElement("video");
+ video.src=SEMO_GIFT_VIDEO_URL;video.autoplay=true;video.muted=true;video.defaultMuted=true;video.volume=1;video.playsInline=true;video.setAttribute("playsinline","");video.preload="auto";
+ video.style.cssText="width:min(92vw,560px);max-width:92vw;max-height:82vh;object-fit:contain;filter:drop-shadow(0 0 30px #e63cff)";
+ wrap.append(video);document.body.append(wrap);
+ let timer;
+ const cleanup=()=>{if(timer)clearTimeout(timer);video.pause();video.removeAttribute("src");video.load();wrap.remove();if(semoGiftActiveVideo===video)semoGiftActiveVideo=null;};
+ semoGiftActiveVideo=video;
+ video.addEventListener("ended",cleanup,{once:true});
+ const prompt=document.createElement("button");
+ prompt.type="button";prompt.textContent="🔊 اضغط لتشغيل صوت هدية SEMO";
+ prompt.style.cssText="position:absolute;bottom:12%;pointer-events:auto;z-index:2;padding:12px 18px;border-radius:24px;background:#6b1aa8;color:white;border:1px solid #ffd36a;font-weight:bold;box-shadow:0 0 18px #a020ff";
+ prompt.addEventListener("click",()=>{
+   video.muted=false;video.defaultMuted=false;video.volume=1;
+   video.play().then(()=>{semoGiftAudioUnlocked=true;prompt.textContent="🔊 صوت SEMO يعمل";prompt.disabled=true;prompt.style.opacity=".8";})
+   .catch(err=>{console.warn("SEMO audio playback failed",err);prompt.textContent="⚠️ اضغط مرة أخرى لتشغيل الصوت";});
+ });
+ wrap.append(prompt);
+ video.play().catch(error=>console.warn("SEMO muted autoplay failed",error));
+ timer=setTimeout(cleanup,9000);
+}
 function addFeed(message){const p=document.createElement("p");p.textContent=message;feedEl.prepend(p);while(feedEl.children.length>12)feedEl.lastElementChild.remove();}
 function renderRoomHistoryEvent(event){if(event.event_type==="message"){renderChatMessage(event.actor_name,event.message,event.reply_to||null,event.actor_id,event.bubble_code,event.created_at);return;}const p=document.createElement("p");p.className="room-presence-event";p.textContent=(event.event_type==="join"?"💜 ":"🚪 ")+event.actor_name+(event.event_type==="join"?" انضم إلى الروم":" غادر الروم");feedEl.prepend(p);while(feedEl.children.length>100)feedEl.lastElementChild.remove();}
 async function recordRoomPresence(eventType,person){if(!person?.identity||!person?.sid)return;try{await callWallet("room_chat_log",{eventType,actorId:person.identity,actorName:participantLabel(person),participantSid:person.sid,eventKey:eventType+":"+roomName+":"+person.sid});}catch(error){console.warn("Room presence history save failed",error);}}
