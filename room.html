@@ -452,6 +452,10 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 
 
 .room-exit-overlay{display:none;position:fixed;inset:0;z-index:30000;background:#05020cf2;align-items:center;justify-content:center;padding:20px}.room-exit-overlay.show{display:flex}.room-exit-card{width:min(340px,100%);padding:20px;border:1px solid #a45bd1;border-radius:20px;background:linear-gradient(145deg,#211035,#0d0618);box-shadow:0 15px 50px #000b;text-align:center}.room-exit-card h3{margin:0 0 16px;color:#ffd36a}.room-exit-card button{display:block;width:100%;padding:13px;margin:9px 0;border-radius:13px;background:linear-gradient(135deg,#9222dc,#53118a);font-weight:bold}.room-exit-card button.leave-room-action{background:linear-gradient(135deg,#a52c45,#5b1425)}.room-exit-card button.cancel-room-action{background:#261337;border:1px solid #70418e}
+
+/* Keep Noble entrance visible until its actual video ends; disable legacy 3.5s fade-out. */
+.noble-entry{animation:none!important;opacity:1!important;visibility:visible!important}
+.noble-entry .noble-entry-video-wrap{animation:none!important;opacity:1!important;visibility:visible!important}
 </style>
 </head>
 <body>
