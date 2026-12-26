@@ -1022,7 +1022,7 @@ async function buyMeCosmetic(itemCode,price){
  try{
   await callMeWallet("purchase_cosmetic",{itemCode});
   alert("تم الشراء بنجاح! العنصر بقى في مخزونك 💜");
-  const category=itemCode.startsWith("frame_")?"frame":(itemCode.startsWith("entrance_")||itemCode.startsWith("vip_entrance_"))?"vip_entrance":itemCode.startsWith("mic_")?"mic_effect":"chat_bubble";
+  const category=(itemCode.startsWith("frame_")||itemCode.startsWith("vip_frame_"))?"frame":(itemCode.startsWith("entrance_")||itemCode.startsWith("vip_entrance_"))?"vip_entrance":itemCode.startsWith("mic_")?"mic_effect":"chat_bubble";
   await openMeCosmeticCategory(category);
  }catch(error){alert(error.message||"تعذر إتمام الشراء");}
 }
