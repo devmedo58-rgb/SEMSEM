@@ -2342,8 +2342,9 @@ async function sendGift(){
   const groupedItems=[...grouped.values()];
   const lucky=/^Lucky (0[1-9]|[12][0-9]|30)$/.test(selectedGift.name);
   const luckyResults=(result.results||[]).map(entry=>({recipientIdentity:entry.recipientIdentity,reward:Number(entry.reward)||0,multiplier:Number(entry.multiplier)||0}));
-  const totalReward=luckyResults.reduce((sum,x)=>sum+x.reward,0);
-  const batchMessage={type:"GIFT_BATCH",batchId:myIdentity()+"-"+Date.now()+"-"+Math.random().toString(36).slice(2),senderIdentity:myIdentity(),senderName:participantLabel(room.localParticipant),gift:selectedGift.name,totalCount:total,items:groupedItems,lucky,luckyResults,totalReward};
+  const batchBonus=Number(result.batchBonus)||0;
+  const totalReward=luckyResults.reduce((sum,x)=>sum+x.reward,0)+batchBonus;
+  const batchMessage={type:"GIFT_BATCH",batchId:myIdentity()+"-"+Date.now()+"-"+Math.random().toString(36).slice(2),senderIdentity:myIdentity(),senderName:participantLabel(room.localParticipant),gift:selectedGift.name,totalCount:total,items:groupedItems,lucky,luckyResults,totalReward,batchBonus};
   seenGiftEvents.add(batchMessage.batchId);if(seenGiftEvents.size>500)seenGiftEvents.delete(seenGiftEvents.values().next().value);scheduleHostGiftTotalRefresh();sendRoomData(batchMessage).catch(error=>console.warn("Gift batch announcement failed",error));
   showGiftThrowBanner({senderName:batchMessage.senderName,gift:batchMessage.gift,recipientName:groupedItems.map(x=>x.name).join("، "),count:total});
   if(lucky){
@@ -2361,7 +2362,7 @@ async function sendGift(){
   if((result.rewards||[]).some(w=>w.userId===myIdentity())){await loadWallet();await loadWalletHistory();}
   await loadCannonState();
   addFeed("🎁 رميت "+total+" هدية "+selectedGift.name+" في رمية واحدة إلى "+targets.length+" عضو.");
-  if(lucky)updateStatus(totalReward>0?"🍀 الرمية الجماعية خلصت! رجعلك "+totalReward.toLocaleString("en-US")+" Xcoins.":"🍀 الرمية الجماعية خلصت، حظ أوفر المرة الجاية!");
+  if(lucky)updateStatus(batchBonus>0?"🎉 مبروك! جائزة دفعة 177: "+batchBonus.toLocaleString("en-US")+" Xcoins إضافية! إجمالي مكاسبك "+totalReward.toLocaleString("en-US")+" Xcoins.":totalReward>0?"🍀 الرمية الجماعية خلصت! رجعلك "+totalReward.toLocaleString("en-US")+" Xcoins.":"🍀 الرمية الجماعية خلصت، حظ أوفر المرة الجاية!");
   else updateStatus("🎉 اترمت "+total+" هدية مرة واحدة في نفس اللحظة!");
   giftSelectedRecipients.clear();giftTargetMode="";giftSendQuantity=1;
   document.querySelectorAll(".gift-quantity").forEach(b=>b.classList.toggle("active",b.dataset.giftQuantity==="1"));
