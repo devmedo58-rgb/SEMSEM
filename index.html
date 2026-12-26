@@ -862,14 +862,15 @@ async function openMeDiamonds(){
  try{
   const balance=await callMeWallet('balance');
   const diamonds=Number(balance.diamonds||0);
+  const canConvert=diamonds>=250000;
   document.getElementById('meDiamonds').textContent=diamonds.toLocaleString('en-US');
   showMePanel('💠 محفظة الألماس',
    '<div class="me-panel-balance">'+diamonds.toLocaleString('en-US')+' <small>Diamonds</small></div>'+
-   '<div class="me-panel-sub">كل 100 ألماسة = 70 Xcoins، والنظام يحتفظ بنسبة 30٪. أقل تحويل 100 ألماسة.</div>'+
+   '<div class="me-panel-sub">كل 100 ألماسة = 70 Xcoins، والنظام يحتفظ بنسبة 30٪. التحويل متاح لما رصيدك يوصل 250,000 ألماسة على الأقل، وتقدر بعدها تحول أي مبلغ يبدأ من 100.</div>'+
    '<label style="display:block;margin:14px 0 6px">عدد الألماس المراد تحويله</label>'+
-   '<input id="diamondConvertAmount" type="number" min="100" step="1" inputmode="numeric" placeholder="مثال: 150" style="width:100%;padding:12px;border-radius:10px;border:1px solid #49345e;background:#10091a;color:#fff">'+
-   '<div class="me-panel-sub" id="diamondConvertPreview">150 ألماسة = 105 Xcoins، والنظام يحتفظ بـ45 ألماسة.</div>'+
-   '<button class="me-panel-action gold" onclick="convertMeDiamonds()">تحويل إلى Xcoins</button>'+
+   '<input id="diamondConvertAmount" type="number" min="100" step="1" inputmode="numeric" '+(canConvert?'':'disabled')+' placeholder="'+(canConvert?'مثال: 250000':'اجمع 250,000 ألماسة أولًا')+'" style="width:100%;padding:12px;border-radius:10px;border:1px solid #49345e;background:#10091a;color:#fff">'+
+   '<div class="me-panel-sub" id="diamondConvertPreview">'+(canConvert?'اكتب المبلغ المراد تحويله. كل 100 ألماسة تمنحك 70 Xcoins.':'التحويل مقفول حاليًا: لازم تجمع 250,000 ألماسة في رصيدك أولًا.')+'</div>'+
+   '<button class="me-panel-action gold" onclick="convertMeDiamonds()" '+(canConvert?'':'disabled style="opacity:.45;cursor:not-allowed"')+'>تحويل إلى Xcoins</button>'+
    '<hr style="border:0;border-top:1px solid #49345e;margin:20px 0">'+
    '<h4 style="margin:0 0 8px">💎 تحويل الماسات لصديق</h4>'+
    '<div class="me-panel-sub">اكتب رقم عضوية صديقك. الماسات هتوصله كاملة من غير خصم.</div>'+
@@ -880,7 +881,8 @@ async function openMeDiamonds(){
   input.addEventListener('input',()=>{
    const n=Number(input.value);
    const preview=document.getElementById('diamondConvertPreview');
-   if(!Number.isSafeInteger(n)||n<100){preview.textContent='أقل تحويل 100 ألماسة.';return;}
+   if(!canConvert){preview.textContent='لازم يكون رصيدك 250,000 ألماسة على الأقل عشان تقدر تحول.';return;}
+   if(!Number.isSafeInteger(n)||n<100){preview.textContent='أقل مبلغ للتحويل 100 ألماسة.';return;}
    const coins=Math.floor(n*70/100);
    preview.textContent=n.toLocaleString('en-US')+' ألماسة = '+coins.toLocaleString('en-US')+' Xcoins، والنظام يحتفظ بـ'+(n-coins).toLocaleString('en-US')+' ألماسة.';
   });
@@ -1236,7 +1238,7 @@ function openRoom(roomName){
  const overlay=document.getElementById("semsemaRoomOverlay"),frame=document.getElementById("semsemaRoomFrame");
  if(!overlay||!frame)return;
  const currentSrc=frame.getAttribute("src")||"";
- const latestUi="room-total-gifts-live-ledger-20261226a";
+ const latestUi="diamonds-min-balance-250k-20261226a";
  if(!currentSrc||currentSrc==="about:blank"||!currentSrc.includes(latestUi)){
   frame.src="room.html?room="+encodeURIComponent(roomName)+"&autojoin=1&ui="+latestUi;
  }
