@@ -731,14 +731,14 @@ function openMeFriendActions(userId){
 async function openMePublicProfile(userId){
  try{
   const {data:{user},error:userError}=await supabaseClient.auth.getUser();if(userError)throw userError;
-  const {data:p,error}=await supabaseClient.from('semsema_public_profiles').select('id,public_id,display_name,avatar_url,cover_url,bio,level,vip20_anonymous_everywhere').eq('id',userId).maybeSingle();
+  const {data:p,error}=await supabaseClient.from('semsema_public_profiles').select('id,public_id,special_id,has_special_id,display_name,avatar_url,cover_url,bio,level,vip20_anonymous_everywhere').eq('id',userId).maybeSingle();
   if(error)throw error;if(!p)throw new Error('الملف الشخصي غير متاح.');
   if(user&&user.id!==userId){
    const {error:visitError}=await supabaseClient.from('profile_visits').insert({profile_id:userId,visitor_id:user.id});
    if(visitError){console.error('Profile visit log failed',visitError);throw new Error('تعذر تسجيل زيارتك للملف الشخصي: '+(visitError.message||'تحقق من الاتصال وحاول مرة تانية.'));}
   }
   const anonymous=!!p.vip20_anonymous_everywhere&&p.id!==user?.id;const shownName=anonymous?'Anonymous':(p.display_name||'عضو سمسم');
-  const name=escapeMeText(shownName),pid=escapeMeText(p.public_id||'—'),bio=escapeMeText(anonymous?'هذا العضو فعّل وضع إخفاء الهوية.':(p.bio||'لا توجد نبذة حالياً.'));
+  const name=escapeMeText(shownName),pid=escapeMeText(p.special_id?('Special ID: '+p.special_id+' · Original ID: '+(p.public_id||'—')):(p.has_special_id?('Special ID: '+(p.public_id||'—')):('ID: '+(p.public_id||'—')))),bio=escapeMeText(anonymous?'هذا العضو فعّل وضع إخفاء الهوية.':(p.bio||'لا توجد نبذة حالياً.'));
   const avatar=anonymous?'👤':(p.avatar_url?'<img src="'+escapeMeText(p.avatar_url)+'" alt="">':escapeMeText((shownName||'S').trim()[0]||'S'));
   let relationshipHtml='';
   try{
@@ -754,7 +754,7 @@ async function openMePublicProfile(userId){
     relationshipHtml='<section style="margin:16px 0;padding:13px;border:1px solid #d8a94c99;border-radius:16px;background:linear-gradient(120deg,#482047,#21102f);text-align:right"><div style="color:#f7cb69;font-weight:800;margin-bottom:10px">💞 '+relationLabel+'</div><button type="button" onclick="openMePublicProfile(\''+String(relation.partner_id)+'\')" style="display:flex;align-items:center;gap:10px;width:100%;padding:9px;border:0;border-radius:12px;background:#ffffff12;color:white;text-align:right;cursor:pointer"><span class="me-social-person-avatar">'+partnerAvatar+'</span><span style="display:flex;flex-direction:column;gap:3px"><b>'+escapeMeText(partnerName)+'</b><small style="opacity:.75">ID: '+escapeMeText(relation.partner_public_id||'—')+' · اضغط لفتح البروفايل</small></span><span style="margin-right:auto">›</span></button>'+(canEndRelationship?'<button type="button" onclick="endMeRelationship(\''+String(relation.partner_id)+'\',\''+String(userId)+'\')" style="width:100%;margin-top:12px;padding:11px;border:1px solid #e45b7799;border-radius:11px;background:#5a1830;color:#ffdce5;font-weight:800;cursor:pointer">💔 إنهاء العلاقة</button>':'')+'</section>';
    }
   }catch(relationshipError){console.warn('Public profile relationship load failed',relationshipError);}
-  showMePanel('👤 الملف الشخصي','<div class="me-public-cover">✨ SemsemA ✨</div><div class="me-public-avatar">'+avatar+'</div><div class="me-public-name">'+name+'</div><div class="me-panel-sub">ID: '+pid+' · Level '+Number(p.level||1)+'</div><p class="me-public-bio">'+bio+'</p>'+relationshipHtml);
+  showMePanel('👤 الملف الشخصي','<div class="me-public-cover">✨ SemsemA ✨</div><div class="me-public-avatar">'+avatar+'</div><div class="me-public-name">'+name+'</div><div class="me-panel-sub">'+pid+' · Level '+Number(p.level||1)+'</div><p class="me-public-bio">'+bio+'</p>'+relationshipHtml);
  }catch(error){showMePanel('👤 الملف الشخصي','<div class="me-panel-empty">'+escapeMeText(error.message)+'</div>');}
 }
 
