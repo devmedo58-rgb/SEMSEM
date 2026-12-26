@@ -1657,9 +1657,9 @@ async function showMicNobleCard(person,seatNumber){
  try{
   await refreshRoomCosmeticEffects();
   if(vipCardBackgroundByIdentity.has(person.identity))card.style.background="radial-gradient(ellipse at 50% 0%,#ffe9a7aa,transparent 42%),linear-gradient(145deg,#3b174e 0%,#17102f 38%,#5a2c73 68%,#17102f 100%)";
-  const {data:profile,error}=await supabase.from("semsema_public_profiles").select("public_id,display_name,avatar_url,cover_url,noble_level,level,charm_level,vip20_honorary_title_expires_at,vip20_anonymous_everywhere").eq("id",person.identity).maybeSingle();
+  const {data:profile,error}=await supabase.from("semsema_public_profiles").select("public_id,special_id,has_special_id,display_name,avatar_url,cover_url,noble_level,level,charm_level,vip20_honorary_title_expires_at,vip20_anonymous_everywhere").eq("id",person.identity).maybeSingle();
   if(error)throw error;if(!backdrop.isConnected)return;
-  name.textContent=vip20AnonymousByIdentity.has(person.identity)?"Anonymous":(profile?.display_name||person.name||"عضو");id.textContent=profile?.vip20_anonymous_everywhere?"ID Hidden":"ID "+(profile?.public_id||person.identity);
+  name.textContent=vip20AnonymousByIdentity.has(person.identity)?"Anonymous":(profile?.display_name||person.name||"عضو");if(profile?.vip20_anonymous_everywhere){id.textContent="ID Hidden";}else if(profile?.special_id){id.textContent="✦ Special ID: "+profile.special_id+"  ·  Original ID: "+(profile.public_id||person.identity);}else if(profile?.has_special_id){id.textContent="✦ Special ID: "+(profile.public_id||person.identity);}else{id.textContent="ID "+(profile?.public_id||person.identity);}
   // Show the other member in this active Relationship directly on the mic card.
   try{
    const {data:relations,error:relationError}=await supabase.from("semsema_relationships").select("user_one,user_two,relationship_type").or("user_one.eq."+person.identity+",user_two.eq."+person.identity).order("created_at",{ascending:false}).limit(1);
