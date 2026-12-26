@@ -546,8 +546,8 @@ let relationshipSearchTarget=null;
 const relationshipTypeLabels={cp:"CP ❤️",best_friend:"Best Friend 👏",bro_sis:"Bro / Sis 💞",game_friend:"Game Friend 🎮",good_friend:"Good Friend 💙"};
 async function openRelationshipCenter(){
  showMePanel("♥ Relationship",' <div class="me-panel-sub">اختار صديقك وابعتله طلب Best Friend. تكلفة الطلب 5000 Xcoins، وبيتفعل بعد موافقته.</div>'+
-  '<div style="display:flex;gap:7px;margin:12px 0"><input id="relationshipMemberId" inputmode="numeric" maxlength="10" placeholder="رقم عضوية الصديق" style="flex:1;min-width:0;padding:12px;border-radius:10px;border:1px solid #75419b;background:#10051f;color:white;direction:ltr"><button class="me-panel-action gold" style="width:auto;min-width:82px" onclick="searchRelationshipTarget()">بحث</button></div>'+
-  '<div id="relationshipSearchResult" class="me-panel-empty">ابحث عن صديقك برقم العضوية.</div>'+
+  '<div style="display:flex;gap:7px;margin:12px 0"><input id="relationshipMemberId" inputmode="text" maxlength="10" placeholder="رقم العضوية أو Special ID" style="flex:1;min-width:0;padding:12px;border-radius:10px;border:1px solid #75419b;background:#10051f;color:white;direction:ltr"><button class="me-panel-action gold" style="width:auto;min-width:82px" onclick="searchRelationshipTarget()">بحث</button></div>'+
+  '<div id="relationshipSearchResult" class="me-panel-empty">ابحث برقم العضوية أو Special ID.</div>'+
   '<div class="me-panel-sub" style="margin-top:18px">📨 الطلبات اللي بعتها</div><div id="relationshipOutgoing" class="me-panel-empty">جاري التحميل...</div>'+
   '<div class="me-panel-sub" style="margin-top:18px">💌 طلبات Relationship الواردة</div><div id="relationshipIncoming" class="me-panel-empty">جاري التحميل...</div>'+
   '<div class="me-panel-sub" style="margin-top:18px">💞 علاقاتك الحالية</div><div id="relationshipActive" class="me-panel-empty">جاري التحميل...</div>');
@@ -556,8 +556,8 @@ async function openRelationshipCenter(){
 async function searchRelationshipTarget(){
  const input=document.getElementById("relationshipMemberId"),result=document.getElementById("relationshipSearchResult");
  if(!input||!result)return;
- const digits=String(input.value||"").replace(/[٠-٩۰-۹]/g,d=>String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(d)%10));
- if(!/^\d{10}$/.test(digits)){result.textContent="اكتب رقم عضوية صحيح من 10 أرقام.";return;}
+ const digits=String(input.value||"").trim().replace(/[٠-٩۰-۹]/g,d=>String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(d)%10)).toUpperCase();
+ if(!/^(?:\d{10}|\d{4}|[A-Z]{4})$/.test(digits)){result.textContent="اكتب ID من 10 أرقام أو Special ID من 4 أرقام أو 4 حروف إنجليزية.";return;}
  result.textContent="جاري البحث...";
  try{
   const {data,error}=await supabaseClient.rpc("search_semsema_member_by_id",{p_public_id:digits});
