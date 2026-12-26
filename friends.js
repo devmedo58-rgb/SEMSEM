@@ -112,7 +112,8 @@ async function showProfile(person) {
   content.replaceChildren(); title.textContent="👤 الملف الشخصي";
   const panel=card(); panel.classList.add("sp-profile");
   const avatar=safeUrl(p.avatar_url); if(avatar){const im=el("img","sp-avatar");im.src=avatar;im.alt="الصورة الشخصية";panel.append(im);}else panel.append(el("div","sp-avatar","👤"));
-  panel.append(sectionHeading(displayName(p)),note(p.special_id?("Special ID: "+p.special_id+" · Original ID: "+shownId(p.public_id)):(p.has_special_id?("Special ID: "+shownId(p.public_id)):("رقم العضوية: "+shownId(p.public_id))));
+  const idLabel=p.special_id?("Special ID: "+p.special_id+" · Original ID: "+shownId(p.public_id)):p.has_special_id?("Special ID: "+shownId(p.public_id)):("رقم العضوية: "+shownId(p.public_id));
+  panel.append(sectionHeading(displayName(p)),note(idLabel));
   panel.append(el("div","sp-bio",p.bio?.trim()||"لا توجد نبذة شخصية حتى الآن."));
   const stats=el("div","sp-actions"); stats.append(action("👥 المتابعون: "+followStats.followers,()=>showFollowList(p,"followers")),action("💜 يتابع: "+followStats.following,()=>showFollowList(p,"following"))); panel.append(stats);
   const buttons=el("div","sp-actions");
