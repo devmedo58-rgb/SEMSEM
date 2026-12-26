@@ -528,7 +528,7 @@ async function loadMeDashboard(){
   const {data:{user},error:userError}=await supabaseClient.auth.getUser();if(userError)throw userError;
   if(!user){nameEl.textContent='ضيف SemsemA';idEl.textContent='سجل الدخول لعرض رقم العضوية';avatarEl.textContent='DS';avatarEl.style.backgroundImage='';return;}
   const fallback=user.user_metadata?.display_name||'عضو سمسم';
-  const {data:profile,error:profileError}=await supabaseClient.from('profiles').select('public_id,display_name,avatar_url,level').eq('id',user.id).maybeSingle();if(profileError)throw profileError;
+  const {data:profile,error:profileError}=await supabaseClient.from('semsema_public_profiles').select('public_id,display_name,avatar_url,level').eq('id',user.id).maybeSingle();if(profileError)throw profileError;
   const name=profile?.display_name||fallback;nameEl.textContent=name;idEl.textContent=profile?.public_id||makeMemberId(user.id);avatarEl.textContent=(name.trim()[0]||'S').toUpperCase();avatarEl.style.backgroundImage=profile?.avatar_url?'url("'+profile.avatar_url.replace(/["\\]/g,'')+'")':'';avatarEl.style.backgroundSize='cover';avatarEl.style.backgroundPosition='center';
   try{const wallet=await callMeWallet('balance');document.getElementById('meCoins').textContent=Number(wallet.balance||0).toLocaleString('en-US');document.getElementById('meDiamonds').textContent=Number(wallet.diamonds||0).toLocaleString('en-US');}catch(walletError){document.getElementById('meCoins').textContent='—';document.getElementById('meDiamonds').textContent='—';console.warn('Wallet balance unavailable',walletError);}
 
@@ -610,7 +610,7 @@ async function loadRelationshipCenter(){
   if(reqRes.error)throw reqRes.error;if(sentRes.error)throw sentRes.error;if(relRes.error)throw relRes.error;
   const rows=[...(reqRes.data||[]),...(sentRes.data||[]),...(relRes.data||[])],ids=[...new Set(rows.map(x=>x.sender_id||x.receiver_id||(x.user_one===user.id?x.user_two:x.user_one)))];
   let profiles=[];
-  if(ids.length){const {data,error}=await supabaseClient.from("profiles").select("id,display_name,public_id,avatar_url").in("id",ids);if(error)throw error;profiles=data||[];}
+  if(ids.length){const {data,error}=await supabaseClient.from("semsema_public_profiles").select("id,display_name,public_id,avatar_url").in("id",ids);if(error)throw error;profiles=data||[];}
   const byId=new Map(profiles.map(p=>[p.id,p]));
   incoming.innerHTML="";
   if(!reqRes.data?.length)incoming.textContent="مفيش طلبات Relationship جديدة.";
@@ -937,10 +937,11 @@ const meStoreCategories=[
  {id:"noble_entrance",title:"دخوليات النوبل😈",icon:"😈"},
  {id:"vip_entrance",title:"دخوليات VIP",icon:"👑"},
  {id:"mic_effect",title:"تأثيرات المايك",icon:"🎙️"},
- {id:"chat_bubble",title:"Chat Bubble",icon:"💬"}
+ {id:"chat_bubble",title:"Chat Bubble",icon:"💬"},
+ {id:"special_id",title:"Special ID",icon:"🪪"}
 ];
 let meStoreActiveCategory="mic_effect";
-let meStoreCatalog=[],meStoreOwned=[];
+let meStoreCatalog=[],meStoreOwned=[],meSpecialIdStatus={specialId:null,credits:0,originalId:null};
 function storeCategoryItems(category){
  return meStoreCatalog.filter(item=>category==="noble_entrance"?/^noble_entrance_[1-5]$/.test(item.code):category==="entrance"?item.category==="entrance"&&!/^noble_entrance_[1-5]$/.test(item.code):item.category===category);
 }
@@ -949,6 +950,7 @@ async function openMeStore(category){
  try{
   const data=await callMeWallet("cosmetic_catalog");
   meStoreCatalog=data.catalog||[];meStoreOwned=data.owned||[];
+  try{meSpecialIdStatus=await callMeWallet("special_id_status");}catch{meSpecialIdStatus={specialId:null,credits:0,originalId:null};}
   renderMeStore(data.balance||0);
  }catch(error){showMePanel("▣ Store",'<div class="me-panel-empty">'+escapeMeText(error.message||"تعذر تحميل المتجر")+'</div>');}
 }
@@ -960,18 +962,37 @@ function renderMeStore(balance=0){
  const cards=products.map(item=>{
   const owned=ownedMap.get(item.code);
   const locked=item.noble||item.vip;
-  const action=owned?'<button type="button" disabled>موجود في Backpack ✓</button>':locked?'<button type="button" disabled>'+(item.noble?'يتطلب NOBLE '+Number(item.requiredNobleLevel||0):'يتطلب VIP '+Number(item.requiredVipLevel||1))+'</button>':'<button type="button" class="buy" onclick="buyMeStoreProduct(\''+item.code+'\')">شراء</button>';
+  const action=item.code==="special_id_card"?(Number(meSpecialIdStatus.credits||0)>0?'<button type="button" class="buy" onclick="chooseMeSpecialId()">اختيار Special ID</button>':'<button type="button" class="buy" onclick="buyMeStoreProduct(\\''+item.code+'\\')">شراء الكارت · 500,000</button>'):owned?'<button type="button" disabled>موجود في Backpack ✓</button>':locked?'<button type="button" disabled>'+(item.noble?'يتطلب NOBLE '+Number(item.requiredNobleLevel||0):'يتطلب VIP '+Number(item.requiredVipLevel||1))+'</button>':'<button type="button" class="buy" onclick="buyMeStoreProduct(\\''+item.code+'\\')">شراء</button>';
   const preview=item.category==="chat_bubble"?'<div class="cosmetic-chat-preview" style="background:'+escapeMeText(item.color)+'">رسالتك هنا 💬</div>':'<div class="me-store-product-media" style="background:'+escapeMeText(item.color)+'">'+escapeMeText(item.icon||"✨")+'</div>';
   return '<article class="me-store-product">'+preview+'<b>'+escapeMeText(item.name)+'</b><small>'+escapeMeText(item.description||"")+'</small><strong>🪙 '+Number(item.price||0).toLocaleString("en-US")+' Xcoins</strong>'+action+'</article>';
  }).join("");
  showMePanel("▣ Store",'<div class="cosmetic-balance"><span>رصيدك</span><b>🪙 '+Number(balance||0).toLocaleString("en-US")+' Xcoins</b></div><div class="me-store-tabs">'+tabs+'</div><div class="me-store-grid">'+(cards||'<div class="me-store-empty"><span>'+active.icon+'</span><b>مفيش منتجات في القسم ده حالياً</b></div>')+'</div>');
 }
+async function chooseMeSpecialId(){
+ const value=prompt("اكتب Special ID من 4 أرقام أو 4 حروف إنجليزية فقط:");
+ if(value===null)return;
+ const specialId=String(value).trim().toUpperCase();
+ if(!/^(\\d{4}|[A-Z]{4})$/.test(specialId)){alert("لازم يكون 4 أرقام أو 4 حروف إنجليزية فقط.");return;}
+ try{
+  await callMeWallet("set_special_id",{specialId});
+  meSpecialIdStatus=await callMeWallet("special_id_status");
+  alert("مبروك! تم تفعيل Special ID: "+specialId+" 💜");
+  await openMeStore(meStoreActiveCategory);
+ }catch(error){alert(error.message||"تعذر حفظ Special ID");}
+}
 async function buyMeStoreProduct(code){
  const item=meStoreCatalog.find(x=>x.code===code);if(!item)return;
  if(!confirm("تأكيد شراء "+item.name+" مقابل "+Number(item.price||0).toLocaleString("en-US")+" Xcoins؟"))return;
  try{
-  await callMeWallet("purchase_cosmetic",{itemCode:code});
-  alert("تم الشراء بنجاح! العنصر اتضاف إلى Backpack 💜");
+  if(code==="special_id_card"){
+   await callMeWallet("purchase_special_id_card");
+   meSpecialIdStatus=await callMeWallet("special_id_status");
+   alert("تم شراء كارت Special ID بنجاح! دلوقتي اختار الـID المميز بتاعك.");
+   await chooseMeSpecialId();
+  }else{
+   await callMeWallet("purchase_cosmetic",{itemCode:code});
+   alert("تم الشراء بنجاح! العنصر اتضاف إلى Backpack 💜");
+  }
   await openMeStore(meStoreActiveCategory);
  }catch(error){alert(error.message||"تعذر شراء العنصر");}
 }
@@ -1238,7 +1259,7 @@ function openRoom(roomName){
  const overlay=document.getElementById("semsemaRoomOverlay"),frame=document.getElementById("semsemaRoomFrame");
  if(!overlay||!frame)return;
  const currentSrc=frame.getAttribute("src")||"";
- const latestUi="global-gift-banner-extra-mini-clickable-20261226d";
+ const latestUi="special-id-store-500k-private-original-20261226a";
  if(!currentSrc||currentSrc==="about:blank"||!currentSrc.includes(latestUi)){
   frame.src="room.html?room="+encodeURIComponent(roomName)+"&autojoin=1&ui="+latestUi;
  }
