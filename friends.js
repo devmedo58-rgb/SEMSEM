@@ -15,7 +15,7 @@ const card = () => el("section", "nav-card");
 const note = txt => el("p", "nav-muted", txt);
 const action = (txt, fn) => { const b = el("button", "", txt); b.type = "button"; b.addEventListener("click", fn); return b; };
 const shownId = id => String(id || "").replace(/^DS/i, "");
-const cleanId = id => String(id || "").trim().replace(/^DS/i, "").replace(/\s+/g, "").toUpperCase();
+const cleanId = id => { const raw=String(id||"").trim().replace(/\s+/g,"").toUpperCase(); return raw.length>4?raw.replace(/^DS/,""):raw; };
 const displayName = p => p?.display_name || ("عضو " + shownId(p?.public_id));
 const safeUrl = value => { try { const u = new URL(String(value || "")); return ["https:", "http:"].includes(u.protocol) ? u.href : ""; } catch { return ""; } };
 
@@ -182,10 +182,10 @@ async function renderMembers() {
   let user;try{user=await currentUser();}catch(e){content.replaceChildren(sectionHeading("🔐 تسجيل الدخول مطلوب"),note(e.message));return;}
   try {
     const me=await getMyProfile(user);const mine=card();mine.append(sectionHeading("👤 ملفي الشخصي"),personButton(me),action("✏️ تعديل الملف الشخصي",()=>editMyProfile(user,me)));content.replaceChildren(mine);
-    const searchBox=card();searchBox.append(sectionHeading("🔎 البحث برقم العضوية"),note("اكتب رقم العضوية فقط من غير DS."));
-    const input=el("input","sp-field");input.type="text";input.inputMode="text";input.autocomplete="off";input.placeholder="مثال: 46EDC930";input.maxLength=32;
+    const searchBox=card();searchBox.append(sectionHeading("🔎 البحث برقم العضوية"),note("اكتب رقم العضوية أو Special ID."));
+    const input=el("input","sp-field");input.type="text";input.inputMode="text";input.autocomplete="off";input.placeholder="مثال: 1234 أو ABCD";input.maxLength=32;
     const resultBox=el("div");const searchButton=action("بحث عن العضو",async()=>{const memberNumber=cleanId(input.value);resultBox.replaceChildren();if(!memberNumber||!/^[A-Z0-9]+$/.test(memberNumber)){resultBox.append(note("اكتب رقم العضوية بشكل صحيح (حروف وأرقام فقط)."));return;}
-      setBusy(searchButton,true);try{let {data:p,error}=await supabase.from("semsema_public_profiles").select("id,public_id,special_id,has_special_id,display_name,avatar_url,bio").eq("public_id",memberNumber).maybeSingle();if(error)throw error;if(!p&&/^[0-9]+$/.test(memberNumber)){const retry=await supabase.from("semsema_public_profiles").select("id,public_id,special_id,has_special_id,display_name,avatar_url,bio").eq("public_id","DS"+memberNumber).maybeSingle();if(retry.error)throw retry.error;p=retry.data;}if(!p){resultBox.append(note("مش لاقيين عضو بالرقم ده. راجع رقم العضوية وجرب تاني."));return;}
+      setBusy(searchButton,true);try{let {data:p,error}=await supabase.from("semsema_public_profiles").select("id,public_id,special_id,has_special_id,display_name,avatar_url,bio").eq("public_id",memberNumber).maybeSingle();if(error)throw error;if(!p&&memberNumber.length>4){const retry=await supabase.from("semsema_public_profiles").select("id,public_id,special_id,has_special_id,display_name,avatar_url,bio").eq("public_id","DS"+memberNumber).maybeSingle();if(retry.error)throw retry.error;p=retry.data;}if(!p){resultBox.append(note("مش لاقيين عضو بالرقم ده. راجع رقم العضوية وجرب تاني."));return;}
         if(p.id===user.id){resultBox.append(note("ده رقم عضويتك أنت 😊"));return;}const [friends,incoming,outgoing]=await Promise.all([loadFriends(user),loadRequests(user,"in"),loadRequests(user,"out")]);
         const box=card();box.append(personButton(p),action("👁 عرض الملف الشخصي",()=>showProfile(p)));if(friends.some(x=>x.id===p.id))box.append(note("💜 العضو ده موجود في أصدقائك."));else if(outgoing.some(x=>x.receiver_id===p.id))box.append(note("⏳ أنت بعت طلب صداقة للعضو ده بالفعل."));else if(incoming.some(x=>x.sender_id===p.id))box.append(note("📨 العضو بعتلك طلب صداقة؛ هتلاقيه في الطلبات الواردة."));else{const add=action("إرسال طلب صداقة",()=>sendFriendRequest(p,user,add,box));box.append(add);}resultBox.append(box);
       }catch(e){resultBox.append(note("حصل خطأ أثناء البحث: "+(e.message||"حاول تاني.")));}finally{setBusy(searchButton,false,"بحث عن العضو");}});
