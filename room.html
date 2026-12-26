@@ -1484,10 +1484,10 @@ async function showSeatProfile(person){
  actions.append(full,gift);card.append(grabber,close,head,bio,actions);backdrop.append(card);document.body.append(backdrop);
  requestAnimationFrame(()=>backdrop.classList.add("open"));
  try{
-  const {data:profile,error}=await supabase.from("semsema_public_profiles").select("public_id,display_name,avatar_url,bio").eq("id",person.identity).maybeSingle();
+  const {data:profile,error}=await supabase.from("semsema_public_profiles").select("public_id,special_id,has_special_id,display_name,avatar_url,bio").eq("id",person.identity).maybeSingle();
   if(error)throw error;if(!backdrop.isConnected)return;
   name.textContent=profile?.display_name||person.name||"عضو";
-  id.textContent="ID "+(profile?.public_id||person.identity);
+  id.textContent=profile?.special_id?("Special ID: "+profile.special_id+" · Original ID: "+(profile.public_id||person.identity)):(profile?.has_special_id?("Special ID: "+(profile?.public_id||person.identity)):("ID "+(profile?.public_id||person.identity)));
   if(profile?.avatar_url){avatar.src=profile.avatar_url;avatar.onerror=()=>{avatar.removeAttribute("src");};}
   bio.textContent=String(profile?.bio||"").trim()||"عضو في الغرفة";
  }catch(error){id.textContent="ID "+person.identity;bio.textContent="عضو في الغرفة";console.warn("Mini profile load failed",error);}
@@ -1738,8 +1738,8 @@ async function showFullSeatProfile(person){
  backdrop.addEventListener("click",e=>{if(e.target===backdrop)backdrop.remove();});document.body.append(backdrop);
  const addStat=(label,value)=>{const box=document.createElement("div");box.className="seat-profile-stat";const l=document.createElement("span");l.textContent=label;const v=document.createElement("b");v.textContent=value;box.append(l,v);stats.append(box);};
  try{
-  const {data:profile,error}=await supabase.from("semsema_public_profiles").select("id,public_id,display_name,avatar_url,bio,gender,level,charm_level,noble_level").eq("id",person.identity).maybeSingle();if(error)throw error;if(!backdrop.isConnected)return;
-  name.textContent=profile?.display_name||person.name||"عضو";const publicId=profile?.public_id||profile?.id||person.identity;idLine.textContent="ID "+publicId;if(vipUniqueIdByIdentity.has(person.identity)){idLine.classList.add("vip-unique-id");const uniqueMark=document.createElement("span");uniqueMark.className="vip-unique-id-mark";uniqueMark.textContent="✦ UNIQUE ID · VIP 15";idLine.append(uniqueMark);}
+  const {data:profile,error}=await supabase.from("semsema_public_profiles").select("id,public_id,special_id,has_special_id,display_name,avatar_url,bio,gender,level,charm_level,noble_level").eq("id",person.identity).maybeSingle();if(error)throw error;if(!backdrop.isConnected)return;
+  name.textContent=profile?.display_name||person.name||"عضو";const publicId=profile?.public_id||profile?.id||person.identity;const visibleId=profile?.special_id?("Special ID: "+profile.special_id+" · Original ID: "+publicId):(profile?.has_special_id?("Special ID: "+publicId):("ID "+publicId));idLine.textContent=visibleId;if(vipUniqueIdByIdentity.has(person.identity)){idLine.classList.add("vip-unique-id");const uniqueMark=document.createElement("span");uniqueMark.className="vip-unique-id-mark";uniqueMark.textContent="✦ UNIQUE ID · VIP 15";idLine.append(uniqueMark);}
   const copy=document.createElement("button");copy.type="button";copy.className="seat-profile-copy";copy.textContent="نسخ";copy.onclick=async()=>{try{await navigator.clipboard.writeText(String(publicId));updateStatus("تم نسخ رقم العضوية");}catch{updateStatus("رقم العضوية: "+publicId);}};idLine.append(copy);
   if(profile?.avatar_url){cover.src=profile.avatar_url;cover.style.display="block";avatar.src=profile.avatar_url;avatar.style.display="block";cover.onerror=()=>cover.style.display="none";avatar.onerror=()=>avatar.style.display="none";}
   const chip=t=>{const el=document.createElement("span");el.className="seat-profile-chip";el.textContent=t;chips.append(el);};
