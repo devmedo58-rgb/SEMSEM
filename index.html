@@ -1236,7 +1236,7 @@ function openRoom(roomName){
  const overlay=document.getElementById("semsemaRoomOverlay"),frame=document.getElementById("semsemaRoomFrame");
  if(!overlay||!frame)return;
  const currentSrc=frame.getAttribute("src")||"";
- const latestUi="fire-seven-new-gifts-20261226a";
+ const latestUi="fire-restore-full-list-release-video-memory-20261226a";
  if(!currentSrc||currentSrc==="about:blank"||!currentSrc.includes(latestUi)){
   frame.src="room.html?room="+encodeURIComponent(roomName)+"&autojoin=1&ui="+latestUi;
  }
