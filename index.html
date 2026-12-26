@@ -1259,7 +1259,7 @@ function openRoom(roomName){
  const overlay=document.getElementById("semsemaRoomOverlay"),frame=document.getElementById("semsemaRoomFrame");
  if(!overlay||!frame)return;
  const currentSrc=frame.getAttribute("src")||"";
- const latestUi="special-id-search-profile-security-20261226e";
+ const latestUi="special-id-mic-card-specialid-20261226f";
  if(!currentSrc||currentSrc==="about:blank"||!currentSrc.includes(latestUi)){
   frame.src="room.html?room="+encodeURIComponent(roomName)+"&autojoin=1&ui="+latestUi;
  }
