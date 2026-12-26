@@ -561,7 +561,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <div class="feed" id="feed"><p>💜 مرحباً بيك في SemsemA Chat</p></div>
 <div class="controls"><button class="main-btn" id="joinBtn">🚪 دخول الغرفة</button><button type="button" class="main-btn wallet-launch" id="openWalletBox">💎 المحفظة والهدايا</button><button type="button" class="gift-box-launch" id="openGiftBox" aria-label="صندوق الهدايا" title="صندوق الهدايا">📦</button><button class="main-btn secondary" id="micBtn" disabled>🎙️ فتح المايك</button></div>
  <div class="wallet-overlay" id="walletOverlay" aria-hidden="true"><section class="wallet-sheet"><div class="wallet-head"><b>💎 المحفظة والهدايا</b><button type="button" class="nav-close" id="closeWalletBox" aria-label="إغلاق">×</button></div><div class="wallet"><span>💎 رصيدك من الكوينز</span><b><span id="coinBalance">500</span> كوين</b></div>
-<section class="coin-transfer" id="coinTransferSection" style="display:none"><h3>💸 تحويل كوينز لعضو</h3><input id="transferRecipient" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="اكتب ID العضو المستلم (10 أرقام)"><input id="transferAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="اكتب عدد الكوينز"><button type="button" id="transferBtn">تحويل الكوينز 💎</button><small>التحويل التجريبي يعمل بين أعضاء متصلين بنفس الغرفة فقط.</small></section>
+<section class="coin-transfer" id="coinTransferSection" style="display:none"><h3>💸 تحويل كوينز لعضو</h3><input id="transferRecipient" type="text" inputmode="text" maxlength="10" autocomplete="off" placeholder="ID: 10 أرقام أو Special ID"><input id="transferAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="اكتب عدد الكوينز"><button type="button" id="transferBtn">تحويل الكوينز 💎</button><small>التحويل التجريبي يعمل بين أعضاء متصلين بنفس الغرفة فقط.</small></section>
 <section class="coin-store" id="coinStore" style="display:none"><h3>💎 متجر الكوينز التجريبي</h3><p>اختار باقة مجانية للتجربة. مسموح باقة واحدة لكل حساب كل يوم.</p><div class="coin-packs"><div class="coin-pack"><b>1,000 💎</b><button type="button" data-coins="1000">استلام الباقة</button></div><div class="coin-pack"><b>5,000 💎</b><button type="button" data-coins="5000">استلام الباقة</button></div><div class="coin-pack"><b>10,000 💎</b><button type="button" data-coins="10000">استلام الباقة</button></div><div class="coin-pack"><b>25,000 💎</b><button type="button" data-coins="25000">استلام الباقة</button></div></div><div class="coin-history" id="coinHistory"><h4>📜 سجل الكوينز</h4><p>لا توجد عمليات بعد.</p></div></section>
 
 
@@ -1055,12 +1055,12 @@ async function connectGlobalCannonFeed(){
  }catch(error){console.warn("Global cannon feed unavailable",error);}
 }
 function renderTransferRecipients(){}
-function normalizeTransferMemberId(value){return String(value||"").replace(/[٠-٩۰-۹]/g,d=>String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(d)%10)).replace(/[^0-9]/g,"");}
+function normalizeTransferMemberId(value){const raw=String(value||"").trim().toUpperCase();if(/^[A-Z]{4}$/.test(raw))return raw;return raw.replace(/[٠-٩۰-۹]/g,d=>String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(d)%10)).replace(/[^0-9]/g,"");}
 async function transferCoins(){
  if(!joined||!room){updateStatus("ادخل الغرفة الأول قبل التحويل");return;}
  const memberId=normalizeTransferMemberId(document.getElementById("transferRecipient").value);
  const amount=Number(document.getElementById("transferAmount").value);
- if(!/^\d{10}$/.test(memberId)){updateStatus("اكتب ID العضو صحيح، 10 أرقام");return;}
+ if(!/^(?:\d{10}|\d{4}|[A-Z]{4})$/.test(memberId)){updateStatus("اكتب ID أصلي من 10 أرقام أو Special ID من 4 خانات");return;}
  if(!Number.isSafeInteger(amount)||amount<=0){updateStatus("اكتب عدد كوينز صحيح أكبر من صفر");return;}
  const btn=document.getElementById("transferBtn");btn.disabled=true;
  try{
@@ -1490,7 +1490,7 @@ async function showSeatProfile(person){
   id.textContent=profile?.special_id?("Special ID: "+profile.special_id+" · Original ID: "+(profile.public_id||person.identity)):(profile?.has_special_id?("Special ID: "+(profile?.public_id||person.identity)):("ID "+(profile?.public_id||person.identity)));
   if(profile?.avatar_url){avatar.src=profile.avatar_url;avatar.onerror=()=>{avatar.removeAttribute("src");};}
   bio.textContent=String(profile?.bio||"").trim()||"عضو في الغرفة";
- }catch(error){id.textContent="ID "+person.identity;bio.textContent="عضو في الغرفة";console.warn("Mini profile load failed",error);}
+ }catch(error){id.textContent="تعذر تحميل رقم العضوية";bio.textContent="عضو في الغرفة";console.warn("Mini profile load failed",error);}
 }
 
 const nobleVideoUrls={
@@ -1833,7 +1833,7 @@ async function showFullSeatProfile(person){
     info.append(giftName,count,value);tile.append(icon,info);giftWall.append(tile);
    });
   }else{const empty=document.createElement("div");empty.className="seat-profile-muted";empty.textContent="لسه العضو مستلمش هدايا";giftWall.append(empty);}
- }catch(error){if(backdrop.isConnected){idLine.textContent="ID: "+person.identity;bio.textContent="تعذر تحميل بعض بيانات البروفايل";giftSummary.textContent="تعذر تحميل حائط الهدايا";console.warn("Seat profile load failed",error);}}
+ }catch(error){if(backdrop.isConnected){idLine.textContent="تعذر تحميل رقم العضوية";bio.textContent="تعذر تحميل بعض بيانات البروفايل";giftSummary.textContent="تعذر تحميل حائط الهدايا";console.warn("Seat profile load failed",error);}}
 }
 function formatSeatTime(ms){const total=Math.max(0,Math.floor(ms/1000));const h=Math.floor(total/3600),m=Math.floor((total%3600)/60),sec=total%60;return h?String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"):String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");}
 function updateSeatCounterDisplays(){const now=Date.now();document.querySelectorAll(".seat-counter[data-identity]").forEach(el=>{const id=el.dataset.identity,start=seatStartedAt.get(id);const timeEl=el.querySelector(".counter-time"),pointsEl=el.querySelector(".counter-points");if(timeEl&&start)timeEl.textContent="⏱ "+formatSeatTime(now-start);if(pointsEl)pointsEl.textContent="💎 "+(seatGiftPoints.get(id)||0).toLocaleString("en-US");});}
