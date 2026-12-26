@@ -14,7 +14,7 @@ const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) 
 const card = () => el("section", "nav-card");
 const note = txt => el("p", "nav-muted", txt);
 const action = (txt, fn) => { const b = el("button", "", txt); b.type = "button"; b.addEventListener("click", fn); return b; };
-const shownId = id => String(id || "").replace(/^DS/i, "");
+const shownId = id => { const raw=String(id||""); return raw.length>4?raw.replace(/^DS/i,""):raw; };
 const cleanId = id => { const raw=String(id||"").trim().replace(/\s+/g,"").toUpperCase(); return raw.length>4?raw.replace(/^DS/,""):raw; };
 const displayName = p => p?.display_name || ("عضو " + shownId(p?.public_id));
 const safeUrl = value => { try { const u = new URL(String(value || "")); return ["https:", "http:"].includes(u.protocol) ? u.href : ""; } catch { return ""; } };
