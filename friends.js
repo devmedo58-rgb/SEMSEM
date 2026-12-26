@@ -36,7 +36,7 @@ function addStyles() {
 }
 async function currentUser() { const { data, error } = await supabase.auth.getUser(); if (error) throw error; if (!data.user) throw new Error("لازم تسجل دخولك الأول من صفحة الحساب."); return data.user; }
 async function getMyProfile(user) {
-  const { data, error } = await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio").eq("id", user.id).maybeSingle();
+  const { data, error } = await supabase.from("semsema_public_profiles").select("id,public_id,special_id,has_special_id,display_name,avatar_url,bio").eq("id", user.id).maybeSingle();
   if (error) throw error; return data || { id:user.id, public_id:"", display_name:"", avatar_url:"", bio:"" };
 }
 async function notifyFriendRequest(requestId) {
@@ -57,7 +57,7 @@ function personButton(p) {
 async function loadFriends(user) {
   const {data,error}=await supabase.from("friends").select("user_id,friend_id").or(`user_id.eq.${user.id},friend_id.eq.${user.id}`); if(error) throw error;
   const ids=[...new Set((data||[]).map(r=>r.user_id===user.id?r.friend_id:r.user_id))]; if(!ids.length)return[];
-  const result=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio").in("id",ids); if(result.error)throw result.error; return result.data||[];
+  const result=await supabase.from("semsema_public_profiles").select("id,public_id,special_id,has_special_id,display_name,avatar_url,bio").in("id",ids); if(result.error)throw result.error; return result.data||[];
 }
 async function getFollowStats(userId, viewerId) {
   const [{count:followers,error:e1},{count:following,error:e2},{data:relation,error:e3}] = await Promise.all([
@@ -75,7 +75,7 @@ async function loadFollowPeople(userId, mode) {
   if(error) throw error;
   const ids=[...new Set((data||[]).map(r=>r[other]))];
   if(!ids.length)return[];
-  const result=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio").in("id",ids);
+  const result=await supabase.from("semsema_public_profiles").select("id,public_id,special_id,has_special_id,display_name,avatar_url,bio").in("id",ids);
   if(result.error)throw result.error;
   const byId=new Map((result.data||[]).map(p=>[p.id,p]));
   return ids.map(id=>byId.get(id)).filter(Boolean);
@@ -92,7 +92,7 @@ async function loadRequests(user,direction) {
   const field=direction==="in"?"receiver_id":"sender_id";
   const {data,error}=await supabase.from("friend_requests").select("id,sender_id,receiver_id,status,created_at").eq(field,user.id).eq("status","pending").order("created_at",{ascending:false}); if(error)throw error;
   const ids=[...new Set((data||[]).map(r=>direction==="in"?r.sender_id:r.receiver_id))]; let profiles=[];
-  if(ids.length){const result=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio").in("id",ids);if(result.error)throw result.error;profiles=result.data||[];}
+  if(ids.length){const result=await supabase.from("semsema_public_profiles").select("id,public_id,special_id,has_special_id,display_name,avatar_url,bio").in("id",ids);if(result.error)throw result.error;profiles=result.data||[];}
   const byId=new Map(profiles.map(p=>[p.id,p])); return(data||[]).map(r=>({...r,person:byId.get(direction==="in"?r.sender_id:r.receiver_id)}));
 }
 async function sendFriendRequest(target,user,button,feedback) {
@@ -106,13 +106,13 @@ function openPrivateChat(p) {
 }
 async function showProfile(person) {
   const user=await currentUser();
-  const {data:profile,error}=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio").eq("id",person.id).maybeSingle(); if(error)throw error;
+  const {data:profile,error}=await supabase.from("semsema_public_profiles").select("id,public_id,special_id,has_special_id,display_name,avatar_url,bio").eq("id",person.id).maybeSingle(); if(error)throw error;
   const p=profile||person; const own=p.id===user.id; const followStats=await getFollowStats(p.id,user.id);
   if(!own){try{const {error:visitError}=await supabase.from("profile_visits").insert({profile_id:p.id,visitor_id:user.id});if(visitError)console.warn("Profile visit could not be recorded:",visitError);}catch(visitError){console.warn("Profile visit could not be recorded:",visitError);}}
   content.replaceChildren(); title.textContent="👤 الملف الشخصي";
   const panel=card(); panel.classList.add("sp-profile");
   const avatar=safeUrl(p.avatar_url); if(avatar){const im=el("img","sp-avatar");im.src=avatar;im.alt="الصورة الشخصية";panel.append(im);}else panel.append(el("div","sp-avatar","👤"));
-  panel.append(sectionHeading(displayName(p)),note("رقم العضوية: "+shownId(p.public_id)));
+  panel.append(sectionHeading(displayName(p)),note(p.special_id?("Special ID: "+p.special_id+" · Original ID: "+shownId(p.public_id)):(p.has_special_id?("Special ID: "+shownId(p.public_id)):("رقم العضوية: "+shownId(p.public_id))));
   panel.append(el("div","sp-bio",p.bio?.trim()||"لا توجد نبذة شخصية حتى الآن."));
   const stats=el("div","sp-actions"); stats.append(action("👥 المتابعون: "+followStats.followers,()=>showFollowList(p,"followers")),action("💜 يتابع: "+followStats.following,()=>showFollowList(p,"following"))); panel.append(stats);
   const buttons=el("div","sp-actions");
@@ -184,7 +184,7 @@ async function renderMembers() {
     const searchBox=card();searchBox.append(sectionHeading("🔎 البحث برقم العضوية"),note("اكتب رقم العضوية فقط من غير DS."));
     const input=el("input","sp-field");input.type="text";input.inputMode="text";input.autocomplete="off";input.placeholder="مثال: 46EDC930";input.maxLength=32;
     const resultBox=el("div");const searchButton=action("بحث عن العضو",async()=>{const memberNumber=cleanId(input.value);resultBox.replaceChildren();if(!memberNumber||!/^[A-Z0-9]+$/.test(memberNumber)){resultBox.append(note("اكتب رقم العضوية بشكل صحيح (حروف وأرقام فقط)."));return;}
-      setBusy(searchButton,true);try{const {data:p,error}=await supabase.from("profiles").select("id,public_id,display_name,avatar_url,bio").ilike("public_id","DS"+memberNumber).maybeSingle();if(error)throw error;if(!p){resultBox.append(note("مش لاقيين عضو بالرقم ده. راجع رقم العضوية وجرب تاني."));return;}
+      setBusy(searchButton,true);try{let {data:p,error}=await supabase.from("semsema_public_profiles").select("id,public_id,special_id,has_special_id,display_name,avatar_url,bio").eq("public_id",memberNumber).maybeSingle();if(error)throw error;if(!p&&/^[0-9]+$/.test(memberNumber)){const retry=await supabase.from("semsema_public_profiles").select("id,public_id,special_id,has_special_id,display_name,avatar_url,bio").eq("public_id","DS"+memberNumber).maybeSingle();if(retry.error)throw retry.error;p=retry.data;}if(!p){resultBox.append(note("مش لاقيين عضو بالرقم ده. راجع رقم العضوية وجرب تاني."));return;}
         if(p.id===user.id){resultBox.append(note("ده رقم عضويتك أنت 😊"));return;}const [friends,incoming,outgoing]=await Promise.all([loadFriends(user),loadRequests(user,"in"),loadRequests(user,"out")]);
         const box=card();box.append(personButton(p),action("👁 عرض الملف الشخصي",()=>showProfile(p)));if(friends.some(x=>x.id===p.id))box.append(note("💜 العضو ده موجود في أصدقائك."));else if(outgoing.some(x=>x.receiver_id===p.id))box.append(note("⏳ أنت بعت طلب صداقة للعضو ده بالفعل."));else if(incoming.some(x=>x.sender_id===p.id))box.append(note("📨 العضو بعتلك طلب صداقة؛ هتلاقيه في الطلبات الواردة."));else{const add=action("إرسال طلب صداقة",()=>sendFriendRequest(p,user,add,box));box.append(add);}resultBox.append(box);
       }catch(e){resultBox.append(note("حصل خطأ أثناء البحث: "+(e.message||"حاول تاني.")));}finally{setBusy(searchButton,false,"بحث عن العضو");}});
