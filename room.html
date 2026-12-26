@@ -2595,7 +2595,7 @@ function openNav(tab){if(leaderboardRefreshTimer){clearInterval(leaderboardRefre
  }
  if(tab==="members"){
   const searchCard=document.createElement("div");searchCard.className="nav-card";
-  searchCard.innerHTML='<h3>🔎 البحث عن عضو برقم العضوية</h3><p class="nav-muted">اكتب رقم العضوية بالأرقام فقط</p><input id="roomMemberIdSearch" type="text" inputmode="numeric" autocomplete="off" maxlength="32" placeholder="رقم العضوية" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #75419b;border-radius:10px;background:#10051f;color:#fff;font-size:16px;text-align:center;direction:ltr"><button type="button" id="roomMemberSearchBtn" style="margin-top:9px;width:100%;padding:11px;border:0;border-radius:10px;background:linear-gradient(90deg,#7b20bb,#a32bd0);color:white;font-weight:bold">🔍 بحث عن العضو</button><div id="roomMemberSearchResult" class="nav-muted" style="margin-top:10px"></div>';
+  searchCard.innerHTML='<h3>🔎 البحث عن عضو برقم العضوية</h3><p class="nav-muted">اكتب رقم العضوية أو Special ID</p><input id="roomMemberIdSearch" type="text" inputmode="text" autocomplete="off" maxlength="10" placeholder="رقم العضوية أو Special ID" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #75419b;border-radius:10px;background:#10051f;color:#fff;font-size:16px;text-align:center;direction:ltr"><button type="button" id="roomMemberSearchBtn" style="margin-top:9px;width:100%;padding:11px;border:0;border-radius:10px;background:linear-gradient(90deg,#7b20bb,#a32bd0);color:white;font-weight:bold">🔍 بحث عن العضو</button><div id="roomMemberSearchResult" class="nav-muted" style="margin-top:10px"></div>';
   navContent.append(searchCard);
   const searchInput=searchCard.querySelector("#roomMemberIdSearch"),searchBtn=searchCard.querySelector("#roomMemberSearchBtn");
   const runSearch=()=>searchRoomMemberById(searchInput?.value,searchCard.querySelector("#roomMemberSearchResult"));
@@ -2695,12 +2695,12 @@ function normalizeRoomMemberId(value){
  return String(value||"").trim().replace(/[٠-٩۰-۹]/g,ch=>{
   const code=ch.charCodeAt(0);
   return String(code>=0x06F0&&code<=0x06F9?code-0x06F0:code-0x0660);
- });
+ }).toUpperCase();
 }
 async function searchRoomMemberById(rawValue,resultEl){
  const memberId=normalizeRoomMemberId(rawValue);
  if(!resultEl)return;
- if(!/^[0-9]{1,32}$/.test(memberId)){resultEl.textContent="اكتب رقم عضوية صحيح بالأرقام فقط.";return;}
+ if(!/^(?:[0-9]{10}|[0-9]{4}|[A-Z]{4})$/.test(memberId)){resultEl.textContent="اكتب ID من 10 أرقام أو Special ID من 4 أرقام أو 4 حروف إنجليزية.";return;}
  resultEl.textContent="جاري البحث...";
  try{
   const {data:{session},error:sessionError}=await supabase.auth.getSession();
