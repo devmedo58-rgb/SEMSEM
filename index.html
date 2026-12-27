@@ -448,7 +448,8 @@ function setSemsemaOnlinePresence(session){
  touchSemsemaOnlinePresence();
  semsemaOnlinePresenceTimer=setInterval(()=>{if(!document.hidden)touchSemsemaOnlinePresence();},30000);
 }
-const semsemaPerfStyle=document.createElement('style');semsemaPerfStyle.textContent='html.semsema-page-hidden *,html.semsema-page-hidden *::before,html.semsema-page-hidden *::after{animation-play-state:paused!important}';document.head.append(semsemaPerfStyle);\n document.addEventListener('visibilitychange',()=>{document.documentElement.classList.toggle('semsema-page-hidden',document.hidden);if(!document.hidden)touchSemsemaOnlinePresence();});
+const semsemaPerfStyle=document.createElement('style');semsemaPerfStyle.textContent='html.semsema-page-hidden *,html.semsema-page-hidden *::before,html.semsema-page-hidden *::after{animation-play-state:paused!important}';document.head.append(semsemaPerfStyle);
+ document.addEventListener('visibilitychange',()=>{document.documentElement.classList.toggle('semsema-page-hidden',document.hidden);if(!document.hidden)touchSemsemaOnlinePresence();});
 
 let homeMomentUser=null;
 async function loadHomeMoments(){
