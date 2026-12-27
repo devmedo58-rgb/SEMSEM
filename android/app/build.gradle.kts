@@ -9,8 +9,8 @@ android {
         applicationId = "com.semsema.chat"
         minSdk = 23
         targetSdk = 35
-        versionCode = 21
-        versionName = "1.1.9"
+        versionCode = 22
+        versionName = "1.2.0"
     }
     signingConfigs {
         create("release") {
