@@ -758,6 +758,17 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
   }
   .bottom{bottom:calc(6px + 5vh)!important}
 }
+
+/* Final override: anchor the composer closer to the bottom navigation on Android. */
+@media screen and (orientation:portrait) and (max-width:600px){
+  body .app #chatInputDock #chatInputBar.chat-input{
+    position:fixed!important;
+    bottom:calc(30px + 5vh + env(safe-area-inset-bottom))!important;
+    top:auto!important;
+    margin:0!important;
+  }
+}
+
 /* Slightly lighter translucent treatment across the visible room controls. */
 .app > .top,.app > .stats,.app > #status,.app > .feed,
 .app > .controls,.app > #chatInputDock,
