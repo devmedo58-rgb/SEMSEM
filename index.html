@@ -563,6 +563,10 @@ function subscribeFamilyAgencyRequests(){
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"family_requests",filter:"receiver_id=eq."+familyAgencyUser.id},payload=>{
     familyAgencyToast("📨 وصلك طلب جديد في Family Agency");
     if(document.getElementById("mePanelOverlay")?.classList.contains("open")&&document.getElementById("mePanelTitle")?.textContent==="Family Agency")loadFamilyAgencyPanel();
+  })
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"family_requests",filter:"sender_id=eq."+familyAgencyUser.id},payload=>{
+    familyAgencyToast(payload.new?.status==="accepted"?"🎉 تمت الموافقة على طلب العائلة":"تم رفض طلب العائلة");
+    if(document.getElementById("mePanelOverlay")?.classList.contains("open")&&document.getElementById("mePanelTitle")?.textContent==="Family Agency")loadFamilyAgencyPanel();
   }).subscribe();
 }
 async function uploadFamilyAgencyPhoto(input){
@@ -576,7 +580,7 @@ async function uploadFamilyAgencyPhoto(input){
   if(error)throw error;
   familyPhotoDraft=supabaseClient.storage.from("family-agency-photos").getPublicUrl(path).data.publicUrl;
   if(status)status.textContent="تم تجهيز صورة العائلة ✓";
-  const preview=document.getElementById("familyAgencyPhotoPreview");if(preview)preview.src=familyPhotoDraft;
+  const preview=document.getElementById("familyAgencyPhotoPreview");if(preview){preview.src=familyPhotoDraft;preview.style.display="block";}
  }catch(error){if(status)status.textContent=error.message||"تعذر رفع الصورة";else familyAgencyToast(error.message||"تعذر رفع الصورة");}
 }
 function familyAgencyRequestCard(r){
