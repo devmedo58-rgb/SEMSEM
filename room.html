@@ -2302,7 +2302,7 @@ async function refreshRoomRelationships(force=false){
  }catch(error){console.warn("Room relationships refresh failed",error);}
 }
 function relationshipTypeLabelsRoom(type){return ({cp:"CP ❤️",best_friend:"Best Friend",bro_sis:"Bro / Sis",game_friend:"Game Friend",good_friend:"Good Friend"})[type]||"Relationship";}
-function renderRoomRelationshipBanners(people){
+function renderRoomRelationshipBanners(people,reusableCpVideos=new Map(),usedCpVideos=new Set()){
  const seats=[...seatsEl.querySelectorAll(".seat")];
  for(const relation of roomRelationships){
   const one=people.findIndex(p=>p?.identity===relation.user_one||p?.identity===relation.user_two);
@@ -2313,15 +2313,15 @@ function renderRoomRelationshipBanners(people){
   if(relation.relationship_type==='cp'&&firstAvatar&&secondAvatar){const a=firstAvatar.getBoundingClientRect(),b=secondAvatar.getBoundingClientRect();if(Math.abs(a.top-b.top)>8)continue;}
   const makeAvatar=(identity)=>{const person=people.find(p=>p?.identity===identity);const profile=participantProfiles.get(identity)||{};const img=document.createElement("img");img.className="relationship-seat-avatar";img.alt="";img.src=profile.avatar_url||person?.avatarUrl||"";if(!img.src)img.style.visibility="hidden";return img;};
   if(relation.relationship_type==="cp"){
-   const effect=document.createElement("video");effect.className="relationship-cp-video";
+   const pairKey=[relation.user_one,relation.user_two].sort().join(":");let effect=reusableCpVideos.get(pairKey);if(!effect){effect=document.createElement("video");effect.className="relationship-cp-video";effect.dataset.pair=pairKey;
    effect.src="https://ik.imagekit.io/9wdidepmc/room-effects/CP.mp4?v=20261223-032206";
-   effect.autoplay=true;effect.loop=true;effect.muted=true;effect.playsInline=true;effect.preload="auto";
+   effect.autoplay=true;effect.loop=true;effect.muted=true;effect.playsInline=true;effect.preload="metadata";}usedCpVideos.add(effect);
    effect.setAttribute("aria-hidden","true");effect.setAttribute("playsinline","");
    const a=firstAvatar.getBoundingClientRect(),b=secondAvatar.getBoundingClientRect(),grid=seatsEl.getBoundingClientRect();
    const centerX=((a.left+a.width/2)+(b.left+b.width/2))/2-grid.left;
    const topY=Math.min(a.top,b.top)-grid.top-31;
    effect.style.cssText="position:absolute;z-index:20;left:"+centerX+"px;top:"+topY+"px;transform:translateX(-50%);width:64px;height:30px;object-fit:contain;pointer-events:none;mix-blend-mode:screen;overflow:visible";
-   effect.addEventListener("error",()=>effect.remove(),{once:true});effect.play().catch(()=>{});
+   effect.addEventListener("error",()=>effect.remove(),{once:true});if(effect.paused)effect.play().catch(()=>{});
    seatsEl.append(effect);
   }else{
    const banner=document.createElement("div");banner.className="relationship-seat-banner";banner.setAttribute("aria-label",relationshipTypeLabelsRoom(relation.relationship_type));
@@ -2338,7 +2338,8 @@ let lastRelationshipSeatSignature="";
 let seatOccupantSnapshot=null;
 function drawSeats(){
  const reusableRingVideos=new Map();seatsEl.querySelectorAll(".mic-ring-video[data-owner]").forEach(video=>reusableRingVideos.set(video.dataset.owner,video));
- const usedRingVideos=new Set();
+ const reusableCpVideos=new Map();seatsEl.querySelectorAll(".relationship-cp-video[data-pair]").forEach(video=>reusableCpVideos.set(video.dataset.pair,video));
+ const usedRingVideos=new Set(),usedCpVideos=new Set();
  const people=participantsOnMic();const nextSeatOccupants=new Map();const nextIdentities=new Set(people.filter(Boolean).map(p=>p.identity));seatsEl.querySelectorAll(".seat.occupied[data-identity]").forEach(oldSeat=>{const oldIdentity=oldSeat.dataset.identity;if(!nextIdentities.has(oldIdentity)){const rect=oldSeat.getBoundingClientRect();const ghost=oldSeat.cloneNode(true);ghost.classList.add("seat-departure-overlay");ghost.style.cssText+=";position:fixed;left:"+rect.left+"px;top:"+rect.top+"px;width:"+rect.width+"px;height:"+rect.height+"px;margin:0;z-index:12020;pointer-events:none;";document.body.append(ghost);setTimeout(()=>ghost.remove(),520);}});seatsEl.innerHTML="";const relationshipSeatSignature=people.map(p=>p?.identity||"").join("|");const relationshipSeatsChanged=relationshipSeatSignature!==lastRelationshipSeatSignature;lastRelationshipSeatSignature=relationshipSeatSignature;countEl.textContent=String(people.filter(Boolean).length);const roomCountEl=document.getElementById("roomMemberCount");if(roomCountEl)roomCountEl.textContent=String(joined?visibleParticipants().length:0);
  for(let i=0;i<micSeatCount;i++){
   const person=people[i],seat=document.createElement("button");seat.type="button";
@@ -2377,8 +2378,9 @@ function drawSeats(){
   seatsEl.append(seat);
  }
  seatOccupantSnapshot=nextSeatOccupants;
- renderRoomRelationshipBanners(people);
+ renderRoomRelationshipBanners(people,reusableCpVideos,usedCpVideos);
  reusableRingVideos.forEach(video=>{if(!usedRingVideos.has(video)){video.pause();video.removeAttribute("src");video.load();}});
+ reusableCpVideos.forEach(video=>{if(!usedCpVideos.has(video)){video.pause();video.removeAttribute("src");video.load();}});
  renderGiftRecipients();renderTransferRecipients();if(isHost)renderManagerMembers();
  if(joined&&(relationshipSeatsChanged||Date.now()-roomRelationshipsRefreshAt>30000))refreshRoomRelationships(relationshipSeatsChanged);
 }
