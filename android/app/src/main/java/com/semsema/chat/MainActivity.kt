@@ -140,8 +140,7 @@ class MainActivity : Activity() {
                     if (missing.isEmpty()) {
                         request.grant(wanted)
                     } else {
-                        if (::updateController.isInitialized) updateController.destroy()
-        pendingWebPermission?.deny()
+                        pendingWebPermission?.deny()
                         pendingWebPermission = request
                         pendingWebResources = wanted
                         ActivityCompat.requestPermissions(this@MainActivity, missing.toTypedArray(), 41)
@@ -234,6 +233,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (::updateController.isInitialized) updateController.destroy()
         if (Build.VERSION.SDK_INT >= 33) {
             edgeBackCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
             edgeBackCallback = null
