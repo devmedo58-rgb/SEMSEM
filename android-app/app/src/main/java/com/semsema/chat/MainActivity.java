@@ -20,7 +20,7 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     private static final int MEDIA_PERMISSION_REQUEST = 41;
     private static final int FILE_CHOOSER_REQUEST = 42;
-    private static final String HOME_URL = "https://devmedo58-rgb.github.io/SEMSEM/index.html";
+    private static final String HOME_URL = "https://devmedo58-rgb.github.io/SEMSEM/?v=apk-20261227-0606";
     private WebView webView;
     private PermissionRequest pendingWebPermission;
     private ValueCallback<Uri[]> filePathCallback;
@@ -41,6 +41,8 @@ public class MainActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(true);
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        webView.clearCache(true);
 
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
@@ -118,11 +120,8 @@ public class MainActivity extends Activity {
             }
         });
 
-        if (savedInstanceState != null) {
-            webView.restoreState(savedInstanceState);
-        } else {
-            webView.loadUrl(HOME_URL);
-        }
+        // Always load the latest hosted app; do not restore an older cached page.
+        webView.loadUrl(HOME_URL);
     }
 
     @Override
