@@ -37,6 +37,16 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.SEMSEMA_KEYSTORE_BASE64 }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/semsema-release.jks"
+      - name: Inspect release keystore alias safely
+        if: ${{ env.SEMSEMA_KEYSTORE_BASE64 != '' && env.SEMSEMA_KEYSTORE_PASSWORD != '' }}
+        env:
+          STORE_PASSWORD: ${{ secrets.SEMSEMA_KEYSTORE_PASSWORD }}
+        run: |
+          if keytool -list -keystore "$RUNNER_TEMP/semsema-release.jks" -storepass "$STORE_PASSWORD" 2>/dev/null; then
+            echo "Keystore opened successfully. Use the alias printed above."
+          else
+            echo "::warning::Keystore could not be opened with SEMSEMA_KEYSTORE_PASSWORD. Check that secret against KEYSTORE_PASSWORD.txt."
+          fi
       - name: Build signed release APK
         if: ${{ env.SEMSEMA_KEYSTORE_BASE64 != '' && env.SEMSEMA_KEYSTORE_PASSWORD != '' && env.SEMSEMA_KEY_ALIAS != '' && env.SEMSEMA_KEY_PASSWORD != '' }}
         working-directory: android
