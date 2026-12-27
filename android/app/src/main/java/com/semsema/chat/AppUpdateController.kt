@@ -203,7 +203,7 @@ class AppUpdateController(
         }
         val archive = activity.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
         val archiveVersion = if (Build.VERSION.SDK_INT >= 28) archive?.longVersionCode ?: 0L else archive?.versionCode?.toLong() ?: 0L
-        if (archive == null || archive.packageName != activity.packageName || archiveVersion <= BuildConfig.VERSION_CODE.toLong()) {
+        if (archive == null || archive.packageName != activity.packageName || archiveVersion <= installedVersionCode()) {
             message?.text = "الملف المحمّل مش تحديث صالح للتطبيق. راجع رابط APK المباشر."
             updateButton?.isEnabled = true
             downloadId = -1L
