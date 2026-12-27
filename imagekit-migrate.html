@@ -1,20 +1,53 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>نقل فيديوهات الهدايا</title>
-<style>body{font-family:system-ui;background:#130d25;color:#fff;padding:24px;max-width:720px;margin:auto}main{background:#211638;border:1px solid #61458c;border-radius:18px;padding:20px}button{background:#9b5cff;color:white;border:0;border-radius:12px;padding:14px 20px;font-weight:bold;font-size:16px;width:100%}button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#100b1b;padding:14px;border-radius:12px;max-height:55vh;overflow:auto}.muted{color:#cbbce4}</style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
-<body><main><h2>💜 نقل فيديوهات الهدايا إلى ImageKit</h2>
-<p class="muted">الأداة تنقل نسخًا من فيديوهات مجلد room-effects إلى ImageKit. الملفات القديمة في Supabase لن تُحذف.</p>
-<button id="run">ابدأ نقل الفيديوهات</button><p id="status" class="muted">سجّل دخولك في التطبيق أولًا بنفس الحساب، ثم افتح هذه الصفحة.</p><pre id="out"></pre></main>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نقل فيديوهات الهدايا</title>
+<style>
+body{font-family:system-ui;background:#130d25;color:#fff;padding:20px;max-width:720px;margin:auto}
+main{background:#211638;border:1px solid #61458c;border-radius:18px;padding:20px}
+button{background:#9b5cff;color:white;border:0;border-radius:12px;padding:15px 20px;font-weight:bold;font-size:17px;width:100%}
+button:disabled{opacity:.5}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#100b1b;padding:14px;border-radius:12px;max-height:55vh;overflow:auto;direction:ltr;text-align:left}
+.muted{color:#cbbce4}#status{padding:12px;border-radius:10px;background:#100b1b;min-height:24px}
+</style></head>
+<body><main>
+<h2>💜 نقل فيديوهات الهدايا إلى ImageKit</h2>
+<p class="muted">سيتم نقل نسخ من الفيديوهات فقط، ولن يتم حذف الملفات القديمة من Supabase.</p>
+<button id="run" type="button">ابدأ نقل الفيديوهات</button>
+<p id="status">الصفحة جاهزة. اضغط الزر لبدء الفحص.</p>
+<pre id="out"></pre>
+</main>
 <script>
-const URL='https://phjqluxvybldyfeqekaw.supabase.co';
-const KEY='sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK';
-const client=window.supabase.createClient(URL,KEY);
-const btn=document.getElementById('run'),status=document.getElementById('status'),out=document.getElementById('out');
-btn.onclick=async()=>{btn.disabled=true;out.textContent='';try{
-const {data:{session},error}=await client.auth.getSession();if(error)throw error;if(!session)throw new Error('مفيش جلسة دخول. افتح التطبيق وسجّل دخولك الأول.');
-status.textContent='جاري نقل الفيديوهات... سيب الصفحة مفتوحة.';
-const res=await fetch(URL+'/functions/v1/imagekit-migrate',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:'{}'});
-const data=await res.json();out.textContent=JSON.stringify(data,null,2);
-status.textContent=res.ok?'انتهى النقل. ابعتلي النتيجة اللي ظهرت تحت.':'النقل لم يكتمل؛ ابعتلي رسالة الخطأ.';
-}catch(e){status.textContent='حصل خطأ';out.textContent=String(e);}finally{btn.disabled=false;}};
+(function(){
+const SUPABASE_URL='https://phjqluxvybldyfeqekaw.supabase.co';
+const SUPABASE_KEY='sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK';
+const STORAGE_KEY='sb-phjqluxvybldyfeqekaw-auth-token';
+const btn=document.getElementById('run');
+const status=document.getElementById('status');
+const out=document.getElementById('out');
+btn.addEventListener('click',async function(){
+ btn.disabled=true; out.textContent=''; status.textContent='تم الضغط على الزر ✓ جاري فحص تسجيل الدخول...';
+ try{
+  let saved=localStorage.getItem(STORAGE_KEY);
+  if(!saved) throw new Error('لم أجد جلسة الدخول في هذه الصفحة. افتح صفحة النقل من داخل نفس التطبيق الذي سجلت الدخول فيه.');
+  let parsed=JSON.parse(saved);
+  let token=parsed.access_token || parsed.currentSession?.access_token || parsed.session?.access_token;
+  if(!token) throw new Error('وجدت بيانات الدخول لكن لم أجد رمز الجلسة. افتح التطبيق وسجل الدخول من جديد ثم جرّب.');
+  status.textContent='تم العثور على جلسة حسابك ✓ جاري الاتصال بخدمة النقل...';
+  const response=await fetch(SUPABASE_URL+'/functions/v1/imagekit-migrate',{
+   method:'POST',
+   headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+token,'Content-Type':'application/json'},
+   body:'{}'
+  });
+  const raw=await response.text();
+  let data; try{data=JSON.parse(raw)}catch{data={response:raw}}
+  out.textContent=JSON.stringify(data,null,2);
+  status.textContent=response.ok?'وصل الطلب للخدمة ✓ راجع نتيجة كل ملف بالأسفل.':'الخدمة ردّت بخطأ HTTP '+response.status+'؛ تفاصيله بالأسفل.';
+ }catch(error){
+  status.textContent='لم يكتمل التشغيل: '+(error?.message||String(error));
+  out.textContent=error?.stack||String(error);
+ }finally{btn.disabled=false;}
+});
+})();
 </script></body></html>
