@@ -49,7 +49,7 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) {
             edgeBackCallback = OnBackInvokedCallback { handleAppBack() }
             onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                OnBackInvokedDispatcher.PRIORITY_OVERLAY,
                 edgeBackCallback!!
             )
         }
@@ -171,8 +171,8 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (Build.VERSION.SDK_INT < 33) handleAppBack()
-        else super.onBackPressed()
+        // Use room minimization for both modern and legacy Android back dispatch.
+        handleAppBack()
     }
 
     override fun onDestroy() {
