@@ -911,6 +911,13 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
   box-shadow:none!important;
 }
 </style>
+
+<style id="semsema-country-flag-badges">
+.seat-profile-badge.country-flag-badge{min-width:68px;padding:6px 7px;border:1px solid rgba(255,207,117,.58);background:linear-gradient(145deg,rgba(92,43,122,.88),rgba(29,12,47,.96));box-shadow:0 0 10px rgba(235,174,83,.16);text-align:center}
+.country-flag-flower{width:36px;height:36px;margin:0 auto 4px;display:grid;place-items:center;border-radius:50%;position:relative;background:radial-gradient(circle at 50% 8%,#ffe7a6 0 17%,transparent 18%),radial-gradient(circle at 82% 35%,#ef9dd9 0 17%,transparent 18%),radial-gradient(circle at 70% 82%,#c99cff 0 17%,transparent 18%),radial-gradient(circle at 28% 82%,#f3a4c9 0 17%,transparent 18%),radial-gradient(circle at 18% 35%,#ffe09a 0 17%,transparent 18%),radial-gradient(circle,#ffd36a 0 23%,#8d4ab5 24% 48%,transparent 50%);filter:drop-shadow(0 0 5px #e7b45366)}
+.country-flag-flower span{font-size:17px;line-height:1;z-index:1;text-shadow:0 1px 4px #16051f}
+.seat-profile-badge.country-flag-badge>span{display:block;color:#ffe6ad;font-weight:900;font-size:9px}
+</style>
 </head>
 <body>
 
@@ -2278,7 +2285,7 @@ async function showFullSeatProfile(person){
   }catch(relationError){console.warn("Profile relationship details unavailable",relationError);}
   addStat("Level",profile?.level==null?"—":String(profile.level));addStat("الجنس",profile?.gender||"غير محدد");addStat("Charm Level",profile?.charm_level==null?"—":String(profile.charm_level));addStat("حالة المايك",person.isMicrophoneEnabled?"🎙️ مفتوح":"🔇 مغلق");
   const {data:earned,error:badgeError}=await supabase.from("user_badges").select("badge_id,badge_definitions(name,description,icon)").eq("user_id",person.identity);if(badgeError)throw badgeError;
-  if(earned?.length){earned.forEach(item=>{const def=item.badge_definitions;if(!def)return;const b=document.createElement("div");b.className="seat-profile-badge";const icon=document.createElement("strong");icon.textContent=def.icon||"🏅";const title=document.createElement("span");title.textContent=def.name||"شارة";b.title=def.description||"";b.append(icon,title);badges.append(b);});}
+  if(earned?.length){earned.forEach(item=>{const def=item.badge_definitions;if(!def)return;const badgeId=String(item.badge_id||"");const countryMatch=/^country_flag_([A-Z]{2})$/.exec(badgeId);const country=countryMatch&&typeof countryGiftInfo==="function"?countryGiftInfo("Country:"+countryMatch[1]):null;const b=document.createElement("div");b.className="seat-profile-badge"+(country?" country-flag-badge":"");const icon=document.createElement("strong");if(country){icon.className="country-flag-flower";const flag=document.createElement("span");flag.textContent=country.flag;icon.append(flag);}else icon.textContent=def.icon||"🏅";const title=document.createElement("span");title.textContent=country?("علم "+country.name):(def.name||"شارة");b.title=country?("شارة دائمة: أرسلت 50 علمًا من "+country.name):((def.description)||"");b.append(icon,title);badges.append(b);});}
   else{const empty=document.createElement("div");empty.className="seat-profile-muted";empty.textContent="لا توجد إنجازات أو شارات مكتسبة حتى الآن";badges.append(empty);}
   const ownsMomentProfile=!!currentUser?.id&&currentUser.id===person.identity;
   momentAdd.hidden=!ownsMomentProfile;
