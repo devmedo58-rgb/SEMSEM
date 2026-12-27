@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>نقل فيديوهات الهدايا</title>
 <style>
 body{font-family:system-ui;background:#130d25;color:#fff;padding:20px;max-width:720px;margin:auto}
@@ -14,57 +15,48 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#100b1b;padding:14px;
 <body><main>
 <h2>💜 نقل فيديوهات الهدايا إلى ImageKit</h2>
 <p class="muted">سيتم نقل نسخ من الفيديوهات فقط، ولن يتم حذف الملفات القديمة من Supabase.</p>
-<button id="run" type="button">تحديث الجلسة وبدء النقل</button>
-<p id="status">الصفحة جاهزة. اضغط الزر لبدء الفحص.</p>
-<pre id="out"></pre>
+<button id="run" type="button">فحص الجلسة وتجديدها ثم النقل</button>
+<p id="status">الصفحة جاهزة. اضغط الزر.</p><pre id="out"></pre>
 </main>
 <script>
 (function(){
-const SUPABASE_URL='https://phjqluxvybldyfeqekaw.supabase.co';
-const SUPABASE_KEY='sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK';
-const STORAGE_KEY='sb-phjqluxvybldyfeqekaw-auth-token';
-const btn=document.getElementById('run');
-const status=document.getElementById('status');
-const out=document.getElementById('out');
-btn.addEventListener('click',async function(){
- btn.disabled=true; out.textContent=''; status.textContent='جاري قراءة جلسة التطبيق...';
+const U='https://phjqluxvybldyfeqekaw.supabase.co';
+const K='sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK';
+const SK='sb-phjqluxvybldyfeqekaw-auth-token';
+const btn=document.getElementById('run'), status=document.getElementById('status'), out=document.getElementById('out');
+function show(x){out.textContent=JSON.stringify(x,null,2)}
+function jwtInfo(t){
+ try{const p=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return {exp:p.exp||null,expires_utc:p.exp?new Date(p.exp*1000).toISOString():null,seconds_remaining:p.exp?Math.floor(p.exp-Date.now()/1000):null,subject_matches_owner:p.sub==='46edc930-fce2-4fe7-8f5d-101329b16be8'};}
+ catch{return {decode_error:true};}
+}
+btn.addEventListener('click',async()=>{
+ btn.disabled=true;out.textContent='';status.textContent='جاري قراءة جلسة التطبيق...';
  try{
-  const saved=localStorage.getItem(STORAGE_KEY);
-  if(!saved) throw new Error('لم أجد جلسة الدخول هنا. افتح صفحة النقل من داخل التطبيق نفسه بعد تسجيل الدخول.');
-  const parsed=JSON.parse(saved);
-  const session=parsed.currentSession||parsed.session||parsed;
-  let token=session.access_token;
-  const refreshToken=session.refresh_token;
-  if(!refreshToken) throw new Error('الجلسة المحفوظة لا تحتوي على رمز تحديث. افتح التطبيق وسجّل الخروج ثم الدخول مرة أخرى، وبعدها افتح صفحة النقل من داخل التطبيق.');
-  status.textContent='وجدت بيانات الجلسة ✓ جاري تجديد تسجيل الدخول...';
-  const refreshResponse=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{
-   method:'POST',
-   headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},
-   body:JSON.stringify({refresh_token:refreshToken})
-  });
-  const refreshRaw=await refreshResponse.text();
-  let refreshed; try{refreshed=JSON.parse(refreshRaw)}catch{refreshed={message:refreshRaw}}
-  if(!refreshResponse.ok||!refreshed.access_token) throw new Error('تعذر تجديد الجلسة (HTTP '+refreshResponse.status+'): '+JSON.stringify(refreshed));
-  token=refreshed.access_token;
-  const updated={...session,...refreshed};
-  if(parsed.currentSession) parsed.currentSession=updated;
-  else if(parsed.session) parsed.session=updated;
-  else Object.assign(parsed,updated);
-  localStorage.setItem(STORAGE_KEY,JSON.stringify(parsed));
-  status.textContent='تم تجديد الجلسة بنجاح ✓ جاري بدء نقل الفيديوهات...';
-  const response=await fetch(SUPABASE_URL+'/functions/v1/imagekit-migrate',{
-   method:'POST',
-   headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+token,'Content-Type':'application/json'},
-   body:'{}'
-  });
-  const raw=await response.text();
-  let data; try{data=JSON.parse(raw)}catch{data={response:raw}}
-  out.textContent=JSON.stringify(data,null,2);
-  status.textContent=response.ok?'وصل الطلب للخدمة ✓ راجع نتيجة كل ملف بالأسفل.':'الخدمة ردّت بخطأ HTTP '+response.status+'؛ تفاصيله بالأسفل.';
- }catch(error){
-  status.textContent='لم يكتمل التشغيل: '+(error?.message||String(error));
-  out.textContent=error?.stack||String(error);
- }finally{btn.disabled=false;}
+  const raw=localStorage.getItem(SK); if(!raw) throw Error('لا توجد جلسة محفوظة في نفس المتصفح. افتح التطبيق وسجّل الدخول ثم افتح الرابط من داخله.');
+  const saved=JSON.parse(raw);
+  const sess=saved.currentSession||saved.session||saved;
+  if(!sess.refresh_token) throw Error('لا يوجد refresh token. سجّل الخروج ثم الدخول من التطبيق، وبعدها أعد فتح صفحة النقل.');
+  status.textContent='جاري تجديد جلسة Supabase...';
+  const rr=await fetch(U+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:K,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:sess.refresh_token}),cache:'no-store'});
+  const rt=await rr.text();let fresh;try{fresh=JSON.parse(rt)}catch{fresh={raw:rt}}
+  if(!rr.ok||!fresh.access_token) {show({refresh_http_status:rr.status,response:fresh});throw Error('Supabase لم ينجح في تجديد الجلسة. راجع التفاصيل بالأسفل.');}
+  const info=jwtInfo(fresh.access_token);
+  show({refresh_http_status:rr.status,refreshed_token_info:info,expires_in_seconds:fresh.expires_in||null});
+  if(!info.exp||info.seconds_remaining<=0) throw Error('Supabase أعاد رمزًا منتهي الصلاحية؛ أوقفنا النقل لحماية الحساب.');
+  const merged={...sess,...fresh};
+  if(saved.currentSession)saved.currentSession=merged;else if(saved.session)saved.session=merged;else Object.assign(saved,merged);
+  localStorage.setItem(SK,JSON.stringify(saved));
+  status.textContent='تم التجديد. جاري التأكد من صلاحية الرمز مع حسابك...';
+  const vr=await fetch(U+'/auth/v1/user',{headers:{apikey:K,Authorization:'Bearer '+fresh.access_token},cache:'no-store'});
+  const vraw=await vr.text();let vu;try{vu=JSON.parse(vraw)}catch{vu={raw:vraw}}
+  if(!vr.ok||vu.id!=='46edc930-fce2-4fe7-8f5d-101329b16be8'){show({refresh_http_status:rr.status,refreshed_token_info:info,verify_http_status:vr.status,verification:vu});throw Error('التحقق المباشر من جلسة الحساب فشل؛ لم نبدأ نقل أي فيديو.');}
+  status.textContent='الجلسة صالحة والحساب صحيح ✓ جاري بدء النقل...';
+  const mr=await fetch(U+'/functions/v1/imagekit-migrate',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+fresh.access_token,'Content-Type':'application/json'},body:'{}',cache:'no-store'});
+  const mraw=await mr.text();let md;try{md=JSON.parse(mraw)}catch{md={raw:mraw}}
+  show({refresh_http_status:rr.status,refreshed_token_info:info,verified_user:vu.id,migration_http_status:mr.status,migration:md});
+  status.textContent=mr.ok?'بدأت الخدمة وأعادت نتيجة النقل بالأسفل.':'الخدمة ردّت بخطأ HTTP '+mr.status+'؛ التفاصيل بالأسفل.';
+ }catch(e){status.textContent='توقف الفحص: '+(e.message||String(e));}
+ finally{btn.disabled=false;}
 });
 })();
 </script></body></html>
