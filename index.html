@@ -573,12 +573,17 @@ async function uploadFamilyAgencyPhoto(input){
  const file=input?.files?.[0];if(!file)return;
  const status=document.getElementById("familyAgencyStatus");
  try{
-  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)throw new Error("اختار صورة JPG أو PNG أو WEBP أقل من 5 ميجا");
+  const ext=(file.name||"").split(".").pop().toLowerCase();
+  const mimeByExt={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp"};
+  const contentType=["image/jpeg","image/png","image/webp"].includes(file.type)?file.type:(mimeByExt[ext]||"");
+  if(!contentType||file.size>5*1024*1024)throw new Error("اختار صورة JPG أو PNG أو WEBP أقل من 5 ميجا");
   const {data:{user},error:userError}=await supabaseClient.auth.getUser();if(userError)throw userError;if(!user)throw new Error("سجل الدخول الأول");
   if(status)status.textContent="جاري رفع صورة العائلة...";
-  const path=user.id+"/"+crypto.randomUUID()+"."+file.type.split("/")[1].replace("jpeg","jpg");
-  const {data:uploaded,error}=await supabaseClient.storage.from("family-agency-photos").upload(path,file,{contentType:file.type,upsert:false,cacheControl:"3600"});
-  if(error)throw error;
+  const suffix=contentType==="image/jpeg"?"jpg":contentType.split("/")[1];
+  const unique=(globalThis.crypto?.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2));
+  const path=user.id+"/"+unique+"."+suffix;
+  const {data:uploaded,error}=await supabaseClient.storage.from("family-agency-photos").upload(path,file,{contentType,upsert:false,cacheControl:"3600"});
+  if(error)throw new Error("فشل التخزين: "+(error.message||"تحقق من الاتصال والصلاحيات"));
   familyPhotoDraft=supabaseClient.storage.from("family-agency-photos").getPublicUrl(uploaded?.path||path).data.publicUrl;
   const preview=document.getElementById("familyAgencyPhotoPreview");if(preview){preview.src=familyPhotoDraft;preview.style.display="block";}
   if(familyAgencyData?.family){
@@ -588,7 +593,7 @@ async function uploadFamilyAgencyPhoto(input){
    if(status)status.textContent="تم رفع وحفظ صورة العائلة بنجاح ✓";
    await loadFamilyAgencyPanel();
   }else if(status)status.textContent="تم رفع الصورة ✓ اضغط إنشاء العائلة لحفظها معها.";
- }catch(error){if(status)status.textContent="تعذر رفع الصورة: "+(error.message||"حاول مرة أخرى");else familyAgencyToast("تعذر رفع الصورة: "+(error.message||"حاول مرة أخرى"));}
+ }catch(error){console.error("Family photo upload failed:",error);if(status)status.textContent="تعذر رفع الصورة: "+(error.message||"حاول مرة أخرى");else familyAgencyToast("تعذر رفع الصورة: "+(error.message||"حاول مرة أخرى"));}
 }
 function familyAgencyRequestCard(r){
  const type=r.request_type==="join"?"طلب انضمام":r.request_type==="invite"?"دعوة للانضمام":"طلب مغادرة";
