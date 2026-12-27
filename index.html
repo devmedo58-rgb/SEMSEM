@@ -1523,12 +1523,24 @@ function renderHomeRooms(){
   actions.append(btn);card.append(icon,info,actions);list.append(card);
  });
 }
+function withRoomLoadTimeout(promise,label,ms=15000){
+ let timer;
+ return Promise.race([
+  Promise.resolve(promise),
+  new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" استغرق وقت طويل. تحقق من الإنترنت واضغط إعادة المحاولة.")),ms);})
+ ]).finally(()=>clearTimeout(timer));
+}
 async function loadPublicRoomsNow(){
  const list=document.getElementById("roomList");
- if(!list||!supabaseClient)return;
+ if(!list)return;
+ if(!supabaseClient){
+  list.innerHTML='<p class="room-loading">خدمة الغرف لم تفتح بسبب تعذر تحميل مكتبة الاتصال. تأكد من الإنترنت ثم أعد تحميل الصفحة.</p><button type="button" class="enter" style="display:block;margin:10px auto" onclick="location.reload()">إعادة تحميل الصفحة</button>';
+  console.error("Public rooms load stopped: Supabase client is unavailable.");
+  return;
+ }
  list.innerHTML='<p class="room-loading">جاري تحميل الغرف الصوتية...</p>';
  try{
-  const {data:sessionData,error:authError}=await supabaseClient.auth.getSession();
+  const {data:sessionData,error:authError}=await withRoomLoadTimeout(supabaseClient.auth.getSession(),"التحقق من الحساب");
   if(authError)throw authError;
   const user=sessionData?.session?.user;
   if(!user){
@@ -1537,7 +1549,7 @@ async function loadPublicRoomsNow(){
    return;
   }
   homeCurrentUserId=user.id;
-  const {data:rooms,error}=await supabaseClient.from("rooms").select("room_id,title,description,mic_open_for_all,created_at,owner_id").order("created_at",{ascending:false}).limit(100);
+  const {data:rooms,error}=await withRoomLoadTimeout(supabaseClient.from("rooms").select("room_id,title,description,mic_open_for_all,created_at,owner_id").order("created_at",{ascending:false}).limit(100),"تحميل قائمة الغرف");
   if(error)throw error;
   homeRoomsCache=(rooms||[]).map(r=>({...r,ownerName:"عضو SemsemA",ownerAvatar:""}));
   homeFriendsCache=new Set();homeFollowingCache=new Set();
