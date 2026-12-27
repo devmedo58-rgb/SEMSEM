@@ -97,6 +97,12 @@ class AppUpdateController(
         }
     }
 
+    @Suppress("DEPRECATION")
+    private fun installedVersionCode(): Long {
+        val info = activity.packageManager.getPackageInfo(activity.packageName, 0)
+        return if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+    }
+
     private fun checkForUpdate() {
         Thread {
             try {
@@ -112,7 +118,7 @@ class AppUpdateController(
                 val remoteName = data.optString("versionName", "")
                 val apkUrl = data.optString("apkUrl", "")
                 val notes = data.optString("releaseNotes", "تحسينات وإصلاحات جديدة")
-                if (remoteCode > BuildConfig.VERSION_CODE && apkUrl.startsWith("https://")) {
+                if (remoteCode > installedVersionCode() && apkUrl.startsWith("https://")) {
                     activity.runOnUiThread { showBanner(remoteName, notes, apkUrl) }
                 }
             } catch (_: Exception) {
