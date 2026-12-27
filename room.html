@@ -2728,8 +2728,11 @@ function handleRoomData(payload,participant){
   else if(msg.type==="CANNON_FIRE"){const level=Number(msg.level);showCannonBlast(level);addFeed("💥 مدفع "+({1:"500 ألف",2:"المليون",3:"المليون ونص",4:"4 مليون",5:"5 مليون"}[level]||level)+" ضرب تلقائيًا!");(msg.winners||[]).forEach(w=>{addFeed("🏆 المركز "+w.place+" حصل على "+Number(w.reward||0).toLocaleString("en-US")+" Xcoins");if(w.userId===myIdentity())loadWallet().then(loadWalletHistory);});loadCannonState();}
  }catch(e){console.warn("Invalid room message",e);}
 }
+let roomHasConnectedOnce=false;
 async function joinRoom(){
- if(joined)return;joinBtn.disabled=true;updateStatus("جاري الاتصال بالغرفة...");
+ if(joined||joinBtn.disabled)return;
+ const warmRejoin=roomHasConnectedOnce;
+ joinBtn.disabled=true;updateStatus(warmRejoin?"بنرجعك للغرفة...":"جاري الاتصال بالغرفة...");
  try{
   const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
   if(sessionError)throw sessionError;
@@ -2801,11 +2804,16 @@ async function joinRoom(){
   room.on(RoomEvent.ParticipantDisconnected,p=>{const leavingName=participantLabel(p),wasInvisible=invisibleEntryByIdentity.has(p.identity);if(!wasInvisible){callWallet("room_chat_log",{eventType:"leave",actorId:p.identity,actorName:leavingName,participantSid:p.sid,eventKey:"leave:"+roomName+":"+p.sid}).then(()=>renderRoomHistoryEvent({event_type:"leave",actor_name:leavingName,actor_id:p.identity,created_at:new Date().toISOString()})).catch(error=>{console.warn("Remote leave history save failed",error);addFeed("🚪 "+leavingName+" غادر الروم");});}invisibleEntryByIdentity.delete(p.identity);participantDisplayNames.delete(p.identity);participantProfiles.delete(p.identity);familyAgencyByIdentity.delete(p.identity);micCosmeticsByIdentity.delete(p.identity);entranceCosmeticsByIdentity.delete(p.identity);chatBubbleCosmeticsByIdentity.delete(p.identity);vipFramesByIdentity.delete(p.identity);vipBadgesByIdentity.delete(p.identity);micSeatPreferences.delete(p.identity);clearSeatStartedAt(p.identity);drawSeats();});
   room.on(RoomEvent.TrackMuted,drawSeats);room.on(RoomEvent.TrackUnmuted,drawSeats);room.on(RoomEvent.LocalTrackPublished,drawSeats);room.on(RoomEvent.LocalTrackUnpublished,()=>{clearSeatStartedAt(myIdentity());drawSeats();});
   room.on(RoomEvent.ActiveSpeakersChanged,speakers=>{activeSpeakerIdentities.clear();(speakers||[]).forEach(speaker=>{if(speaker?.identity)activeSpeakerIdentities.add(speaker.identity);});seatsEl.querySelectorAll(".seat.occupied[data-identity]").forEach(seat=>{const identity=seat.dataset.identity;const avatar=seat.querySelector(".avatar");if(!avatar)return;const musicActive=identity===myIdentity()&&roomMusicBroadcastTrack&&!roomMusicPlayer?.paused;avatar.classList.toggle("sound-active",activeSpeakerIdentities.has(identity)||!!musicActive);});});
-  room.on(RoomEvent.Disconnected,()=>{if(familyAgencyRoomChannel){supabase.removeChannel(familyAgencyRoomChannel);familyAgencyRoomChannel=null;}setNativeRoomAudio(false);if(joined&&room?.localParticipant?.sid&&!invisibleEntryByIdentity.has(myIdentity()))recordRoomPresence("leave",room.localParticipant).catch(error=>console.warn("Own room leave history failed",error));joined=false;participantDisplayNames.clear();micOn=false;if(micRefreshTimer){clearInterval(micRefreshTimer);micRefreshTimer=null;}micBtn.disabled=true;micBtn.textContent="🎙️ فتح المايك";joinBtn.disabled=false;joinBtn.textContent="🚪 دخول الغرفة";updateStatus("انقطع الاتصال بالغرفة");drawSeats();});
-  await room.connect(serverUrl,participantToken);joined=true;subscribeRoomFamilyTags();
+  room.on(RoomEvent.Disconnected,()=>{if(familyAgencyRoomChannel){supabase.removeChannel(familyAgencyRoomChannel);familyAgencyRoomChannel=null;}setNativeRoomAudio(false);if(joined&&room?.localParticipant?.sid&&!invisibleEntryByIdentity.has(myIdentity()))recordRoomPresence("leave",room.localParticipant).catch(error=>console.warn("Own room leave history failed",error));joined=false;micOn=false;if(micRefreshTimer){clearInterval(micRefreshTimer);micRefreshTimer=null;}micBtn.disabled=true;micBtn.textContent="🎙️ فتح المايك";joinBtn.disabled=false;joinBtn.textContent="🚪 دخول الغرفة";updateStatus("انقطع الاتصال بالغرفة");drawSeats();});
+  await room.connect(serverUrl,participantToken);joined=true;roomHasConnectedOnce=true;subscribeRoomFamilyTags();
   // Start independent room data loads together instead of waiting for each request in sequence.
   micApproved=!!tokenData.microphoneAllowed;micOpenForAll=!!tokenData.micOpenForAll;
-  const startupTasks=[
+  const startupTasks=warmRejoin?[
+   refreshChatMutes(),refreshSeatMutes(),refreshRoomAdmins(),
+   loadWallet(),loadActiveRedEnvelope(),loadCannonState(),
+   callMicControl("sync_permissions").catch(syncError=>{console.warn("Rejoin microphone permission sync failed",syncError);}),
+   refreshMicStatus(),refreshRoomLock(),...(isHost?[refreshMicRequests()]:[])
+  ]:[
    loadRoomChatHistory(),loadRoomBackground(),loadRoomMusicState(),
    refreshChatMutes(),refreshSeatMutes(),refreshRoomAdmins(),
    refreshParticipantDisplayNames(),
@@ -3650,7 +3658,15 @@ document.getElementById("roomExitMenuButton")?.addEventListener("click",()=>{roo
 document.getElementById("cancelRoomExitAction")?.addEventListener("click",()=>{roomExitOverlay?.classList.remove("show");roomExitOverlay?.setAttribute("aria-hidden","true");});
 roomExitOverlay?.addEventListener("click",event=>{if(event.target===roomExitOverlay){roomExitOverlay.classList.remove("show");roomExitOverlay.setAttribute("aria-hidden","true");}});
 document.getElementById("minimizeRoomAction")?.addEventListener("click",()=>{roomExitOverlay?.classList.remove("show");roomExitOverlay?.setAttribute("aria-hidden","true");try{if(window.parent!==window&&typeof window.parent.semsemaMinimizeRoom==="function"){window.parent.semsemaMinimizeRoom(roomName);}else if(window.parent!==window){window.parent.postMessage({type:"semsema-room-minimize",roomId:roomName},"*");}else{updateStatus("افتح الغرفة من قائمة الرومات في الصفحة الرئيسية عشان تقدر تصغّرها.");}}catch(error){console.warn("Room minimize handoff failed",error);updateStatus("تعذر تصغير الغرفة. حاول مرة تانية.");}});
-document.getElementById("leaveRoomAction")?.addEventListener("click",async()=>{const button=document.getElementById("leaveRoomAction");button.disabled=true;button.textContent="جاري مغادرة الغرفة...";try{setNativeRoomAudio(false);if(room&&joined)await room.disconnect();}catch(error){console.warn("Room leave failed",error);}if(window.parent!==window){window.parent.postMessage({type:"semsema-room-leave",roomId:roomName},"*");}else{location.href="index.html";}});
+document.getElementById("leaveRoomAction")?.addEventListener("click",async()=>{const button=document.getElementById("leaveRoomAction");button.disabled=true;button.textContent="جاري مغادرة الغرفة...";try{setNativeRoomAudio(false);if(room&&joined)await room.disconnect();}catch(error){console.warn("Room leave failed",error);}finally{button.disabled=false;button.textContent="🚪 مغادرة الغرفة";}if(window.parent!==window){window.parent.postMessage({type:"semsema-room-leave",roomId:roomName},"*");}else{location.href="index.html";}});
+window.addEventListener("message",event=>{
+ if(event.source!==window.parent||event.origin!==location.origin)return;
+ if(event.data?.type==="semsema-room-rejoin"&&event.data.roomId===roomName&&!joined){
+  joinBtn.disabled=false;
+  joinBtn.textContent="🚪 دخول الغرفة";
+  joinRoom();
+ }
+});
 drawSeats();updateStatus("جاري الاتصال بالغرفة...");
 setTimeout(()=>joinRoom(),350);
 </script>
