@@ -1259,9 +1259,9 @@ function openRoom(roomName){
  const overlay=document.getElementById("semsemaRoomOverlay"),frame=document.getElementById("semsemaRoomFrame");
  if(!overlay||!frame)return;
  const currentSrc=frame.getAttribute("src")||"";
- const latestUi="android-message-nav-gap-force-20261227n";
+ const latestUi="android-room-720x1000-20261227a";
  if(!currentSrc||currentSrc==="about:blank"||!currentSrc.includes(latestUi)){
-  frame.src="room.html?v=android-force-room-refresh-20261227n&room="+encodeURIComponent(roomName)+"&autojoin=1&ui="+latestUi;
+  frame.src="room.html?v=android-room-720x1000-refresh-20261227a&room="+encodeURIComponent(roomName)+"&autojoin=1&ui="+latestUi;
  }
  overlay.classList.add("show");overlay.setAttribute("aria-hidden","false");
  document.getElementById("semsemaRoomBubble")?.classList.remove("show");
@@ -1693,7 +1693,7 @@ function showGlobalCannonBanner(event){
  if(!banner)return;
  banner.textContent="💥 مدفع "+(labels[Number(data.level)]||"الغرفة")+" ضرب في "+String(data.roomTitle||"غرفة صوتية")+" — دوس هنا وادخل الروم 🎙️";
  banner.classList.add("show");
- banner.onclick=()=>{location.href='room.html?v=android-force-room-refresh-20261227n&room='+encodeURIComponent(roomId)+'&autojoin=1';};
+ banner.onclick=()=>{location.href='room.html?v=android-room-720x1000-refresh-20261227a&room='+encodeURIComponent(roomId)+'&autojoin=1';};
  if(globalBannerTimer)clearTimeout(globalBannerTimer);
  globalBannerTimer=setTimeout(()=>banner.classList.remove("show"),15000);
 }
@@ -1703,7 +1703,7 @@ function showRedEnvelopeBanner(event){
  const banner=document.getElementById("globalCannonBanner");if(!banner)return;
  banner.textContent="🧧 صندوق عملات "+Number(data.total||0).toLocaleString("en-US")+" Xcoins في "+String(data.roomTitle||"غرفة صوتية")+" — دوس هنا وادخل الروم!";
  banner.classList.add("show");
- banner.onclick=()=>{location.href="room.html?v=android-force-room-refresh-20261227n&room="+encodeURIComponent(roomId)+"&autojoin=1&build=luckyfix-a1140a0&redEnvelope="+encodeURIComponent(String(data.envelopeId||""));};
+ banner.onclick=()=>{location.href="room.html?v=android-room-720x1000-refresh-20261227a&room="+encodeURIComponent(roomId)+"&autojoin=1&build=luckyfix-a1140a0&redEnvelope="+encodeURIComponent(String(data.envelopeId||""));};
  if(globalBannerTimer)clearTimeout(globalBannerTimer);
  globalBannerTimer=setTimeout(()=>banner.classList.remove("show"),30000);
 }
