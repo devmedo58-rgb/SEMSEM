@@ -1792,21 +1792,24 @@ async function refreshParticipantDisplayNames(){
  const identities=participants().map(person=>person.identity).filter(Boolean);
  if(!identities.length)return;
  try{
-  const [{data,error},{data:familyRows,error:familyError}]=await Promise.all([
-   supabase.from("semsema_public_profiles").select("id,display_name,avatar_url,cover_url,bio,noble_level,level,charm_level,vip20_anonymous_everywhere").in("id",identities),
-   supabase.from("family_members").select("user_id,family_agencies(name,family_code)").in("user_id",identities)
-  ]);
-  if(error)throw error;if(familyError)throw familyError;
+  const {data,error}=await supabase.from("semsema_public_profiles").select("id,display_name,avatar_url,cover_url,bio,noble_level,level,charm_level,vip20_anonymous_everywhere").in("id",identities);
+  if(error)throw error;
+  let familyMap={};
+  try{
+   const {data:familyData,error:familyError}=await supabase.functions.invoke("family-agency",{body:{action:"members_families",memberIds:identities}});
+   if(familyError)throw familyError;
+   familyMap=familyData?.families||{};
+  }catch(familyError){console.warn("Could not load room family tags:",familyError);}
   participantDisplayNames.clear();participantProfiles.clear();familyAgencyByIdentity.clear();
   (data||[]).forEach(profile=>{
    const name=String(profile.display_name||"").trim();
    if(profile.id&&name)participantDisplayNames.set(profile.id,name);
    if(profile.id)participantProfiles.set(profile.id,profile);
   });
-  (familyRows||[]).forEach(row=>{const family=row.family_agencies;if(row.user_id&&family?.name)familyAgencyByIdentity.set(row.user_id,family);});
+  Object.entries(familyMap).forEach(([identity,family])=>{
+   if(identity&&family?.name)familyAgencyByIdentity.set(identity,family);
+  });
   drawSeats();
-  // Cosmetic effects are refreshed in the background so profile loading does not
-  // block the room's first render or the remaining startup tasks.
   refreshRoomCosmeticEffects().catch(error=>console.warn("Background cosmetic refresh failed:",error));
  }catch(error){
   console.warn("Could not load participant display names:",error);
@@ -2177,7 +2180,7 @@ async function showFullSeatProfile(person){
  const addStat=(label,value)=>{const box=document.createElement("div");box.className="seat-profile-stat";const l=document.createElement("span");l.textContent=label;const v=document.createElement("b");v.textContent=value;box.append(l,v);stats.append(box);};
  try{
   const {data:profile,error}=await supabase.from("semsema_public_profiles").select("id,public_id,special_id,has_special_id,display_name,avatar_url,bio,gender,level,charm_level,noble_level").eq("id",person.identity).maybeSingle();if(error)throw error;if(!backdrop.isConnected)return;
-  try{const {data:familyData,error:familyError}=await supabase.functions.invoke("family-agency",{body:{action:"member_family",memberId:person.identity}});if(familyError)throw familyError;if(familyData?.familyName){familyLine.textContent="✍️ "+familyData.familyName;familyLine.style.display="inline-flex";}}catch(familyError){console.warn("Could not load member family badge:",familyError);}
+  try{let familyName=familyAgencyByIdentity.get(person.identity)?.name||"";if(!familyName){const {data:familyData,error:familyError}=await supabase.functions.invoke("family-agency",{body:{action:"member_family",memberId:person.identity}});if(familyError)throw familyError;familyName=familyData?.familyName||"";}if(familyName){familyLine.textContent="✍️ "+familyName;familyLine.style.display="inline-flex";}}catch(familyError){console.warn("Could not load member family badge:",familyError);}
   name.textContent=profile?.display_name||person.name||"عضو";const publicId=profile?.public_id||profile?.id||person.identity;const visibleId=profile?.special_id?("Special ID: "+profile.special_id+" · Original ID: "+publicId):(profile?.has_special_id?("Special ID: "+publicId):("ID "+publicId));idLine.textContent=visibleId;if(vipUniqueIdByIdentity.has(person.identity)){idLine.classList.add("vip-unique-id");const uniqueMark=document.createElement("span");uniqueMark.className="vip-unique-id-mark";uniqueMark.textContent="✦ UNIQUE ID · VIP 15";idLine.append(uniqueMark);}
   const copyValue=profile?.special_id||publicId;const copy=document.createElement("button");copy.type="button";copy.className="seat-profile-copy";copy.textContent=profile?.special_id?"نسخ Special ID":"نسخ";copy.onclick=async()=>{try{await navigator.clipboard.writeText(String(copyValue));updateStatus("تم نسخ رقم العضوية");}catch{updateStatus("رقم العضوية: "+copyValue);}};idLine.append(copy);
   if(profile?.avatar_url){cover.src=profile.avatar_url;cover.style.display="block";avatar.src=profile.avatar_url;avatar.style.display="block";cover.onerror=()=>cover.style.display="none";avatar.onerror=()=>avatar.style.display="none";}
