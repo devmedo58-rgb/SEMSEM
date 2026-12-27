@@ -596,6 +596,17 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 }
 
 
+/* Remove the light/gray strip below the room on Android */
+@media screen and (orientation:portrait) and (max-width:600px) and (min-height:701px) and (max-height:1600px){
+ html,body{background:#10051f!important;min-height:100%!important}
+ body{margin:0!important}
+ .app{background:#10051f!important;min-height:100svh!important}
+ .bottom{
+  background:#0c0418!important;
+  padding-bottom:env(safe-area-inset-bottom)!important;
+  box-shadow:0 0 0 2px #0c0418!important;
+ }
+}
 /* Dock message composer directly above the bottom navigation on Android */
 @media screen and (orientation:portrait) and (max-width:600px) and (min-height:701px) and (max-height:1600px){
  .app{padding-bottom:54px!important}
