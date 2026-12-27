@@ -1790,7 +1790,9 @@ async function refreshParticipantDisplayNames(){
    if(profile.id)participantProfiles.set(profile.id,profile);
   });
   drawSeats();
-  await refreshRoomCosmeticEffects();
+  // Cosmetic effects are refreshed in the background so profile loading does not
+  // block the room's first render or the remaining startup tasks.
+  refreshRoomCosmeticEffects().catch(error=>console.warn("Background cosmetic refresh failed:",error));
  }catch(error){
   console.warn("Could not load participant display names:",error);
  }
@@ -2650,7 +2652,7 @@ async function joinRoom(){
    track.detach().forEach(element=>element.remove());
   });
   room.on(RoomEvent.DataReceived,(payload,participant)=>handleRoomData(payload,participant));
-  room.on(RoomEvent.ParticipantConnected,p=>{refreshParticipantDisplayNames().then(async()=>{if(!invisibleEntryByIdentity.has(p.identity))addJoinFeed(p);renderGiftRecipients();renderTransferRecipients();await refreshRoomCosmeticEffects();if(!invisibleEntryByIdentity.has(p.identity))await playMemberEntrance(p);}).catch(()=>{if(!invisibleEntryByIdentity.has(p.identity))addJoinFeed(p);});drawSeats();if(room?.localParticipant?.isMicrophoneEnabled&&micSeatPreferences.has(myIdentity()))sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber:micSeatPreferences.get(myIdentity())}).catch(()=>{});sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[p.identity]).catch(()=>{});if(isRoomOwner)announceHost();publishMyBalance();});
+  room.on(RoomEvent.ParticipantConnected,p=>{refreshParticipantDisplayNames().then(async()=>{if(!invisibleEntryByIdentity.has(p.identity))addJoinFeed(p);renderGiftRecipients();renderTransferRecipients();if(!invisibleEntryByIdentity.has(p.identity))await playMemberEntrance(p);}).catch(()=>{if(!invisibleEntryByIdentity.has(p.identity))addJoinFeed(p);});drawSeats();if(room?.localParticipant?.isMicrophoneEnabled&&micSeatPreferences.has(myIdentity()))sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber:micSeatPreferences.get(myIdentity())}).catch(()=>{});sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[p.identity]).catch(()=>{});if(isRoomOwner)announceHost();publishMyBalance();});
   room.on(RoomEvent.ParticipantDisconnected,p=>{const leavingName=participantLabel(p),wasInvisible=invisibleEntryByIdentity.has(p.identity);if(!wasInvisible){callWallet("room_chat_log",{eventType:"leave",actorId:p.identity,actorName:leavingName,participantSid:p.sid,eventKey:"leave:"+roomName+":"+p.sid}).then(()=>renderRoomHistoryEvent({event_type:"leave",actor_name:leavingName,actor_id:p.identity,created_at:new Date().toISOString()})).catch(error=>{console.warn("Remote leave history save failed",error);addFeed("🚪 "+leavingName+" غادر الروم");});}invisibleEntryByIdentity.delete(p.identity);participantDisplayNames.delete(p.identity);participantProfiles.delete(p.identity);micCosmeticsByIdentity.delete(p.identity);entranceCosmeticsByIdentity.delete(p.identity);chatBubbleCosmeticsByIdentity.delete(p.identity);vipFramesByIdentity.delete(p.identity);vipBadgesByIdentity.delete(p.identity);micSeatPreferences.delete(p.identity);clearSeatStartedAt(p.identity);drawSeats();});
   room.on(RoomEvent.TrackMuted,drawSeats);room.on(RoomEvent.TrackUnmuted,drawSeats);room.on(RoomEvent.LocalTrackPublished,drawSeats);room.on(RoomEvent.LocalTrackUnpublished,()=>{clearSeatStartedAt(myIdentity());drawSeats();});
   room.on(RoomEvent.ActiveSpeakersChanged,speakers=>{activeSpeakerIdentities.clear();(speakers||[]).forEach(speaker=>{if(speaker?.identity)activeSpeakerIdentities.add(speaker.identity);});seatsEl.querySelectorAll(".seat.occupied[data-identity]").forEach(seat=>{const identity=seat.dataset.identity;const avatar=seat.querySelector(".avatar");if(!avatar)return;const musicActive=identity===myIdentity()&&roomMusicBroadcastTrack&&!roomMusicPlayer?.paused;avatar.classList.toggle("sound-active",activeSpeakerIdentities.has(identity)||!!musicActive);});});
@@ -2661,7 +2663,7 @@ async function joinRoom(){
   const startupTasks=[
    loadRoomChatHistory(),loadRoomBackground(),loadRoomMusicState(),
    refreshChatMutes(),refreshSeatMutes(),refreshRoomAdmins(),
-   refreshParticipantDisplayNames(),refreshRoomCosmeticEffects(),
+   refreshParticipantDisplayNames(),
    loadWallet(),loadActiveRedEnvelope(),loadCannonState(),
    callMicControl("sync_permissions").catch(syncError=>{console.warn("Initial microphone permission sync failed",syncError);}),
    refreshMicStatus(),refreshRoomLock(),...(isHost?[refreshMicRequests()]:[]),
