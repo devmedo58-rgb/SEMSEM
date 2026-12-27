@@ -97,11 +97,11 @@ button{cursor:pointer}
 .profile-note{font-size:11px;color:#c9b6dc;line-height:1.7;text-align:center;margin:12px 0}
 .profile-fullscreen{padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:#090411f5!important}
 .profile-editor-card{width:100%!important;max-width:none!important;min-height:100dvh;border:0!important;border-radius:0!important;padding:0!important;background:linear-gradient(180deg,#211039,#10071b 72%)!important;box-shadow:none!important;overflow-y:auto}
-.profile-editor-head{height:35px;display:flex;align-items:center;justify-content:space-between;padding:0 10.5px;border-bottom:1px solid #50306c;background:#1b0d2b;position:sticky;top:0;z-index:3}
-.profile-editor-head h3{margin:0!important;font-size:11px!important;color:#f7cb69}
-.profile-back{width:auto!important;margin:0!important;padding:4.5px 7.5px!important;background:#352047!important;border:1px solid #68418a!important;font-size:8px}
-.profile-head-mark{color:#eac16c;font-size:13px}
-.profile-cover-edit{height:190px;margin:0!important;border:0!important;border-radius:0!important;position:relative;cursor:pointer;background-image:linear-gradient(120deg,#57227c,#241039)!important}
+.profile-editor-head{height:26px!important;min-height:26px!important;flex:0 0 26px;display:flex;align-items:center;justify-content:space-between;padding:0 8px!important;border-bottom:1px solid #50306c;background:#1b0d2b;position:sticky;top:0;z-index:3;overflow:hidden}
+.profile-editor-head h3{margin:0!important;font-size:8.25px!important;line-height:1!important;color:#f7cb69}
+.profile-editor-head .profile-back{width:auto!important;min-height:0!important;margin:0!important;padding:3.4px 5.6px!important;background:#352047!important;border:1px solid #68418a!important;font-size:6px!important;line-height:1!important}
+.profile-editor-head .profile-head-mark{color:#eac16c;font-size:9.75px}
+.profile-cover-edit{height:190px;margin:0!important;border:0!important;border-radius:0!important;position:relative;cursor:pointer;background-image:linear-gradient(120deg,#57227c,#241039)}
 .profile-cover-edit span{position:absolute;bottom:12px;right:14px;padding:7px 11px;border-radius:9px;background:#10051fbb;color:#fff;font-size:12px}
 .profile-hidden-file{display:none!important}
 .profile-editor-identity{display:flex;align-items:center;gap:14px;padding:0 18px;margin-top:-43px;position:relative;z-index:1}
@@ -118,6 +118,7 @@ button{cursor:pointer}
 .profile-data-compact .profile-item{padding:9px}
 .profile-data-compact .profile-item b{font-size:15px}
 .profile-visitors-button{background:#493052!important;border:1px solid #d8ad58!important;color:#fff4d0!important}
+#profileGiftWallToggle{border-color:#a34bdd!important;background:linear-gradient(100deg,#482064,#2a143d)!important;color:#f5e6ff!important}
 .profile-editor-form .profile-save-button{background:linear-gradient(100deg,#7424a7,#a33ee0)!important;font-size:15px;padding:14px;margin-top:14px}
 @media(min-width:700px){.profile-fullscreen{align-items:center!important;padding:20px!important}.profile-editor-card{min-height:0!important;max-width:620px!important;max-height:94dvh;border:1px solid #9b35f5!important;border-radius:20px!important}.profile-editor-head{border-radius:20px 20px 0 0}.profile-cover-edit{height:170px}}
 .dm-layout{display:grid;gap:12px}.dm-friends-panel,.dm-chat-panel{background:#170b27;border:1px solid #50306c;border-radius:17px;overflow:hidden;min-width:0}.dm-panel-title,.dm-chat-header{padding:13px 14px;background:#241039;border-bottom:1px solid #50306c;color:#f7cb69;font-size:13px;font-weight:bold}.dm-friends-list{max-height:210px;overflow-y:auto}.dm-friend{display:flex;align-items:center;gap:10px;width:100%;padding:11px 13px;border:0;border-bottom:1px solid #38204b;background:transparent;color:#fff;text-align:right}.dm-friend.active{background:#39204f}.dm-friend-avatar{width:37px;height:37px;flex:0 0 37px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#9b35f5,#542080);border:1px solid #d18aff;font-weight:bold}.dm-friend-info{min-width:0;flex:1}.dm-friend-info b,.dm-friend-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dm-friend-info b{font-size:12px}.dm-friend-info small{font-size:10px;color:#c9b6dc;margin-top:4px}.dm-messages{height:310px;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}.dm-bubble{max-width:85%;padding:9px 12px;border-radius:14px;background:#35204b;align-self:flex-start;overflow-wrap:anywhere;font-size:13px;line-height:1.6}.dm-bubble.mine{align-self:flex-end;background:#7132a0}.dm-bubble[data-chat-bubble="bubble_gold"]{background:linear-gradient(100deg,#765018,#f5d47b 52%,#9a6b20)!important;border:1px solid #ffe39a;color:#211506;box-shadow:0 0 10px #d8a83b66;text-shadow:0 1px #ffffff66}.dm-bubble[data-chat-bubble="bubble_rainbow"]{background:linear-gradient(100deg,#ff4f8b,#a05cff,#35cfff,#55db9b,#ffcf55)!important;border:1px solid #ffd5ff;color:#fff;box-shadow:0 0 12px #b66cff88;text-shadow:0 1px 3px #24102f;animation:dmRainbowBubble 4s linear infinite;background-size:250% 100%!important}.dm-bubble[data-chat-bubble="bubble_royal"]{background:linear-gradient(110deg,#42105f,#9a35c5,#542078)!important;border:1px solid #e4a4ff;color:#fff;box-shadow:0 0 11px #b44cff88;text-shadow:0 1px 3px #16051f}.dm-bubble[data-chat-bubble="vip_bubble_2"]{background:linear-gradient(100deg,#6d4a14,#f7d47b 52%,#a97826)!important;border:1px solid #ffe39a;color:#211506;box-shadow:0 0 12px #d8a83b88;text-shadow:0 1px #ffffff66}@keyframes dmRainbowBubble{0%{background-position:0% 50%}100%{background-position:100% 50%}}.dm-bubble time{display:block;font-size:9px;color:#e0c9ef;margin-top:4px;direction:ltr;text-align:left}.dm-send-form{display:flex;gap:7px;padding:10px;border-top:1px solid #50306c}.dm-send-form input{flex:1;min-width:0;padding:11px;border:1px solid #75419b;border-radius:10px;background:#10051f;color:white;font-size:13px}.dm-send-form button{border:0;border-radius:10px;padding:0 15px;background:#9b35f5;color:#fff;font-weight:bold}.dm-send-form button:disabled,.dm-send-form input:disabled{opacity:.5}.dm-empty{padding:15px;text-align:center;color:#c9b6dc;font-size:12px}.dm-status{padding:0 12px 10px;color:#c9b6dc;font-size:10px;min-height:20px}@media(min-width:520px){.dm-layout{grid-template-columns: .85fr 1.5fr}.dm-friends-list{max-height:390px}}@media(min-width:430px){.hero{padding:26px}.hero h2{font-size:26px}}
@@ -1670,8 +1671,16 @@ async function syncProfileRow(user, displayName, bioValue){
 }
 function setProfileImage(elementId,url,fallback){
   const el=document.getElementById(elementId);if(!el)return;
-  if(url){el.style.backgroundImage='url("'+url.replace(/["\\]/g,'')+'")';el.style.backgroundSize='cover';el.style.backgroundPosition='center';if(elementId==='profileAvatar')el.textContent='';}
-  else{el.style.backgroundImage='';if(elementId==='profileAvatar')el.textContent=fallback||'DS';}
+  if(url){
+    const safeUrl=String(url).replace(/["\\\\]/g,'');
+    el.style.setProperty('background-image','url("'+safeUrl+'")','important');
+    el.style.setProperty('background-size','cover','important');
+    el.style.setProperty('background-position','center','important');
+    if(elementId==='profileAvatar')el.textContent='';
+  }else{
+    el.style.removeProperty('background-image');
+    if(elementId==='profileAvatar')el.textContent=fallback||'DS';
+  }
 }
 async function openProfile(){
   if(!supabaseClient)return;
@@ -1696,8 +1705,14 @@ async function openProfile(){
     const nobleLevel=Math.max(0,Math.min(5,Number(profile?.noble_level)||0));
     nobleBadge.hidden=nobleLevel===0;
     nobleBadge.textContent='♛ NOBLE N'+nobleLevel;
-    setProfileImage('profileAvatar',profile?.avatar_url,(name.trim()[0]||'S').toUpperCase());
-    setProfileImage('profileCover',profile?.cover_url,'');
+    let avatarUrl=profile?.avatar_url||'';
+    if(!avatarUrl){
+      const {data:publicProfile,error:publicProfileError}=await supabaseClient.from('semsema_public_profiles').select('avatar_url').eq('id',user.id).maybeSingle();
+      if(publicProfileError)console.warn('Public avatar fallback failed:',publicProfileError);
+      avatarUrl=publicProfile?.avatar_url||'';
+    }
+    setProfileImage('profileAvatar',avatarUrl,(name.trim()[0]||'S').toUpperCase());
+    setProfileImage('profileCover',profile?.cover_url||'','');
     const [friends,followers]=await Promise.all([
       supabaseClient.from('friend_requests').select('sender_id,receiver_id',{count:'exact',head:true}).eq('status','accepted').or('sender_id.eq.'+user.id+',receiver_id.eq.'+user.id),
       supabaseClient.from('user_follows').select('follower_id',{count:'exact',head:true}).eq('followed_id',user.id)
@@ -1705,7 +1720,34 @@ async function openProfile(){
     document.getElementById('profileFriends').textContent=friends.count??0;
     document.getElementById('profileFollowers').textContent=followers.count??0;
     document.getElementById('profileMessage').textContent='عدّل بياناتك وارفع صورتك وغلافك 💜';
+    await loadProfileGiftWallSetting(user.id);
   }catch(err){document.getElementById('profileMessage').textContent='تعذر تحميل بيانات الملف: '+err.message;}
+}
+async function loadProfileGiftWallSetting(userId){
+  const button=document.getElementById('profileGiftWallToggle');if(!button||!supabaseClient)return;
+  button.disabled=true;button.textContent='🎁 جاري تحميل إعدادات Gift Wall...';
+  try{
+    const {data,error}=await supabaseClient.from('profile_gift_wall_settings').select('is_visible').eq('user_id',userId).maybeSingle();
+    if(error)throw error;
+    const visible=data?.is_visible!==false;
+    button.dataset.visible=visible?'true':'false';
+    button.textContent=visible?'🎁 إخفاء الهدايا من البروفايل':'🎁 إظهار الهدايا في البروفايل';
+  }catch(error){button.textContent='🎁 تعذر تحميل إعداد Gift Wall';console.warn('Gift Wall setting load failed:',error);}
+  finally{button.disabled=false;}
+}
+async function toggleProfileGiftWall(){
+  const button=document.getElementById('profileGiftWallToggle');if(!button||!supabaseClient)return;
+  button.disabled=true;
+  try{
+    const {data:{user},error:userError}=await supabaseClient.auth.getUser();if(userError)throw userError;if(!user)throw new Error('سجل الدخول الأول.');
+    const nextVisible=button.dataset.visible!=='false';
+    const {error}=await supabaseClient.from('profile_gift_wall_settings').upsert({user_id:user.id,is_visible:!nextVisible,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+    if(error)throw error;
+    button.dataset.visible=(!nextVisible)?'true':'false';
+    button.textContent=!nextVisible?'🎁 إخفاء الهدايا من البروفايل':'🎁 إظهار الهدايا في البروفايل';
+    document.getElementById('profileMessage').textContent=!nextVisible?'تم إظهار الهدايا للزوار 🎁':'تم إخفاء الهدايا عن الزوار 🎁';
+  }catch(error){document.getElementById('profileMessage').textContent='تعذر تغيير Gift Wall: '+(error?.message||'حاول مرة أخرى');}
+  finally{button.disabled=false;}
 }
 async function openProfileVisitors(){
  const panel=document.getElementById('profileVisitorsPanel'),button=document.getElementById('openProfileVisitorsBtn');if(!panel||!supabaseClient)return;
