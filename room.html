@@ -647,6 +647,9 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 
 /* Requested Android room placement: shift the complete visible room controls downward together. */
 @media screen and (orientation:portrait) and (max-width:600px){
+ .bottom{bottom:calc(6px + 5vh)!important}
+}
+@media screen and (orientation:portrait) and (max-width:600px){
  .app > header.top,
  .app > .cannon-shortcut-wrap,
  .app > .stats,
