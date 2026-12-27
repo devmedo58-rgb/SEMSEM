@@ -946,22 +946,22 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 .seat-profile-vip-frame{width:80px!important;height:89.3px!important}
 </style>
 
-<style id="semsema-gift-box-layout-restore">
-/* Restore a roomy gift catalog and clear spacing between every gift tile. */
-.gift-box-overlay{padding:10px 8px calc(12px + env(safe-area-inset-bottom))!important}
-.gift-box-sheet{width:min(520px,100%)!important;max-width:520px!important;max-height:92vh!important;padding:16px!important;border-radius:20px!important;gap:0!important}
-.gift-box-head{font-size:16px!important;margin-bottom:14px!important;min-height:34px!important}
-.gift-box-categories{gap:7px!important}
-.gift-box-category{min-height:64px!important;padding:7px 3px!important;border-radius:12px!important}
-.gift-box-category span{font-size:22px!important}
-.gift-box-category small{font-size:10px!important}
-.gift-box-empty{flex:1 1 auto!important;min-height:180px!important;max-height:calc(92vh - 175px)!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;margin-top:12px!important;padding:10px!important;border-radius:13px!important;align-content:start!important}
-.fire-gift-card{box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:138px!important;padding:9px 7px!important;gap:6px!important;border-radius:12px!important;justify-content:flex-start!important;overflow:hidden!important}
-.fire-gift-preview{width:62px!important;height:62px!important;flex:0 0 62px!important;object-fit:contain!important;border-radius:9px!important}
-.fire-gift-card strong{font-size:11px!important;line-height:1.25!important;max-width:100%!important;overflow-wrap:anywhere!important}
-.fire-gift-card small{font-size:10px!important;line-height:1.25!important}
-.fire-gift-card button{width:100%!important;min-height:29px!important;padding:6px 4px!important;font-size:10px!important;white-space:normal!important;border-radius:8px!important}
-.gift-box-empty>.lucky-info{line-height:1.6!important;font-size:10px!important;margin-bottom:7px!important}
+<style id="semsema-gift-box-layout-original">
+/* Restore the original compact four-column gift catalog arrangement. */
+.gift-box-overlay{padding:16px 12px calc(18px + env(safe-area-inset-bottom))!important}
+.gift-box-sheet{width:min(390px,100%)!important;max-width:390px!important;max-height:88vh!important;padding:12px!important;border-radius:18px!important;gap:normal!important}
+.gift-box-head{font-size:14px!important;margin-bottom:12px!important;min-height:0!important}
+.gift-box-categories{gap:5px!important}
+.gift-box-category{min-height:58px!important;padding:5px 2px!important;border-radius:10px!important}
+.gift-box-category span{font-size:19px!important}
+.gift-box-category small{font-size:9px!important}
+.gift-box-empty{flex:1 1 auto!important;min-height:120px!important;max-height:calc(88vh - 145px)!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important;margin-top:8px!important;padding:5px!important;border-radius:10px!important;align-content:start!important;justify-items:stretch!important}
+.fire-gift-card{box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:0!important;padding:3px 2px!important;gap:2px!important;border-radius:8px!important;justify-content:flex-start!important;overflow:visible!important}
+.fire-gift-preview{width:42px!important;height:42px!important;flex:0 0 42px!important;object-fit:contain!important;border-radius:6px!important}
+.fire-gift-card strong{font-size:9px!important;line-height:normal!important;max-width:100%!important;overflow-wrap:anywhere!important}
+.fire-gift-card small{font-size:8px!important;line-height:normal!important}
+.fire-gift-card button{width:100%!important;min-height:0!important;padding:4px 2px!important;font-size:8px!important;white-space:nowrap!important;border-radius:6px!important}
+.gift-box-empty>.lucky-info{line-height:1.5!important;font-size:8px!important;margin-bottom:3px!important}
 @media(max-height:560px){.gift-box-sheet{max-height:94vh!important}.gift-box-empty{max-height:calc(94vh - 160px)!important}}
 </style>
 </head>
