@@ -504,51 +504,6 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 }
 .top-gift-total{display:inline-flex;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:66px;max-width:82px;min-height:34px;margin:0 2px;padding:3px 5px;border-radius:9px;border:1px solid #ffc94a;background:linear-gradient(145deg,#2b1640,#160923);color:#ffd36a;font-size:8px;line-height:1.1;text-align:center;box-shadow:0 0 8px #ffc94a22;white-space:nowrap}.top-gift-total b{font-size:11px;color:#fff}.top{padding-top:11px!important;padding-bottom:7px!important;gap:5px!important}.top .brand{flex:1 1 auto;min-width:0}.top .brand b{font-size:clamp(11px,3.2vw,16px);white-space:nowrap}.top-actions{flex:0 0 auto}.notice,.cannon-shortcut-wrap,.stats,.host,#status{position:relative;top:4px}
 
-/* Royal gold palace room skin — visual-only layer; room behavior remains unchanged. */
-:root{--gold:#f4cf72;--gold-light:#fff0b0;--gold-deep:#8b5a19;--violet:#9d67dc;--pink:#e8b9ff;--bg:#10091b;--panel:#21132e}
-html,body{background:#10091b}
-body{background:radial-gradient(ellipse at 50% 10%,#5b3479 0%,#2a1740 34%,#120a20 72%,#080510 100%);background-attachment:fixed}
-.app{background:linear-gradient(180deg,#21132a55,#130b1dcc 45%,#100817ee);border-left:1px solid #d5ad5b22;border-right:1px solid #d5ad5b22;box-shadow:0 0 45px #0009,inset 0 0 55px #d4a54a0b}
-.top{border-bottom:1px solid #c89b4b66;background:linear-gradient(90deg,#21132caa,#39234599,#21132caa);border-radius:0 0 14px 14px}
-.logo{border:2px solid var(--gold)!important;color:#fff0b0!important;background:radial-gradient(circle,#68441f,#24152c 72%)!important;box-shadow:0 0 0 2px #f4cf7222,0 0 18px #e6b84c66!important}
-.brand b{color:#fff0c5;text-shadow:0 1px 8px #e0b24a66}
-.brand small{color:#e8d5f5}
-.round{border:1px solid #d4ad60!important;background:linear-gradient(145deg,#563b27,#24162d)!important;color:#ffe7a0;box-shadow:inset 0 1px #fff3,0 0 10px #d4a64b33!important}
-.top-gift-total{border-color:#f4d17c!important;background:linear-gradient(145deg,#67451e,#28162d 72%)!important;color:#ffdf91!important;box-shadow:0 0 12px #e6b94b44,inset 0 1px #fff4!important}
-.top-gift-total b{color:#fff5cf!important}
-.notice{border:1px solid #c99d50!important;background:linear-gradient(100deg,#28182fdd,#5a3a34dd,#28182fdd)!important;color:#ffedc0!important;box-shadow:inset 0 1px #fff2,0 4px 15px #0005}
-.host-meta{color:#f5dca0!important;text-shadow:0 1px 5px #000}
-.seats{isolation:isolate;border:1px solid #d5ad5d!important;border-radius:20px!important;background-color:#24162d99!important;box-shadow:inset 0 0 0 3px #d7ad5a18,inset 0 0 35px #12081caa,0 8px 25px #0006}
-.seats:before{content:"";position:absolute;inset:7px;border:1px solid #e1c07855;border-radius:13px;background:radial-gradient(ellipse at 50% 0%,#8d5c8b44,transparent 68%),linear-gradient(90deg,#d6ae5b12 1px,transparent 1px),linear-gradient(180deg,#fff2 1px,transparent 1px);background-size:auto,22px 22px,22px 22px;opacity:.8;pointer-events:none;z-index:0;box-shadow:inset 0 0 24px #d9b25b12}
-.seat{z-index:1;isolation:isolate;padding-top:3px}
-.seat:before{content:"";position:absolute;z-index:0;top:0;left:50%;transform:translateX(-50%);width:88%;height:clamp(58px,17vw,76px);border:2px solid #e7c36d;border-bottom:3px solid #9b6b2d;border-radius:23px 23px 9px 9px;background:linear-gradient(90deg,#7a4a20 0%,#f5d77e 16%,#9c672a 31%,#4a2b35 50%,#9c672a 69%,#f5d77e 84%,#7a4a20 100%);clip-path:polygon(9% 100%,0 30%,7% 12%,23% 3%,37% 10%,50% 0,63% 10%,77% 3%,93% 12%,100% 30%,91% 100%);box-shadow:0 0 12px #e6bd5b55,inset 0 0 12px #fff4}
-.seat:after{content:"";position:absolute;z-index:1;top:clamp(48px,14vw,63px);left:50%;transform:translateX(-50%);width:92%;height:7px;border-radius:5px;border:1px solid #f2d88b;background:linear-gradient(90deg,#8b5b22,#f9df8b 24%,#a87834 50%,#f9df8b 76%,#8b5b22);box-shadow:0 2px 5px #0008,0 0 8px #e9c56c66;pointer-events:none}
-.seat>*{position:relative;z-index:2}
-.seat .avatar,.seat:not(.occupied) .avatar{border:2px solid #f1d17a!important;background:linear-gradient(145deg,#55365d,#21142b)!important;box-shadow:0 0 0 2px #6d4a2866,0 0 13px #e6bd5b66!important}
-.seat.occupied .avatar{border:3px solid #ffe69a!important;box-shadow:0 0 0 2px #9b6a2d,0 0 18px #ffd76c99!important}
-.seat:not(.occupied) .avatar:before{border-color:#d9b15e!important}
-.seat:not(.occupied) .avatar:after{background:#d9b15e!important;box-shadow:0 0 8px #e6bd5b88!important}
-.seat-name,.seat:not(.occupied):not(.locked) .seat-name{border:1px solid #cda85e!important;background:linear-gradient(100deg,#24172d,#4a302e,#24172d)!important;color:#fff0c3!important;box-shadow:0 2px 8px #0006}
-.seat.locked:not(.occupied) .avatar{border-color:#c47b78!important}
-.seat.locked:not(.occupied) .seat-name{border-color:#c47b78!important;color:#ffd0c8!important}
-.seat-num{border-color:#e1bd70!important;background:#281b2c!important;color:#ffe7a0}
-.seat-counter{border-color:#c99f56!important;background:#2c1c31!important}
-.mic-state{border-color:#e0bd70!important;background:#2b1a2c!important}
-.feed{border-color:#b88b4b!important;background:linear-gradient(135deg,#21142c,#332139)!important;color:#f9e8c3}
-.controls .main-btn,.gift-send button,.gift-send #sendGiftBtn{background:linear-gradient(135deg,#d5a64c,#8a5b22 48%,#4d2d32)!important;border:1px solid #f4d784!important;color:#fff5d5!important;box-shadow:0 3px 12px #0006,inset 0 1px #fff5!important}
-.controls .main-btn.secondary{background:linear-gradient(145deg,#50364b,#24162d)!important;border-color:#c79b55!important}
-.gifts,.wallet{border-color:#c99f56!important;background:linear-gradient(135deg,#21152b,#3c2935)!important;box-shadow:inset 0 1px #fff2,0 4px 13px #0005}
-.gift{color:#fff0c8}
-.gift small,.wallet b{color:#ffdc86!important}
-.bottom{border-top:1px solid #c99f56!important;background:linear-gradient(90deg,#1c1126f7,#39263af7,#1c1126f7)!important;box-shadow:0 -5px 18px #0007}
-.bottom button{color:#e9d7ed}
-.bottom button.active{color:#ffe39a;background:linear-gradient(135deg,#6c4b27,#3d263b)!important}
-.people-sheet,.room-exit-card{border-color:#d2aa60!important;background:linear-gradient(145deg,#3d2940,#1b1126)!important}
-@media screen and (orientation:portrait) and (max-aspect-ratio:1/1){
- .seat:before{height:clamp(50px,15vw,67px)}
- .seat:after{top:clamp(42px,12.5vw,55px)}
-}
-
 </style>
 </head>
 <body>
