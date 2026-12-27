@@ -668,6 +668,38 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
  .app > #chatInputDock{margin-top:5px!important}
 }
 
+
+/* Semi-transparent room surfaces so the room background remains visible. */
+.app > .top,
+.app > header.top,
+.app > .stats,
+.app > .cannon-shortcut-wrap,
+.app > .admin-panel,
+.app > #status,
+.app > .seats,
+.app > .feed,
+.app > .controls,
+.app > #chatInputDock{
+  background-color:rgba(20,7,34,.58)!important;
+  backdrop-filter:blur(2px);
+  -webkit-backdrop-filter:blur(2px);
+}
+.seats{background-color:rgba(18,6,31,.42)!important;border-color:#b77be066!important}
+.seat-name,.seat-counter,.mic-state,.seat-num{
+  background-color:rgba(20,7,34,.58)!important;
+}
+.stats .pill,.top .round,.controls button{
+  background-color:rgba(35,13,54,.62)!important;
+}
+.feed{background-color:rgba(16,7,29,.58)!important}
+.chat-input{
+  background-color:rgba(12,4,24,.72)!important;
+}
+.bottom{
+  background-color:rgba(12,4,24,.68)!important;
+}
+.avatar{background-color:rgba(30,10,48,.38)!important}
+
 </style>
 </head>
 <body>
