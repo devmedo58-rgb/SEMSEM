@@ -2337,6 +2337,8 @@ function renderRoomRelationshipBanners(people){
 let lastRelationshipSeatSignature="";
 let seatOccupantSnapshot=null;
 function drawSeats(){
+ const reusableRingVideos=new Map();seatsEl.querySelectorAll(".mic-ring-video[data-owner]").forEach(video=>reusableRingVideos.set(video.dataset.owner,video));
+ const usedRingVideos=new Set();
  const people=participantsOnMic();const nextSeatOccupants=new Map();const nextIdentities=new Set(people.filter(Boolean).map(p=>p.identity));seatsEl.querySelectorAll(".seat.occupied[data-identity]").forEach(oldSeat=>{const oldIdentity=oldSeat.dataset.identity;if(!nextIdentities.has(oldIdentity)){const rect=oldSeat.getBoundingClientRect();const ghost=oldSeat.cloneNode(true);ghost.classList.add("seat-departure-overlay");ghost.style.cssText+=";position:fixed;left:"+rect.left+"px;top:"+rect.top+"px;width:"+rect.width+"px;height:"+rect.height+"px;margin:0;z-index:12020;pointer-events:none;";document.body.append(ghost);setTimeout(()=>ghost.remove(),520);}});seatsEl.innerHTML="";const relationshipSeatSignature=people.map(p=>p?.identity||"").join("|");const relationshipSeatsChanged=relationshipSeatSignature!==lastRelationshipSeatSignature;lastRelationshipSeatSignature=relationshipSeatSignature;countEl.textContent=String(people.filter(Boolean).length);const roomCountEl=document.getElementById("roomMemberCount");if(roomCountEl)roomCountEl.textContent=String(joined?visibleParticipants().length:0);
  for(let i=0;i<micSeatCount;i++){
   const person=people[i],seat=document.createElement("button");seat.type="button";
@@ -2359,7 +2361,7 @@ function drawSeats(){
    else avatar.textContent=person?(vip20AnonymousByIdentity.has(person.identity)?"👤":(person.isLocal?"👑":"👤")):(seatMuted?"🔇":(seatLocked?"🔒🪑":(openMicSeats.has(i+1)?"🔓🎙️":"🪑")));
    const seatVipFrame=person?vipFrameAsset(vipFramesByIdentity.get(person.identity)||0):"";if(seatVipFrame){const frame=document.createElement("img");frame.className="vip-animated-avatar-frame";frame.src=seatVipFrame;frame.alt="";frame.setAttribute("aria-hidden","true");frame.onerror=()=>frame.remove();seat.append(frame);}
    if(micEffect&&/^mic_ring[1-5]$/.test(micEffect)){
-    const ringNumber=micEffect.replace("mic_ring","");const video=document.createElement("video");video.className="mic-ring-video";video.src="https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/RING"+ringNumber+".mp4";video.autoplay=true;video.loop=true;video.muted=true;video.playsInline=true;video.setAttribute("aria-hidden","true");video.style.cssText="position:absolute;left:50%;top:-12px;transform:translateX(-50%);width:clamp(70px,22vw,88px);height:clamp(70px,22vw,88px);object-fit:contain;pointer-events:none;z-index:8;mix-blend-mode:screen";video.addEventListener("error",()=>video.remove(),{once:true});video.play().catch(()=>{});seat.append(video);
+    const ringNumber=micEffect.replace("mic_ring","");let video=reusableRingVideos.get(person.identity);if(!video||video.dataset.effect!==micEffect){video=document.createElement("video");video.className="mic-ring-video";video.dataset.owner=person.identity;video.dataset.effect=micEffect;video.src="https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/RING"+ringNumber+".mp4";video.autoplay=true;video.loop=true;video.muted=true;video.playsInline=true;video.preload="metadata";video.setAttribute("aria-hidden","true");video.style.cssText="position:absolute;left:50%;top:-12px;transform:translateX(-50%);width:clamp(70px,22vw,88px);height:clamp(70px,22vw,88px);object-fit:contain;pointer-events:none;z-index:8;mix-blend-mode:screen";video.addEventListener("error",()=>video.remove(),{once:true});}usedRingVideos.add(video);if(video.paused)video.play().catch(()=>{});seat.append(video);
    }
    if(micEffect&&micEffect!=="mic_ring1"){avatar.style.overflow="visible";const ring=avatar.querySelector(".mic-effect-ring");if(ring)avatar.append(ring);}
   const vip19RingActive=!!person&&person.isMicrophoneEnabled&&activeSpeakerIdentities.has(person.identity)&&vip19RedGreenRingsByIdentity.has(person.identity);
@@ -2376,6 +2378,7 @@ function drawSeats(){
  }
  seatOccupantSnapshot=nextSeatOccupants;
  renderRoomRelationshipBanners(people);
+ reusableRingVideos.forEach(video=>{if(!usedRingVideos.has(video)){video.pause();video.removeAttribute("src");video.load();}});
  renderGiftRecipients();renderTransferRecipients();if(isHost)renderManagerMembers();
  if(joined&&(relationshipSeatsChanged||Date.now()-roomRelationshipsRefreshAt>30000))refreshRoomRelationships(relationshipSeatsChanged);
 }
