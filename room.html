@@ -595,6 +595,40 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
  .bottom b{font-size:14px!important;margin-bottom:1px!important}
 }
 
+
+/* Dock message composer directly above the bottom navigation on Android */
+@media screen and (orientation:portrait) and (max-width:600px) and (min-height:701px) and (max-height:1600px){
+ .app{padding-bottom:54px!important}
+ .chat-input{
+  position:fixed!important;
+  left:50%!important;
+  right:auto!important;
+  bottom:calc(43px + env(safe-area-inset-bottom))!important;
+  transform:translateX(-50%)!important;
+  width:min(506px,calc(100% - 14px))!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+  padding:3px 4px!important;
+  gap:4px!important;
+  background:#0c0418f5!important;
+  border-top:1px solid #6e2aa5!important;
+  z-index:6!important;
+ }
+ .chat-input input{min-height:34px!important;padding:6px 10px!important}
+ .chat-input button{min-height:34px!important;padding:0 11px!important}
+ .bottom{
+  position:fixed!important;
+  left:50%!important;
+  right:auto!important;
+  bottom:0!important;
+  transform:translateX(-50%)!important;
+  width:min(520px,100%)!important;
+  margin:0!important;
+  z-index:7!important;
+  padding:3px 3px calc(3px + env(safe-area-inset-bottom))!important;
+ }
+}
+
 </style>
 </head>
 <body>
