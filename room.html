@@ -843,6 +843,35 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
     background:rgba(121,32,197,.68)!important;
   }
 }
+
+/* Apply composer placement on Android in portrait AND landscape WebView sizes. */
+@media screen and (max-width:900px) and (min-height:300px) and (max-height:1600px){
+  body .app #chatInputDock{
+    position:static!important;
+    top:auto!important;
+    margin:0!important;
+  }
+  body .app #chatInputDock #chatInputBar.chat-input{
+    position:fixed!important;
+    left:50%!important;
+    right:auto!important;
+    top:auto!important;
+    bottom:70px!important;
+    transform:translateX(-50%)!important;
+    width:min(506px,calc(100% - 14px))!important;
+    margin:0!important;
+    z-index:20!important;
+    background:rgba(12,4,24,.52)!important;
+    border-color:rgba(170,105,210,.72)!important;
+  }
+  body .app #chatInputDock #chatInputBar.chat-input input{
+    background:rgba(12,4,24,.62)!important;
+  }
+  body .app #chatInputDock #chatInputBar.chat-input button{
+    background:rgba(121,32,197,.68)!important;
+  }
+}
+
 </style>
 </head>
 <body>
