@@ -11,8 +11,22 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.view.View
 import android.webkit.WebViewClient
+import android.webkit.JavascriptInterface
+import android.content.Intent
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+
+class BackgroundAudioBridge(private val activity: Activity) {
+    @JavascriptInterface
+    fun start() {
+        val intent = Intent(activity, RoomAudioService::class.java).setAction(RoomAudioService.ACTION_START)
+        androidx.core.content.ContextCompat.startForegroundService(activity, intent)
+    }
+    @JavascriptInterface
+    fun stop() {
+        activity.stopService(Intent(activity, RoomAudioService::class.java))
+    }
+}
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
@@ -26,6 +40,8 @@ class MainActivity : Activity() {
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         webView.isVerticalScrollBarEnabled = false
         setContentView(webView)
+
+        webView.addJavascriptInterface(BackgroundAudioBridge(this), "SemsemBackgroundAudio")
 
         webView.settings.apply {
             javaScriptEnabled = true
