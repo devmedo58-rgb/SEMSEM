@@ -3450,6 +3450,37 @@ document.getElementById("leaveRoomAction")?.addEventListener("click",async()=>{c
 drawSeats();updateStatus("جاري الاتصال بالغرفة...");
 setTimeout(()=>joinRoom(),350);
 </script>
+<script>
+/* Keep the message composer exactly against the live top edge of the bottom navigation. */
+(function(){
+  const composer=document.getElementById("chatInputBar");
+  const nav=document.querySelector("nav.bottom");
+  if(!composer||!nav)return;
+  function syncComposerToNavigation(){
+    const navTop=nav.getBoundingClientRect().top;
+    const offset=Math.max(0,window.innerHeight-navTop);
+    composer.style.setProperty("position","fixed","important");
+    composer.style.setProperty("left","50%","important");
+    composer.style.setProperty("right","auto","important");
+    composer.style.setProperty("top","auto","important");
+    composer.style.setProperty("bottom",offset+"px","important");
+    composer.style.setProperty("transform","translateX(-50%)","important");
+    composer.style.setProperty("z-index","20","important");
+  }
+  syncComposerToNavigation();
+  window.addEventListener("resize",syncComposerToNavigation,{passive:true});
+  window.addEventListener("orientationchange",()=>setTimeout(syncComposerToNavigation,100),{passive:true});
+  if(window.visualViewport){
+    window.visualViewport.addEventListener("resize",syncComposerToNavigation,{passive:true});
+    window.visualViewport.addEventListener("scroll",syncComposerToNavigation,{passive:true});
+  }
+  if("ResizeObserver" in window){
+    new ResizeObserver(syncComposerToNavigation).observe(nav);
+  }
+  requestAnimationFrame(syncComposerToNavigation);
+  setTimeout(syncComposerToNavigation,250);
+})();
+</script>
 <script type="module" src="./friends.js?v=special-id-20261226c"></script>
 <!-- Private messages are handled by the room's authenticated Message panel. -->
 <script type="module" src="./push.js"></script>
