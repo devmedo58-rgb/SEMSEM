@@ -798,6 +798,29 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
   background:rgba(12,4,24,.42)!important;
 }
 
+
+/* Definitive Android fix: place the composer above the actual bottom navigation. */
+@media screen and (orientation:portrait) and (max-width:600px){
+  body .app #chatInputDock #chatInputBar.chat-input{
+    position:fixed!important;
+    left:50%!important;
+    right:auto!important;
+    top:auto!important;
+    bottom:calc(60px + 5vh + env(safe-area-inset-bottom))!important;
+    transform:translateX(-50%)!important;
+    margin:0!important;
+    z-index:20!important;
+    background:rgba(12,4,24,.52)!important;
+    border-color:rgba(170,105,210,.72)!important;
+  }
+  body .app #chatInputDock #chatInputBar.chat-input input{
+    background:rgba(12,4,24,.62)!important;
+  }
+  body .app #chatInputDock #chatInputBar.chat-input button{
+    background:rgba(121,32,197,.68)!important;
+  }
+}
+
 </style>
 </head>
 <body>
