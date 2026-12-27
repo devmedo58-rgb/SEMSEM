@@ -508,6 +508,39 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
  .gifts{padding:2px}
  .gift strong{font-size:13px}
 }
+
+/* Android room refinement: independent scrollable chat and full-width mic grid */
+@media screen and (orientation:portrait) and (max-aspect-ratio:1/1) and (max-height:900px){
+ .top{padding:1px 0;gap:3px}
+ .logo{width:30px;height:30px;flex-basis:30px;font-size:13px}
+ .brand{gap:6px}
+ .brand b{font-size:12px}
+ .brand small{font-size:8px}
+ .top-actions{gap:3px}
+ .round{width:27px;height:27px;min-width:27px;min-height:27px;font-size:12px}
+ .notice{padding:3px 6px;margin:2px 0;font-size:9px}
+ .host{min-height:43px;padding:1px 0 2px}
+ .host-meta{font-size:8px}
+ .host-gift-total{min-width:43px;min-height:30px;font-size:7px}
+ .host-gift-total b{font-size:9px}
+ /* Keep all 20 seats distributed across the available room area. */
+ .seats{flex:1 1 0;max-height:85%;align-content:stretch;justify-content:stretch;grid-template-rows:repeat(4,minmax(0,1fr));gap:3px 3px;margin:1px 0 2px;padding:3px 2px}
+ .seat{align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+ .seat .avatar,.seat:not(.occupied) .avatar{flex:0 0 auto}
+ .seat-name{width:100%;margin-top:2px}
+ .feed{display:block!important;flex:0 1 auto;height:clamp(76px,13vh,112px);min-height:76px;max-height:112px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#8d36d4 #10071d;margin:3px 0;padding:5px 6px}
+ .feed p{margin:3px 0}
+ .feed p.chat-message{padding:6px 7px}
+ .chat-input{flex:0 0 auto;gap:5px;margin:3px 0}
+ .chat-input input{min-height:34px;padding:7px 10px;font-size:11px}
+ .chat-input button{padding:0 12px;font-size:10px}
+}
+@media screen and (orientation:portrait) and (max-aspect-ratio:1/1) and (max-height:700px){
+ .feed{display:block!important;height:64px;min-height:58px;max-height:64px}
+ .host{min-height:39px}
+ .seat .avatar,.seat:not(.occupied) .avatar{width:30px;height:30px}
+}
+
 </style>
 </head>
 <body>
