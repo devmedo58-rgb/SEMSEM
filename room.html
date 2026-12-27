@@ -143,7 +143,7 @@ to{transform:scale(1.06);filter:brightness(1.35)}}
 .seat-profile-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
 .seat-profile-stat{background:#ffffff0d;border:1px solid #ffffff14;border-radius:13px;padding:12px 10px;font-size:12px;color:#d8c2e8}
 .seat-profile-stat b{display:block;color:#ffd36a;font-size:17px;margin-top:5px}
-.seat-profile-section{margin:20px 0 10px}.seat-profile-section-title{font-size:15px;font-weight:900;margin-bottom:10px}
+.seat-profile-section{margin:20px 0 10px}.seat-profile-gift-toggle{display:block;width:100%;margin:0 0 8px;padding:8px 10px;border:1px solid #a45bd0;border-radius:10px;background:#29133d;color:#f4dcff;font-size:11px;font-weight:800;text-align:center}.seat-profile-gift-hidden{display:none!important}.seat-profile-section-title{font-size:15px;font-weight:900;margin-bottom:10px}
 .seat-profile-badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start;margin-top:8px}
 .seat-profile-gift-wall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.seat-profile-gift-item{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid #ffffff20;border-radius:13px;background:#ffffff0d}.seat-profile-gift-icon{font-size:27px;flex:0 0 auto}.seat-profile-gift-info{min-width:0;font-size:11px;color:#e7d8f3}.seat-profile-gift-info b{display:block;color:#fff;font-size:12px;overflow-wrap:anywhere}.seat-profile-gift-info small{display:block;color:#ffd36a;margin-top:4px}.seat-profile-gift-total{color:#ffd36a;font-size:11px;margin:-3px 0 10px}
 .seat-profile-moments-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.seat-profile-moment{position:relative;aspect-ratio:1/1;border-radius:12px;overflow:hidden;background:#ffffff12;border:1px solid #ffffff20}.seat-profile-moment img,.seat-profile-moment video{width:100%;height:100%;object-fit:cover;display:block}.seat-profile-moment-caption{position:absolute;left:7px;right:7px;bottom:7px;z-index:2;font-size:12px;line-height:1.4;color:#fff;padding:7px 9px;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;max-height:55%;overflow:hidden;border-radius:9px;background:linear-gradient(180deg,#160b22b8,#090510dc);text-shadow:0 1px 3px #000;pointer-events:none}
@@ -2182,9 +2182,10 @@ async function showFullSeatProfile(person){
  const badges=document.createElement("div");badges.className="seat-profile-badges";section.append(sectionTitle,badges);
  const giftSection=document.createElement("section");giftSection.className="seat-profile-section";
  const giftTitle=document.createElement("div");giftTitle.className="seat-profile-section-title";giftTitle.textContent="🎁 Gift Wall";
+ const giftToggle=document.createElement("button");giftToggle.type="button";giftToggle.className="seat-profile-gift-toggle";giftToggle.textContent="إخفاء الهدايا";giftToggle.style.display="none";
  const giftSummary=document.createElement("div");giftSummary.className="seat-profile-gift-total";giftSummary.textContent="جاري تحميل الهدايا...";
  const giftWall=document.createElement("div");giftWall.className="seat-profile-gift-wall";
- giftSection.append(giftTitle,giftSummary,giftWall);
+ giftSection.append(giftTitle,giftToggle,giftSummary,giftWall);
  const momentSection=document.createElement("button");momentSection.type="button";momentSection.className="seat-profile-section seat-profile-moment-entry";momentSection.textContent="📸  Moment  ›";
  const momentOverlay=document.createElement("div");momentOverlay.className="seat-profile-moments-overlay";
  const momentPanel=document.createElement("div");momentPanel.className="seat-profile-moments-panel";
@@ -2310,7 +2311,34 @@ async function showFullSeatProfile(person){
    finally{momentAdd.disabled=false;momentAdd.textContent="＋ إضافة لحظة";momentInput.value="";}
   });
   await loadProfileMoments();
-  const {data:giftRows,error:giftError}=await supabase.rpc("get_profile_gift_wall",{target_user_id:person.identity});
+  let giftWallVisible=true;
+  const giftOwnerId=profileIdentity;
+  if(giftOwnerId){
+   const {data:giftSetting,error:giftSettingError}=await supabase.from("profile_gift_wall_settings").select("is_visible").eq("user_id",giftOwnerId).maybeSingle();
+   if(giftSettingError)throw giftSettingError;
+   giftWallVisible=giftSetting?.is_visible!==false;
+  }
+  const applyGiftWallVisibility=()=>{
+   giftSummary.classList.toggle("seat-profile-gift-hidden",!giftWallVisible);
+   giftWall.classList.toggle("seat-profile-gift-hidden",!giftWallVisible);
+   giftToggle.textContent=giftWallVisible?"إخفاء الهدايا":"إظهار الهدايا";
+  };
+  if(person.isLocal&&currentUser?.id===giftOwnerId){
+   giftToggle.style.display="block";
+   giftToggle.addEventListener("click",async()=>{
+    giftToggle.disabled=true;
+    try{
+     const nextVisible=!giftWallVisible;
+     const {error}=await supabase.from("profile_gift_wall_settings").upsert({user_id:giftOwnerId,is_visible:nextVisible,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+     if(error)throw error;
+     giftWallVisible=nextVisible;applyGiftWallVisibility();
+     updateStatus(giftWallVisible?"تم إظهار Gift Wall للكل 🎁":"تم إخفاء Gift Wall عن الزوار");
+    }catch(error){updateStatus("تعذر تغيير ظهور الهدايا: "+(error?.message||"حاول مرة أخرى"));}
+    finally{giftToggle.disabled=false;}
+   });
+  }
+  applyGiftWallVisibility();
+  const {data:giftRows,error:giftError}=await supabase.rpc("get_profile_gift_wall",{target_user_id:giftOwnerId||person.identity});
   if(giftError)throw giftError;
   const gifts=Array.isArray(giftRows)?giftRows:[];
   const totalCount=gifts.reduce((sum,item)=>sum+Number(item.gift_count||0),0);
