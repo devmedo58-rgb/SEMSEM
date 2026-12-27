@@ -1896,7 +1896,7 @@ async function connectSemsemaLevelNotifications(userId){
 }
 
 if(supabaseClient){
-  supabaseClient.auth.onAuthStateChange((_event,session)=>{showSessionStatus(session);setSemsemaOnlinePresence(session);syncCreateRoomButton(session);if(session?.access_token)supabaseClient.realtime.setAuth(session.access_token);loadPublicRooms();if(session){connectGlobalCannonFeed();connectSemsemaLevelNotifications(session.user.id);}else{if(semsemaLevelChannel)supabaseClient.removeChannel(semsemaLevelChannel);semsemaLevelChannel=null;semsemaLevelUserId=null;semsemaLevelBaseline=null;}});
+  supabaseClient.auth.onAuthStateChange((_event,session)=>{showSessionStatus(session);setSemsemaOnlinePresence(session);syncCreateRoomButton(session);if(session?.access_token)supabaseClient.realtime.setAuth(session.access_token);loadPublicRooms();if(session){familyAgencyUser=session.user;subscribeFamilyAgencyRequests();connectGlobalCannonFeed();connectSemsemaLevelNotifications(session.user.id);}else{if(familyAgencyChannel)supabaseClient.removeChannel(familyAgencyChannel);familyAgencyChannel=null;familyAgencyUser=null;if(semsemaLevelChannel)supabaseClient.removeChannel(semsemaLevelChannel);semsemaLevelChannel=null;semsemaLevelUserId=null;semsemaLevelBaseline=null;}});
   publicRoomsChannel=supabaseClient
     .channel('public-rooms-list')
     .on('postgres_changes',{event:'*',schema:'public',table:'rooms'},()=>loadPublicRooms())
