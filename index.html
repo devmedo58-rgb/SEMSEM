@@ -538,6 +538,7 @@ async function deleteHomeMoment(momentId,path,card){
 document.addEventListener('change',event=>{if(event.target?.id==='homeMomentFile')document.getElementById('homeMomentFileName').textContent=event.target.files?.[0]?.name||'لم يتم اختيار ملف';});
 
 function showAppTab(tab){
+  window.semsemaCurrentTab=tab;
  const ids={home:'homeView',moment:'momentView',game:'gameView',message:'messageView',me:'meView'};
  Object.entries(ids).forEach(([key,id])=>{
   const el=document.getElementById(id);
@@ -2077,7 +2078,18 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
  if(!overlay||!frame||!bubble)return;
  bubble.addEventListener("click",()=>{overlay.classList.add("show");bubble.classList.remove("show");overlay.setAttribute("aria-hidden","false");});
  window.semsemaMinimizeRoom=function(roomId){const overlay=document.getElementById("semsemaRoomOverlay"),bubble=document.getElementById("semsemaRoomBubble");if(!overlay||!bubble)return false;overlay.classList.remove("show");overlay.setAttribute("aria-hidden","true");bubble.classList.add("show");return true;};
- window.semsemaHandleAndroidBack=function(){if(!overlay.classList.contains("show"))return false;return window.semsemaMinimizeRoom("")===true;};
+ window.semsemaHandleAndroidBack=function(){
+  if(overlay.classList.contains("show"))return window.semsemaMinimizeRoom("")===true;
+  const profile=document.getElementById("profileBox");
+  if(profile&&profile.style.display!=="none"&&profile.style.display!==""){if(typeof closeProfile==="function")closeProfile();else profile.style.display="none";return true;}
+  const auth=document.getElementById("authBox");
+  if(auth&&auth.style.display!=="none"&&auth.style.display!==""){if(typeof closeAuth==="function")closeAuth();else auth.style.display="none";return true;}
+  const panel=document.getElementById("mePanelOverlay");
+  if(panel&&panel.classList.contains("open")){if(typeof closeMePanel==="function")closeMePanel();else panel.classList.remove("open");return true;}
+  const activeTab=window.semsemaCurrentTab||"home";
+  if(activeTab!=="home"&&typeof showAppTab==="function"){showAppTab("home");return true;}
+  return false;
+};
  window.addEventListener("message",event=>{
   if(event.origin!==location.origin)return;
   if(event.source!==frame.contentWindow)return;
