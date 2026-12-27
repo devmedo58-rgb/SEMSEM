@@ -11,7 +11,7 @@
 body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#512080 0,#1b0b30 38%,var(--bg) 78%);color:#fff;font-family:Arial,Tahoma,sans-serif}
 .page{max-width:560px;margin:auto;min-height:100vh;padding:14px 14px 100px;overflow:hidden;position:relative}
 header{display:flex;align-items:center;justify-content:space-between;padding:8px 2px 18px}
-.page > header{transform:scale(.96);transform-origin:top center}
+.page > header{transform:scale(.93);transform-origin:top center}
 .brand{display:flex;align-items:center;gap:11px}
 .logo{width:53px;height:53px;border-radius:18px;border:2px solid var(--gold);display:grid;place-items:center;color:var(--gold);font-size:22px;font-weight:900;background:linear-gradient(145deg,#351052,#12071f);box-shadow:0 0 20px #a33cff88,inset 0 0 12px #f7cb6933}
 .brand h1{font-size:18px;margin:0 0 4px}.brand small{font-size:10px;color:#d8baf4;letter-spacing:1px}
@@ -299,7 +299,7 @@ button{cursor:pointer}
  <div class="me-social-stats"><button type="button" onclick="openMeSocialList('friends')"><b id="meFriendsCount">0</b><small>Friends</small></button><button type="button" onclick="openMeSocialList('following')"><b id="meFollowingCount">0</b><small>Following</small></button><button type="button" onclick="openMeSocialList('followers')"><b id="meFollowersCount">0</b><small>Followers</small></button></div>
  <div class="me-wallet-row"><button type="button" class="me-wallet-card" onclick="openMeWallet()"><span class="me-coin-icon">◉</span><span><small>Xcoins</small><b id="meCoins">—</b></span><i>›</i></button><button type="button" class="me-wallet-card" onclick="openMeDiamonds()"><span class="me-diamond-icon">◆</span><span><small>Diamonds</small><b id="meDiamonds">—</b></span><i>›</i></button></div>
  <div class="me-feature-grid">
-  <button type="button" class="me-feature" onclick="openVipCenter()"><span class="me-feature-icon vip">VIP</span><b>VIP Center</b></button><button type="button" class="me-feature" onclick="openNobleCenter()"><span class="me-feature-icon noble">♛</span><b>Noble</b></button><button type="button" class="me-feature" onclick="openMeLevel()"><span class="me-feature-icon level">⬟</span><b>Level</b></button><button type="button" class="me-feature" onclick="showMeNotice('Group')"><span class="me-feature-icon group">♟♟</span><b>Group</b></button>
+  <button type="button" class="me-feature" onclick="openVipCenter()"><span class="me-feature-icon vip">VIP</span><b>VIP Center</b></button><button type="button" class="me-feature" onclick="openNobleCenter()"><span class="me-feature-icon noble">♛</span><b>Noble</b></button><button type="button" class="me-feature" onclick="openMeLevel()"><span class="me-feature-icon level">⬟</span><b>Level</b></button><button type="button" class="me-feature" onclick="openFamilyAgency()"><span class="me-feature-icon group">✍️</span><b>Family Agency</b></button>
   <button type="button" class="me-feature" onclick="openRelationshipCenter()"><span class="me-feature-icon relation">♥</span><b>Relationship</b></button><button type="button" class="me-feature" onclick="openMeStore()"><span class="me-feature-icon store">▣</span><b>Store</b></button><button type="button" class="me-feature" onclick="openMeBackpack()"><span class="me-feature-icon bag">🎒</span><b>Backpack</b></button><button type="button" class="me-feature" onclick="showMeNotice('Game Center')"><span class="me-feature-icon games">🎮</span><b>Game Center</b></button>
   <button type="button" class="me-feature" onclick="showMeNotice('LUDO')"><span class="me-feature-icon ludo">🎲</span><b>LUDO</b></button>
  </div>
@@ -541,6 +541,137 @@ async function loadMeDashboard(){
   document.getElementById('meFriendsCount').textContent=friends.count??0;document.getElementById('meFollowingCount').textContent=following.count??0;document.getElementById('meFollowersCount').textContent=followers.count??0;document.querySelector('.me-tags em:last-child').textContent='⭐ Level '+(profile?.level||1);
  }catch(error){console.warn('Me dashboard load failed:',error);idEl.textContent='تعذر تحميل بيانات الحساب';}
 }
+
+let familyAgencyUser=null,familyAgencyData=null,familyPhotoDraft="",familyAgencyChannel=null;
+async function callFamilyAgency(action,extra={}){
+ if(!supabaseClient)throw new Error("خدمة الحسابات غير متاحة");
+ const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
+ if(sessionError)throw sessionError;if(!session)throw new Error("سجل الدخول الأول");
+ const {data,error}=await supabaseClient.functions.invoke("family-agency",{body:{action,...extra}});
+ if(error)throw new Error(error.message||"تعذر الاتصال بنظام العائلات");
+ if(data?.error)throw new Error(data.error);
+ return data||{};
+}
+function familyAgencyToast(message){
+ let el=document.getElementById("familyAgencyToast");
+ if(!el){el=document.createElement("div");el.id="familyAgencyToast";el.style.cssText="position:fixed;z-index:200000;top:calc(18px + env(safe-area-inset-top));left:12px;right:12px;padding:12px 15px;border:1px solid #b77be8;border-radius:13px;background:#241032;color:#fff;text-align:center;font-weight:800;box-shadow:0 8px 28px #0009";document.body.append(el);}
+ el.textContent=message;el.style.display="block";clearTimeout(el._timer);el._timer=setTimeout(()=>el.style.display="none",4200);
+}
+function subscribeFamilyAgencyRequests(){
+ if(!familyAgencyUser||familyAgencyChannel)return;
+ familyAgencyChannel=supabaseClient.channel("family-agency-requests-"+familyAgencyUser.id)
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"family_requests",filter:"receiver_id=eq."+familyAgencyUser.id},payload=>{
+    familyAgencyToast("📨 وصلك طلب جديد في Family Agency");
+    if(document.getElementById("mePanelOverlay")?.classList.contains("open")&&document.getElementById("mePanelTitle")?.textContent==="Family Agency")loadFamilyAgencyPanel();
+  }).subscribe();
+}
+async function uploadFamilyAgencyPhoto(input){
+ const file=input?.files?.[0];if(!file)return;
+ const status=document.getElementById("familyAgencyStatus");
+ try{
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)throw new Error("اختار صورة JPG أو PNG أو WEBP أقل من 5 ميجا");
+  const {data:{user},error:userError}=await supabaseClient.auth.getUser();if(userError)throw userError;if(!user)throw new Error("سجل الدخول الأول");
+  const path=user.id+"/"+crypto.randomUUID()+"."+file.type.split("/")[1].replace("jpeg","jpg");
+  const {error}=await supabaseClient.storage.from("family-agency-photos").upload(path,file,{contentType:file.type,upsert:false});
+  if(error)throw error;
+  familyPhotoDraft=supabaseClient.storage.from("family-agency-photos").getPublicUrl(path).data.publicUrl;
+  if(status)status.textContent="تم تجهيز صورة العائلة ✓";
+  const preview=document.getElementById("familyAgencyPhotoPreview");if(preview)preview.src=familyPhotoDraft;
+ }catch(error){if(status)status.textContent=error.message||"تعذر رفع الصورة";else familyAgencyToast(error.message||"تعذر رفع الصورة");}
+}
+function familyAgencyRequestCard(r){
+ const type=r.request_type==="join"?"طلب انضمام":r.request_type==="invite"?"دعوة للانضمام":"طلب مغادرة";
+ const person=r.sender;
+ const familyName=r.family?.name||familyAgencyData?.family?.name||"العائلة";
+ const incoming=r.receiver_id===familyAgencyUser?.id;
+ const who=r.request_type==="invite"?(incoming?"دعوة من "+(person?.display_name||"عضو"):"دعوة أرسلتها إلى "+(r.receiver?.display_name||"عضو")):
+  r.request_type==="join"?(incoming?(person?.display_name||"عضو")+" يريد الانضمام إلى "+familyName:"طلب انضمام أرسلته إلى "+familyName):
+  (incoming?(person?.display_name||"عضو")+" يريد مغادرة العائلة":"طلب مغادرة أرسلته");
+ return '<div style="display:flex;align-items:center;gap:8px;padding:10px;margin:7px 0;border:1px solid #64417c;border-radius:12px;background:#180d25"><div style="flex:1;min-width:0"><b style="display:block;font-size:13px">'+escapeMeText(who)+'</b><small style="color:#cbb8dc">'+type+' · قيد الانتظار</small></div>'+
+  (incoming?'<button class="me-panel-action gold" style="width:auto;padding:8px 10px" onclick="respondFamilyAgencyRequest(\''+r.id+'\',true)">موافقة</button><button class="me-panel-action" style="width:auto;padding:8px 10px" onclick="respondFamilyAgencyRequest(\''+r.id+'\',false)">رفض</button>':'<small style="color:#e9c879">انتظار الرد</small>')+'</div>';
+}
+function renderFamilyAgencyPanel(data){
+ familyAgencyData=data;
+ const body=document.getElementById("mePanelBody");if(!body)return;
+ const requests=data.requests||[],incoming=requests.filter(r=>r.receiver_id===familyAgencyUser.id),outgoing=requests.filter(r=>r.sender_id===familyAgencyUser.id);
+ const family=data.family,membership=data.membership;
+ let html='<div style="color:#cdb8e3;font-size:12px;text-align:center;margin:0 0 12px">عائلتك في SemsemA Chat 💜</div>';
+ if(family){
+  const owner=membership?.role==="owner";
+  html+='<div style="padding:14px;border:1px solid #9a65c8;border-radius:16px;background:linear-gradient(140deg,#311344,#170b25);text-align:center">';
+  html+='<img id="familyAgencyPhotoPreview" src="'+escapeMeText(family.photo_url||"")+'" onerror="this.style.display=\'none\'" style="width:78px;height:78px;border-radius:18px;object-fit:cover;border:2px solid #d5a5ff;'+(family.photo_url?"":"display:none;")+'">';
+  html+='<h3 style="margin:8px 0 4px;color:#ffe2a2">'+escapeMeText(family.name)+'</h3><div style="font-size:12px;color:#e8d7f6">Family ID: <b style="letter-spacing:3px">'+escapeMeText(family.family_code)+'</b> · '+(data.members||[]).length+' أعضاء</div>';
+  html+='<button class="me-panel-action gold" style="margin-top:10px" onclick="copyFamilyAgencyId(\''+family.family_code+'\')">نسخ ID العائلة</button></div>';
+  if(owner){
+   html+='<div style="margin-top:14px;padding:12px;border:1px solid #604079;border-radius:13px"><b>إدارة العائلة</b><input id="familyAgencyNameEdit" maxlength="30" value="'+escapeMeText(family.name)+'" placeholder="اسم العائلة" style="width:100%;box-sizing:border-box;margin:9px 0;padding:11px;border-radius:10px;background:#10071b;border:1px solid #704b91;color:#fff"><label style="display:block;padding:10px;text-align:center;background:#29163a;border-radius:10px">🖼️ تغيير صورة العائلة<input type="file" accept="image/jpeg,image/png,image/webp" onchange="uploadFamilyAgencyPhoto(this)" style="display:block;width:100%;margin-top:7px"></label><button class="me-panel-action gold" onclick="saveFamilyAgency()">حفظ بيانات العائلة</button></div>';
+   html+='<div style="margin-top:14px;padding:12px;border:1px solid #604079;border-radius:13px"><b>إضافة صديق للعائلة</b><input id="familyAgencyMemberId" inputmode="numeric" maxlength="10" placeholder="اكتب ID صديقك المكوّن من 10 أرقام" style="width:100%;box-sizing:border-box;margin:9px 0;padding:12px;border-radius:10px;background:#10071b;border:1px solid #704b91;color:#fff;direction:ltr;text-align:center"><button class="me-panel-action gold" onclick="inviteFamilyAgencyMember()">إرسال دعوة</button></div>';
+  }else{
+   html+='<button class="me-panel-action" style="margin-top:12px" onclick="requestFamilyAgencyLeave()">📤 طلب مغادرة العائلة</button>';
+  }
+  html+='<div style="margin-top:15px"><b>أعضاء العائلة</b>';
+  (data.members||[]).forEach(m=>{const p=m.profile||{};html+='<div style="display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid #ffffff14"><img src="'+escapeMeText(p.avatar_url||"")+'" onerror="this.style.display=\'none\'" style="width:35px;height:35px;border-radius:50%;object-fit:cover"><span style="flex:1"><b>'+escapeMeText(p.display_name||"عضو")+'</b><small style="display:block;color:#c9b7d8">ID: '+escapeMeText(p.public_id||"—")+'</small></span><small style="color:#e6c77c">'+(m.role==="owner"?"👑 صاحب العائلة":"✍️ عضو")+'</small></div>';});
+  html+='</div>';
+ }else{
+  html+='<div style="padding:13px;border:1px solid #755091;border-radius:14px;background:#190e26"><b>إنشاء عائلة جديدة</b><p style="font-size:12px;color:#cbb8dc">أنشئ عائلتك الخاصة، ادعُ أصحابك، وشاركهم اسم العائلة على المايك.</p><input id="familyAgencyNameNew" maxlength="30" placeholder="اسم العائلة (2 إلى 30 حرف)" style="width:100%;box-sizing:border-box;margin:8px 0;padding:12px;border-radius:10px;background:#10071b;border:1px solid #704b91;color:#fff"><label style="display:block;padding:10px;text-align:center;background:#29163a;border-radius:10px">🖼️ اختيار صورة العائلة<input type="file" accept="image/jpeg,image/png,image/webp" onchange="uploadFamilyAgencyPhoto(this)" style="display:block;width:100%;margin-top:7px"></label><button class="me-panel-action gold" style="margin-top:10px" onclick="createFamilyAgency()">إنشاء العائلة · 300,000 Xcoins</button></div>';
+  html+='<div style="margin-top:15px;padding:13px;border:1px solid #755091;border-radius:14px"><b>البحث عن عائلة</b><p style="font-size:12px;color:#cbb8dc">اكتب رقم العائلة المكوّن من 4 أرقام.</p><div style="display:flex;gap:7px"><input id="familyAgencySearchCode" inputmode="numeric" maxlength="4" placeholder="0000" style="flex:1;min-width:0;padding:12px;border-radius:10px;background:#10071b;border:1px solid #704b91;color:#fff;text-align:center;letter-spacing:4px"><button class="me-panel-action gold" style="width:auto" onclick="searchFamilyAgency()">بحث</button></div><div id="familyAgencySearchResult"></div></div>';
+ }
+ html+='<div id="familyAgencyStatus" style="min-height:20px;margin-top:10px;color:#e7ca8c;font-size:12px;text-align:center"></div>';
+ if(incoming.length)html+='<div style="margin-top:15px"><b>📨 الطلبات الواردة</b>'+incoming.map(familyAgencyRequestCard).join("")+'</div>';
+ if(outgoing.length)html+='<div style="margin-top:15px"><b>📤 الطلبات المرسلة</b>'+outgoing.map(familyAgencyRequestCard).join("")+'</div>';
+ if(!incoming.length&&!outgoing.length)html+='<div style="margin-top:15px;color:#a995b9;font-size:12px;text-align:center">لا توجد طلبات معلّقة حالياً.</div>';
+ body.innerHTML=html;
+}
+async function loadFamilyAgencyPanel(){
+ try{const data=await callFamilyAgency("my_data");renderFamilyAgencyPanel(data);}
+ catch(error){const s=document.getElementById("familyAgencyStatus");if(s)s.textContent=error.message||"تعذر تحميل العائلة";}
+}
+async function openFamilyAgency(){
+ try{
+  const {data:{user},error}=await supabaseClient.auth.getUser();if(error)throw error;if(!user)throw new Error("سجل الدخول الأول لاستخدام Family Agency");
+  familyAgencyUser=user;familyPhotoDraft="";
+  showMePanel("Family Agency",'<div style="text-align:center;padding:20px">جاري تحميل العائلة...</div>');
+  subscribeFamilyAgencyRequests();await loadFamilyAgencyPanel();
+ }catch(error){familyAgencyToast(error.message||"تعذر فتح Family Agency");}
+}
+async function createFamilyAgency(){
+ const name=document.getElementById("familyAgencyNameNew")?.value?.trim()||"";
+ const status=document.getElementById("familyAgencyStatus");if(status)status.textContent="جاري إنشاء العائلة...";
+ try{await callFamilyAgency("create",{name,photoUrl:familyPhotoDraft||null});familyPhotoDraft="";await loadFamilyAgencyPanel();familyAgencyToast("🎉 تم إنشاء العائلة بنجاح");loadMeDashboard();}
+ catch(error){if(status)status.textContent=error.message||"تعذر إنشاء العائلة";}
+}
+async function searchFamilyAgency(){
+ const code=document.getElementById("familyAgencySearchCode")?.value||"",box=document.getElementById("familyAgencySearchResult");if(!box)return;
+ box.textContent="جاري البحث...";
+ try{const data=await callFamilyAgency("search",{familyCode:code});const f=data.family;
+ box.innerHTML='<div style="display:flex;align-items:center;gap:9px;margin-top:12px;padding:10px;border-radius:12px;background:#28163a"><img src="'+escapeMeText(f.photo_url||"")+'" onerror="this.style.display=\'none\'" style="width:48px;height:48px;border-radius:12px;object-fit:cover"><span style="flex:1"><b>'+escapeMeText(f.name)+'</b><small style="display:block;color:#cbb8dc">ID '+escapeMeText(f.family_code)+' · '+f.member_count+' أعضاء · '+escapeMeText(f.owner_name)+'</small></span><button class="me-panel-action gold" style="width:auto" onclick="joinFamilyAgency(\''+f.family_code+'\')">انضمام</button></div>';
+ }catch(error){box.textContent=error.message||"لم يتم العثور على العائلة";}
+}
+async function joinFamilyAgency(code){
+ try{const data=await callFamilyAgency("join",{familyCode:code});familyAgencyToast(data.message||"تم إرسال طلب الانضمام");await loadFamilyAgencyPanel();}
+ catch(error){familyAgencyToast(error.message||"تعذر إرسال الطلب");}
+}
+async function inviteFamilyAgencyMember(){
+ const memberId=document.getElementById("familyAgencyMemberId")?.value||"",status=document.getElementById("familyAgencyStatus");
+ try{const data=await callFamilyAgency("invite",{memberId});if(status)status.textContent=data.message||"تم إرسال الدعوة";await loadFamilyAgencyPanel();}
+ catch(error){if(status)status.textContent=error.message||"تعذر إرسال الدعوة";}
+}
+async function respondFamilyAgencyRequest(requestId,accept){
+ try{await callFamilyAgency("respond",{requestId,accept});familyAgencyToast(accept?"تمت الموافقة على الطلب ✓":"تم رفض الطلب");await loadFamilyAgencyPanel();loadMeDashboard();}
+ catch(error){familyAgencyToast(error.message||"تعذر الرد على الطلب");}
+}
+async function requestFamilyAgencyLeave(){
+ if(!confirm("تبعت طلب مغادرة لصاحب العائلة؟ مش هتخرج إلا بعد موافقته."))return;
+ try{const data=await callFamilyAgency("leave_request");familyAgencyToast(data.message||"تم إرسال طلب المغادرة");await loadFamilyAgencyPanel();}
+ catch(error){familyAgencyToast(error.message||"تعذر إرسال طلب المغادرة");}
+}
+async function saveFamilyAgency(){
+ const name=document.getElementById("familyAgencyNameEdit")?.value?.trim()||"";
+ const status=document.getElementById("familyAgencyStatus");
+ try{await callFamilyAgency("update_family",{name,...(familyPhotoDraft?{photoUrl:familyPhotoDraft}:{})});familyPhotoDraft="";if(status)status.textContent="تم حفظ بيانات العائلة ✓";await loadFamilyAgencyPanel();}
+ catch(error){if(status)status.textContent=error.message||"تعذر حفظ البيانات";}
+}
+function copyFamilyAgencyId(code){if(navigator.clipboard?.writeText)navigator.clipboard.writeText(code).then(()=>familyAgencyToast("تم نسخ ID العائلة")).catch(()=>familyAgencyToast("ID العائلة: "+code));else familyAgencyToast("ID العائلة: "+code);}
+
 function showMeNotice(feature){alert(feature+' لسه محتاجين نبني نظامه ونربطه بقاعدة البيانات. مش هنعرض بيانات وهمية 💜');}
 
 let relationshipSearchTarget=null;
