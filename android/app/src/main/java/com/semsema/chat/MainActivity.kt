@@ -12,6 +12,8 @@ import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.webkit.WebViewClient
 import android.webkit.JavascriptInterface
 import android.content.Intent
@@ -34,19 +36,23 @@ class BackgroundAudioBridge(private val activity: Activity) {
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
+    private lateinit var updateController: AppUpdateController
     private var pendingWebPermission: PermissionRequest? = null
     private var pendingWebResources: Array<String> = emptyArray()
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private val fileChooserRequestCode = 43
     private var edgeBackCallback: OnBackInvokedCallback? = null
-    private val appUrl = "https://devmedo58-rgb.github.io/SEMSEM/?app_build=1.2.2-25"
+    private val appUrl = "https://devmedo58-rgb.github.io/SEMSEM/?app_build=1.2.3-26"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         webView = WebView(this)
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         webView.isVerticalScrollBarEnabled = false
-        setContentView(webView)
+        val root = FrameLayout(this)
+        root.addView(webView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        setContentView(root)
+        updateController = AppUpdateController(this, root)
 
         // Android 13+ routes edge-swipe back through the predictive-back dispatcher.
         // Intercept it and ask the web homepage to minimize the room overlay first.
@@ -134,7 +140,8 @@ class MainActivity : Activity() {
                     if (missing.isEmpty()) {
                         request.grant(wanted)
                     } else {
-                        pendingWebPermission?.deny()
+                        if (::updateController.isInitialized) updateController.destroy()
+        pendingWebPermission?.deny()
                         pendingWebPermission = request
                         pendingWebResources = wanted
                         ActivityCompat.requestPermissions(this@MainActivity, missing.toTypedArray(), 41)
@@ -194,6 +201,11 @@ class MainActivity : Activity() {
             return
         }
         super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::updateController.isInitialized) updateController.onResume()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
