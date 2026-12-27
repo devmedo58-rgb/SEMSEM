@@ -97,10 +97,10 @@ button{cursor:pointer}
 .profile-note{font-size:11px;color:#c9b6dc;line-height:1.7;text-align:center;margin:12px 0}
 .profile-fullscreen{padding:0!important;align-items:stretch!important;justify-content:stretch!important;background:#090411f5!important}
 .profile-editor-card{width:100%!important;max-width:none!important;min-height:100dvh;border:0!important;border-radius:0!important;padding:0!important;background:linear-gradient(180deg,#211039,#10071b 72%)!important;box-shadow:none!important;overflow-y:auto}
-.profile-editor-head{height:26px!important;min-height:26px!important;flex:0 0 26px;display:flex;align-items:center;justify-content:space-between;padding:0 8px!important;border-bottom:1px solid #50306c;background:#1b0d2b;position:sticky;top:0;z-index:3;overflow:hidden}
-.profile-editor-head h3{margin:0!important;font-size:8.25px!important;line-height:1!important;color:#f7cb69}
-.profile-editor-head .profile-back{width:auto!important;min-height:0!important;margin:0!important;padding:3.4px 5.6px!important;background:#352047!important;border:1px solid #68418a!important;font-size:6px!important;line-height:1!important}
-.profile-editor-head .profile-head-mark{color:#eac16c;font-size:9.75px}
+.profile-editor-head{height:39px!important;min-height:39px!important;flex:0 0 39px;display:flex;align-items:center;justify-content:space-between;padding:0 12px!important;border-bottom:1px solid #50306c;background:#1b0d2b;position:sticky;top:0;z-index:3;overflow:hidden}
+.profile-editor-head h3{margin:0!important;font-size:12.4px!important;line-height:1.2!important;color:#f7cb69}
+.profile-editor-head .profile-back{width:auto!important;min-height:0!important;margin:0!important;padding:5px 8px!important;background:#352047!important;border:1px solid #68418a!important;font-size:9px!important;line-height:1.2!important}
+.profile-editor-head .profile-head-mark{color:#eac16c;font-size:14.6px}
 .profile-cover-edit{height:190px;margin:0!important;border:0!important;border-radius:0!important;position:relative;cursor:pointer;background-image:linear-gradient(120deg,#57227c,#241039)}
 .profile-cover-edit span{position:absolute;bottom:12px;right:14px;padding:7px 11px;border-radius:9px;background:#10051fbb;color:#fff;font-size:12px}
 .profile-hidden-file{display:none!important}
@@ -554,18 +554,24 @@ async function loadMeDashboard(){
  if(!supabaseClient)return;
  try{
   const {data:{user},error:userError}=await supabaseClient.auth.getUser();if(userError)throw userError;
-  if(!user){nameEl.textContent='ضيف SemsemA';idEl.textContent='سجل الدخول لعرض رقم العضوية';avatarEl.textContent='DS';avatarEl.style.backgroundImage='';return;}
+  if(!user){nameEl.textContent='ضيف SemsemA';idEl.textContent='سجل الدخول لعرض رقم العضوية';avatarEl.textContent='DS';avatarEl.style.removeProperty('background-image');return;}
   const fallback=user.user_metadata?.display_name||'عضو سمسم';
-  const {data:profile,error:profileError}=await supabaseClient.from('semsema_public_profiles').select('public_id,special_id,has_special_id,display_name,avatar_url,level').eq('id',user.id).maybeSingle();if(profileError)throw profileError;
-  const name=profile?.display_name||fallback;nameEl.textContent=name;idEl.textContent=profile?.special_id?('Special ID: '+profile.special_id+' · Original ID: '+(profile.public_id||makeMemberId(user.id))):(profile?.public_id||makeMemberId(user.id));avatarEl.textContent=(name.trim()[0]||'S').toUpperCase();avatarEl.style.backgroundImage=profile?.avatar_url?'url("'+profile.avatar_url.replace(/["\\]/g,'')+'")':'';avatarEl.style.backgroundSize='cover';avatarEl.style.backgroundPosition='center';
+  const [{data:publicProfile,error:publicError},{data:privateProfile,error:privateError}]=await Promise.all([
+   supabaseClient.from('semsema_public_profiles').select('public_id,special_id,has_special_id,display_name,avatar_url,level').eq('id',user.id).maybeSingle(),
+   supabaseClient.from('profiles').select('public_id,display_name,avatar_url,level').eq('id',user.id).maybeSingle()
+  ]);
+  if(publicError)console.warn('Public profile read failed:',publicError);
+  if(privateError)console.warn('Private profile read failed:',privateError);
+  const profile={...(publicProfile||{}),...(privateProfile||{}),avatar_url:privateProfile?.avatar_url||publicProfile?.avatar_url||''};
+  const name=profile.display_name||fallback;nameEl.textContent=name;idEl.textContent=profile.special_id?('Special ID: '+profile.special_id+' · Original ID: '+(profile.public_id||makeMemberId(user.id))):(profile.public_id||makeMemberId(user.id));avatarEl.textContent=(name.trim()[0]||'S').toUpperCase();
+  if(profile.avatar_url){const cleanUrl=String(profile.avatar_url).replace(/["\\]/g,'');avatarEl.style.setProperty('background-image','url("'+cleanUrl+'")','important');avatarEl.style.setProperty('background-size','cover','important');avatarEl.style.setProperty('background-position','center','important');}else{avatarEl.style.removeProperty('background-image');}
   try{const wallet=await callMeWallet('balance');document.getElementById('meCoins').textContent=Number(wallet.balance||0).toLocaleString('en-US');document.getElementById('meDiamonds').textContent=Number(wallet.diamonds||0).toLocaleString('en-US');}catch(walletError){document.getElementById('meCoins').textContent='—';document.getElementById('meDiamonds').textContent='—';console.warn('Wallet balance unavailable',walletError);}
-
   const [friends,following,followers]=await Promise.all([
    supabaseClient.from('friend_requests').select('sender_id',{count:'exact',head:true}).eq('status','accepted').or('sender_id.eq.'+user.id+',receiver_id.eq.'+user.id),
    supabaseClient.from('user_follows').select('followed_id',{count:'exact',head:true}).eq('follower_id',user.id),
    supabaseClient.from('user_follows').select('follower_id',{count:'exact',head:true}).eq('followed_id',user.id)
   ]);
-  document.getElementById('meFriendsCount').textContent=friends.count??0;document.getElementById('meFollowingCount').textContent=following.count??0;document.getElementById('meFollowersCount').textContent=followers.count??0;document.querySelector('.me-tags em:last-child').textContent='⭐ Level '+(profile?.level||1);
+  document.getElementById('meFriendsCount').textContent=friends.count??0;document.getElementById('meFollowingCount').textContent=following.count??0;document.getElementById('meFollowersCount').textContent=followers.count??0;document.querySelector('.me-tags em:last-child').textContent='⭐ Level '+(profile.level||1);
  }catch(error){console.warn('Me dashboard load failed:',error);idEl.textContent='تعذر تحميل بيانات الحساب';}
 }
 
@@ -1705,14 +1711,12 @@ async function openProfile(){
     const nobleLevel=Math.max(0,Math.min(5,Number(profile?.noble_level)||0));
     nobleBadge.hidden=nobleLevel===0;
     nobleBadge.textContent='♛ NOBLE N'+nobleLevel;
-    let avatarUrl=profile?.avatar_url||'';
-    if(!avatarUrl){
-      const {data:publicProfile,error:publicProfileError}=await supabaseClient.from('semsema_public_profiles').select('avatar_url').eq('id',user.id).maybeSingle();
-      if(publicProfileError)console.warn('Public avatar fallback failed:',publicProfileError);
-      avatarUrl=publicProfile?.avatar_url||'';
-    }
+    const {data:publicProfile,error:publicProfileError}=await supabaseClient.from('semsema_public_profiles').select('avatar_url,cover_url').eq('id',user.id).maybeSingle();
+    if(publicProfileError)console.warn('Public profile image fallback failed:',publicProfileError);
+    const avatarUrl=profile?.avatar_url||publicProfile?.avatar_url||'';
+    const coverUrl=profile?.cover_url||publicProfile?.cover_url||'';
     setProfileImage('profileAvatar',avatarUrl,(name.trim()[0]||'S').toUpperCase());
-    setProfileImage('profileCover',profile?.cover_url||'','');
+    setProfileImage('profileCover',coverUrl,'');
     const [friends,followers]=await Promise.all([
       supabaseClient.from('friend_requests').select('sender_id,receiver_id',{count:'exact',head:true}).eq('status','accepted').or('sender_id.eq.'+user.id+',receiver_id.eq.'+user.id),
       supabaseClient.from('user_follows').select('follower_id',{count:'exact',head:true}).eq('followed_id',user.id)
@@ -1816,8 +1820,10 @@ async function uploadProfileImage(kind,input){
   const field=kind==='avatar'?'avatar_url':'cover_url';
   const {error:updateError}=await supabaseClient.from('profiles').update({[field]:urlData.publicUrl}).eq('id',user.id);
   if(updateError){status.textContent='تم رفع الصورة لكن تعذر حفظها بالملف: '+updateError.message;return;}
-  setProfileImage(kind==='avatar'?'profileAvatar':'profileCover',urlData.publicUrl,document.getElementById('displayName').value.trim()[0]||'DS');
-  if(kind==='avatar'){const meAvatar=document.getElementById('meAvatar');if(meAvatar){meAvatar.style.backgroundImage='url("'+urlData.publicUrl+'")';meAvatar.style.backgroundSize='cover';meAvatar.style.backgroundPosition='center';meAvatar.textContent='';}}
+  const savedUrl=urlData.publicUrl;
+  setProfileImage(kind==='avatar'?'profileAvatar':'profileCover',savedUrl,document.getElementById('displayName').value.trim()[0]||'DS');
+  if(kind==='avatar'){const meAvatar=document.getElementById('meAvatar');if(meAvatar){meAvatar.style.setProperty('background-image','url("'+savedUrl+'")','important');meAvatar.style.setProperty('background-size','cover','important');meAvatar.style.setProperty('background-position','center','important');meAvatar.textContent='';}}
+  if(kind==='avatar')await loadMeDashboard();
   status.textContent=kind==='avatar'?'تم تحديث الصورة الشخصية بنجاح 💜':'تم تحديث غلاف الملف بنجاح 💜';
   input.value='';
 }
