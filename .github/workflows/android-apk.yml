@@ -54,7 +54,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Upload signed release APK
-        if: ${{ secrets.SEMSEMA_KEYSTORE_BASE64 != '' && secrets.SEMSEMA_KEYSTORE_PASSWORD != '' && secrets.SEMSEMA_KEY_ALIAS != '' && secrets.SEMSEMA_KEY_PASSWORD != '' }}
+        if: ${{ env.SEMSEMA_KEYSTORE_BASE64 != '' && env.SEMSEMA_KEYSTORE_PASSWORD != '' && env.SEMSEMA_KEY_ALIAS != '' && env.SEMSEMA_KEY_PASSWORD != '' }}
         uses: actions/upload-artifact@v7
         with:
           name: SemsemA-Chat-release-signed
