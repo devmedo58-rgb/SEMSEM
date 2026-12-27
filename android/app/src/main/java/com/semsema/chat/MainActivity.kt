@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private var pendingWebPermission: PermissionRequest? = null
+    private var pendingWebResources: Array<String> = emptyArray()
     private val appUrl = "https://devmedo58-rgb.github.io/SEMSEM/"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,6 +26,7 @@ class MainActivity : Activity() {
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         webView.isVerticalScrollBarEnabled = false
         setContentView(webView)
+
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -36,32 +38,59 @@ class MainActivity : Activity() {
             javaScriptCanOpenWindowsAutomatically = true
             setSupportMultipleWindows(false)
         }
+
         webView.webViewClient = WebViewClient()
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
-                val wanted = request.resources.filter {
-                    it == PermissionRequest.RESOURCE_AUDIO_CAPTURE ||
-                    it == PermissionRequest.RESOURCE_VIDEO_CAPTURE
-                }.toTypedArray()
-                if (wanted.isEmpty()) {
-                    request.deny()
-                    return
+                // Android requires WebView permission decisions to be made on the UI thread.
+                runOnUiThread {
+                    val origin = request.origin
+                    if (origin.scheme != "https" || origin.host != "devmedo58-rgb.github.io") {
+                        request.deny()
+                        return@runOnUiThread
+                    }
+
+                    val wanted = request.resources.filter {
+                        it == PermissionRequest.RESOURCE_AUDIO_CAPTURE ||
+                        it == PermissionRequest.RESOURCE_VIDEO_CAPTURE
+                    }.toTypedArray()
+
+                    if (wanted.isEmpty()) {
+                        request.deny()
+                        return@runOnUiThread
+                    }
+
+                    val missing = mutableListOf<String>()
+                    if (wanted.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE) &&
+                        ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                        missing.add(Manifest.permission.RECORD_AUDIO)
+                    }
+                    if (wanted.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE) &&
+                        ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                        missing.add(Manifest.permission.CAMERA)
+                    }
+
+                    if (missing.isEmpty()) {
+                        request.grant(wanted)
+                    } else {
+                        pendingWebPermission?.deny()
+                        pendingWebPermission = request
+                        pendingWebResources = wanted
+                        ActivityCompat.requestPermissions(this@MainActivity, missing.toTypedArray(), 41)
+                    }
                 }
-                val missing = mutableListOf<String>()
-                if (wanted.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE) &&
-                    ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                    missing.add(Manifest.permission.RECORD_AUDIO)
-                }
-                if (wanted.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE) &&
-                    ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-                    missing.add(Manifest.permission.CAMERA)
-                }
-                if (missing.isEmpty()) request.grant(wanted) else {
-                    pendingWebPermission = request
-                    ActivityCompat.requestPermissions(this@MainActivity, missing.toTypedArray(), 41)
+            }
+
+            override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                runOnUiThread {
+                    if (pendingWebPermission === request) {
+                        pendingWebPermission = null
+                        pendingWebResources = emptyArray()
+                    }
                 }
             }
         }
+
         if (savedInstanceState == null) webView.loadUrl(appUrl) else webView.restoreState(savedInstanceState)
         askNotificationPermission()
     }
@@ -77,13 +106,18 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 41) {
             val request = pendingWebPermission
-            if (request != null && grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
-                request.grant(request.resources.filter {
-                    it == PermissionRequest.RESOURCE_AUDIO_CAPTURE ||
-                    it == PermissionRequest.RESOURCE_VIDEO_CAPTURE
-                }.toTypedArray())
-            } else request?.deny()
+            val resources = pendingWebResources
             pendingWebPermission = null
+            pendingWebResources = emptyArray()
+
+            if (request != null) {
+                val audioGranted = !resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE) ||
+                    ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                val cameraGranted = !resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE) ||
+                    ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+                if (audioGranted && cameraGranted) request.grant(resources) else request.deny()
+            }
         }
     }
 
@@ -98,6 +132,9 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        pendingWebPermission?.deny()
+        pendingWebPermission = null
+        pendingWebResources = emptyArray()
         if (::webView.isInitialized) webView.destroy()
         super.onDestroy()
     }
