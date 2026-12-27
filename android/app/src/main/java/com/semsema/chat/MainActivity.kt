@@ -15,6 +15,8 @@ import android.view.View
 import android.webkit.WebViewClient
 import android.webkit.JavascriptInterface
 import android.content.Intent
+import android.net.Uri
+import android.webkit.ValueCallback
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 
@@ -34,6 +36,8 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private var pendingWebPermission: PermissionRequest? = null
     private var pendingWebResources: Array<String> = emptyArray()
+    private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
+    private val fileChooserRequestCode = 43
     private var edgeBackCallback: OnBackInvokedCallback? = null
     private val appUrl = "https://devmedo58-rgb.github.io/SEMSEM/"
 
@@ -70,6 +74,34 @@ class MainActivity : Activity() {
 
         webView.webViewClient = WebViewClient()
         webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                fileChooserCallback?.onReceiveValue(null)
+                fileChooserCallback = filePathCallback
+                val chooserIntent = try {
+                    fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                        type = "image/*"
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                    }
+                } catch (_: Exception) {
+                    Intent(Intent.ACTION_GET_CONTENT).apply {
+                        type = "image/*"
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                    }
+                }
+                return try {
+                    startActivityForResult(chooserIntent, fileChooserRequestCode)
+                    true
+                } catch (_: Exception) {
+                    fileChooserCallback?.onReceiveValue(null)
+                    fileChooserCallback = null
+                    false
+                }
+            }
+
             override fun onPermissionRequest(request: PermissionRequest) {
                 // Android requires WebView permission decisions to be made on the UI thread.
                 runOnUiThread {
@@ -150,6 +182,20 @@ class MainActivity : Activity() {
         }
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == fileChooserRequestCode) {
+            val callback = fileChooserCallback
+            fileChooserCallback = null
+            val results = if (resultCode == RESULT_OK) {
+                WebChromeClient.FileChooserParams.parseResult(resultCode, data)
+            } else null
+            callback?.onReceiveValue(results)
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         webView.saveState(outState)
         super.onSaveInstanceState(outState)
@@ -183,6 +229,8 @@ class MainActivity : Activity() {
         pendingWebPermission?.deny()
         pendingWebPermission = null
         pendingWebResources = emptyArray()
+        fileChooserCallback?.onReceiveValue(null)
+        fileChooserCallback = null
         if (::webView.isInitialized) webView.destroy()
         super.onDestroy()
     }
