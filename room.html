@@ -648,6 +648,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 /* Requested Android room placement: shift the complete visible room controls downward together. */
 @media screen and (orientation:portrait) and (max-width:600px){
  .bottom{bottom:calc(6px + 5vh)!important}
+  .chat-input{bottom:calc(43px + 5vh + env(safe-area-inset-bottom))!important}
 }
 @media screen and (orientation:portrait) and (max-width:600px){
  .app > header.top,
