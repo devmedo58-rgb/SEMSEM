@@ -629,6 +629,21 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
   box-shadow:none!important;z-index:7!important;
  }
 }
+
+/* Android room layout fixes — kept inside the page stylesheet */
+@media screen and (max-width:900px) and (min-height:300px) and (max-height:1600px){
+ html,body{width:100%!important;height:100%!important;min-height:0!important;overflow:hidden!important}
+ body{background-color:#10051f!important;background-repeat:no-repeat!important;background-position:center center!important;background-attachment:fixed!important}
+ .app{width:100%!important;max-width:720px!important;height:100svh!important;min-height:0!important;margin:0 auto!important;padding:4px 7px 0!important;overflow:hidden!important;background:transparent!important}
+ .top{padding-top:7px!important;padding-bottom:4px!important}
+ .cannon-shortcut-wrap{margin-top:3px!important;margin-bottom:3px!important}
+ .cannon-shortcuts{margin-top:1px!important;margin-bottom:1px!important}
+ .stats{margin-top:4px!important;margin-bottom:4px!important}
+ .seats{margin-top:8px!important}
+ .controls{position:fixed!important;left:50%!important;right:auto!important;bottom:calc(43px + 40px + 9px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(506px,calc(100% - 14px))!important;margin:0!important;padding:0!important;gap:4px!important;z-index:7!important}
+ .chat-input{position:fixed!important;left:50%!important;right:auto!important;bottom:calc(43px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(506px,calc(100% - 14px))!important;z-index:8!important}
+}
+
 </style>
 </head>
 <body>
@@ -2269,13 +2284,13 @@ function applyRoomBackground(record){
  }
  /* Full-room wallpaper belongs to the viewport, not the 520px room card. */
  if(document.body){
-  document.body.style.backgroundImage=fullUrl
+  document.body.style.setProperty("background-image",fullUrl
    ?"linear-gradient(180deg,rgba(12,5,24,.38),rgba(8,3,17,.52)),"+"url("+JSON.stringify(String(fullUrl))+")"
-   :"";
-  document.body.style.backgroundSize=fullUrl?(full.scale*100)+"% auto":"";
-  document.body.style.backgroundPosition=full.x+"% "+full.y+"%";
-  document.body.style.backgroundRepeat="no-repeat";
-  document.body.style.backgroundAttachment="fixed";
+   :"none","important");
+  document.body.style.setProperty("background-size",fullUrl?(full.scale*100)+"% auto":"cover","important");
+  document.body.style.setProperty("background-position",full.x+"% "+full.y+"%","important");
+  document.body.style.setProperty("background-repeat","no-repeat","important");
+  document.body.style.setProperty("background-attachment","fixed","important");
  }
 }
 async function loadRoomBackground(){try{const {data,error}=await supabase.from("room_backgrounds").select("image_url,storage_path,mic_view,full_image_url,full_storage_path,full_view").eq("room_id",roomName).maybeSingle();if(error)throw error;roomBackgroundRecord=data||null;applyRoomBackground(roomBackgroundRecord);}catch(error){console.warn("Room background load failed",error);}}
@@ -3213,47 +3228,3 @@ setTimeout(()=>joinRoom(),350);
 <script type="module" src="./push.js"></script>
 </body>
 </html>
-
-/* 720x1000 Android room layout trial: tighten vertical rhythm without shrinking the room width */
-@media screen and (max-width:900px) and (min-height:300px) and (max-height:1600px){
- .app{min-height:100svh!important;height:100svh!important}
- .top{padding-top:1px!important;padding-bottom:1px!important}
- .cannon-shortcut-wrap{margin-top:0!important;margin-bottom:0!important}
- .cannon-shortcuts{margin:0!important}
- .stats{margin-top:1px!important;margin-bottom:1px!important}
- .seats{margin-top:0!important;margin-bottom:1px!important;padding-top:3px!important;padding-bottom:3px!important;row-gap:3px!important}
- #requestHint{margin-top:1px!important;margin-bottom:1px!important;line-height:1.1!important}
- .feed{margin-top:1px!important;margin-bottom:1px!important;padding-top:2px!important;padding-bottom:2px!important;min-height:18px!important}
- .controls{margin-top:1px!important;margin-bottom:1px!important}
- .host{min-height:0!important;padding-top:0!important;padding-bottom:0!important;margin:0!important}
-}
-
-
-/* Final Android Chrome room spacing and viewport-wide wallpaper */
-@media screen and (max-width:900px) and (min-height:300px) and (max-height:1600px){
- .top{padding-top:7px!important;padding-bottom:4px!important}
- .cannon-shortcut-wrap{margin-top:3px!important;margin-bottom:3px!important}
- .cannon-shortcuts{margin-top:1px!important;margin-bottom:1px!important}
- .stats{margin-top:4px!important;margin-bottom:4px!important}
- .seats{margin-top:8px!important}
- .controls{bottom:calc(43px + 40px + 9px + env(safe-area-inset-bottom))!important}
- body{background-attachment:fixed!important;background-repeat:no-repeat!important;background-position:center center!important}
- .app{background-color:transparent!important}
-}
-/* Android layout: action buttons sit directly above the message composer */
-@media screen and (max-width:900px) and (min-height:300px) and (max-height:1600px){
- .controls{
-  position:fixed!important;
-  left:50%!important;right:auto!important;
-  bottom:calc(43px + 40px + 9px + env(safe-area-inset-bottom))!important;
-  transform:translateX(-50%)!important;
-  width:min(506px,calc(100% - 14px))!important;
-  margin:0!important;padding:0!important;
-  gap:4px!important;z-index:6!important;
- }
- .controls .main-btn,.controls .gift-box-launch{
-  min-width:0!important;min-height:34px!important;
-  padding:4px 3px!important;font-size:9px!important;
- }
- .seats{margin-top:8px!important}
-}
