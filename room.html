@@ -1023,6 +1023,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <script type="module">
 import {Room,RoomEvent,Track} from "https://cdn.jsdelivr.net/npm/livekit-client@2.25.0/+esm";
 import {createClient} from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+function setNativeRoomAudio(active){try{const bridge=window.SemsemBackgroundAudio;if(bridge){if(active)bridge.start();else bridge.stop();}}catch(error){console.warn("Background audio service:",error);}}
 const SUPABASE_URL="https://phjqluxvybldyfeqekaw.supabase.co";
 const SUPABASE_KEY="sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -1658,7 +1659,7 @@ async function leaveMyMicSeat(){
   if(publication?.track)await room.localParticipant.unpublishTrack(publication.track);
   micSeatPreferences.delete(myIdentity());
   clearSeatStartedAt(myIdentity());
-  seatMicAccess=false;seatMicAccessSeat=0;selfMicMuted=false;micOn=false;
+  seatMicAccess=false;seatMicAccessSeat=0;selfMicMuted=false;micOn=false;setNativeRoomAudio(false);
   micBtn.textContent="🎙️ فتح المايك";
   drawSeats();
   updateStatus("نزلت من المايك — تقدر تسمع الغرفة وتكتب في الشات عادي 💜");
@@ -2442,7 +2443,7 @@ function showSeatAdminMenu(person,seatNumber){
   }catch(error){updateStatus("تعذر تغيير حالة الكرسي: "+(error?.message||"حاول مرة أخرى"));overrideButton.disabled=false;}});
   card.append(overrideButton);
   const moveButton=document.createElement("button");moveButton.type="button";moveButton.className="safe";moveButton.textContent="🎙️ انقلني للمايك ده";
-  moveButton.addEventListener("click",async()=>{moveButton.disabled=true;try{if(!room||!joined)throw new Error("ادخل الغرفة الأول");if(!room.localParticipant.isMicrophoneEnabled){const publication=room.localParticipant.getTrackPublication(Track.Source.Microphone);if(publication?.track){await publication.track.unmute();}else{if(!navigator.mediaDevices?.getUserMedia)throw new Error("الميكروفون غير متاح في التطبيق");await room.localParticipant.setMicrophoneEnabled(true);}selfMicMuted=false;micOn=true;micBtn.textContent="🔇 قفل المايك";}if(room.localParticipant.isMicrophoneEnabled){const moved=await moveToMicSeat(seatNumber);if(moved)backdrop.remove();else moveButton.disabled=false;}else{updateStatus("تعذر فتح المايك. تأكد من إذن الميكروفون للتطبيق.");moveButton.disabled=false;}}catch(error){updateStatus("تعذر الانتقال: "+(error?.message||"حاول مرة أخرى"));moveButton.disabled=false;}});
+  moveButton.addEventListener("click",async()=>{moveButton.disabled=true;try{if(!room||!joined)throw new Error("ادخل الغرفة الأول");if(!room.localParticipant.isMicrophoneEnabled){const publication=room.localParticipant.getTrackPublication(Track.Source.Microphone);if(publication?.track){await publication.track.unmute();}else{if(!navigator.mediaDevices?.getUserMedia)throw new Error("الميكروفون غير متاح في التطبيق");await room.localParticipant.setMicrophoneEnabled(true);}selfMicMuted=false;micOn=true;micBtn.textContent="🔇 قفل المايك";setNativeRoomAudio(true);}if(room.localParticipant.isMicrophoneEnabled){const moved=await moveToMicSeat(seatNumber);if(moved)backdrop.remove();else moveButton.disabled=false;}else{updateStatus("تعذر فتح المايك. تأكد من إذن الميكروفون للتطبيق.");moveButton.disabled=false;}}catch(error){updateStatus("تعذر الانتقال: "+(error?.message||"حاول مرة أخرى"));moveButton.disabled=false;}});
   card.append(moveButton);
  }
  const protectedPerson=!!person&&(person.identity===hostIdentity||roomAdminIds.has(person.identity));
@@ -2653,7 +2654,7 @@ async function joinRoom(){
   room.on(RoomEvent.ParticipantDisconnected,p=>{const leavingName=participantLabel(p),wasInvisible=invisibleEntryByIdentity.has(p.identity);if(!wasInvisible){callWallet("room_chat_log",{eventType:"leave",actorId:p.identity,actorName:leavingName,participantSid:p.sid,eventKey:"leave:"+roomName+":"+p.sid}).then(()=>renderRoomHistoryEvent({event_type:"leave",actor_name:leavingName,actor_id:p.identity,created_at:new Date().toISOString()})).catch(error=>{console.warn("Remote leave history save failed",error);addFeed("🚪 "+leavingName+" غادر الروم");});}invisibleEntryByIdentity.delete(p.identity);participantDisplayNames.delete(p.identity);participantProfiles.delete(p.identity);micCosmeticsByIdentity.delete(p.identity);entranceCosmeticsByIdentity.delete(p.identity);chatBubbleCosmeticsByIdentity.delete(p.identity);vipFramesByIdentity.delete(p.identity);vipBadgesByIdentity.delete(p.identity);micSeatPreferences.delete(p.identity);clearSeatStartedAt(p.identity);drawSeats();});
   room.on(RoomEvent.TrackMuted,drawSeats);room.on(RoomEvent.TrackUnmuted,drawSeats);room.on(RoomEvent.LocalTrackPublished,drawSeats);room.on(RoomEvent.LocalTrackUnpublished,()=>{clearSeatStartedAt(myIdentity());drawSeats();});
   room.on(RoomEvent.ActiveSpeakersChanged,speakers=>{activeSpeakerIdentities.clear();(speakers||[]).forEach(speaker=>{if(speaker?.identity)activeSpeakerIdentities.add(speaker.identity);});seatsEl.querySelectorAll(".seat.occupied[data-identity]").forEach(seat=>{const identity=seat.dataset.identity;const avatar=seat.querySelector(".avatar");if(!avatar)return;const musicActive=identity===myIdentity()&&roomMusicBroadcastTrack&&!roomMusicPlayer?.paused;avatar.classList.toggle("sound-active",activeSpeakerIdentities.has(identity)||!!musicActive);});});
-  room.on(RoomEvent.Disconnected,()=>{if(joined&&room?.localParticipant?.sid&&!invisibleEntryByIdentity.has(myIdentity()))recordRoomPresence("leave",room.localParticipant).catch(error=>console.warn("Own room leave history failed",error));joined=false;participantDisplayNames.clear();micOn=false;if(micRefreshTimer){clearInterval(micRefreshTimer);micRefreshTimer=null;}micBtn.disabled=true;micBtn.textContent="🎙️ فتح المايك";joinBtn.disabled=false;joinBtn.textContent="🚪 دخول الغرفة";updateStatus("انقطع الاتصال بالغرفة");drawSeats();});
+  room.on(RoomEvent.Disconnected,()=>{setNativeRoomAudio(false);if(joined&&room?.localParticipant?.sid&&!invisibleEntryByIdentity.has(myIdentity()))recordRoomPresence("leave",room.localParticipant).catch(error=>console.warn("Own room leave history failed",error));joined=false;participantDisplayNames.clear();micOn=false;if(micRefreshTimer){clearInterval(micRefreshTimer);micRefreshTimer=null;}micBtn.disabled=true;micBtn.textContent="🎙️ فتح المايك";joinBtn.disabled=false;joinBtn.textContent="🚪 دخول الغرفة";updateStatus("انقطع الاتصال بالغرفة");drawSeats();});
   await room.connect(serverUrl,participantToken);joined=true;
   // Start independent room data loads together instead of waiting for each request in sequence.
   micApproved=!!tokenData.microphoneAllowed;micOpenForAll=!!tokenData.micOpenForAll;
@@ -2730,7 +2731,7 @@ async function toggleMic(){
   }else{
    if(localTrack){await localTrack.mute();}
    else{await room.localParticipant.setMicrophoneEnabled(false);}
-   selfMicMuted=true;micOn=false;micBtn.textContent="🎙️ فتح المايك";updateStatus("تم قفل المايك — أنت لسه قاعد على الكرسي 🔇");
+   selfMicMuted=true;micOn=false;micBtn.textContent="🎙️ فتح المايك";setNativeRoomAudio(false);updateStatus("تم قفل المايك — أنت لسه قاعد على الكرسي 🔇");
   }
   drawSeats();
  }catch(err){micOn=!!room.localParticipant.isMicrophoneEnabled;micBtn.textContent=micOn?"🔇 قفل المايك":"🎙️ فتح المايك";const reason=err?.name==="NotAllowedError"?"اسمح للتطبيق باستخدام الميكروفون من إعدادات أندرويد.":err?.name==="NotFoundError"?"مش لاقي ميكروفون متصل بالجهاز.":(err?.message||"تحقق من إذن الميكروفون واتصال الإنترنت.");updateStatus("تعذر تشغيل المايك: "+reason);console.error("Microphone error:",err);}
@@ -3502,7 +3503,7 @@ document.getElementById("roomExitMenuButton")?.addEventListener("click",()=>{roo
 document.getElementById("cancelRoomExitAction")?.addEventListener("click",()=>{roomExitOverlay?.classList.remove("show");roomExitOverlay?.setAttribute("aria-hidden","true");});
 roomExitOverlay?.addEventListener("click",event=>{if(event.target===roomExitOverlay){roomExitOverlay.classList.remove("show");roomExitOverlay.setAttribute("aria-hidden","true");}});
 document.getElementById("minimizeRoomAction")?.addEventListener("click",()=>{roomExitOverlay?.classList.remove("show");roomExitOverlay?.setAttribute("aria-hidden","true");try{if(window.parent!==window&&typeof window.parent.semsemaMinimizeRoom==="function"){window.parent.semsemaMinimizeRoom(roomName);}else if(window.parent!==window){window.parent.postMessage({type:"semsema-room-minimize",roomId:roomName},"*");}else{updateStatus("افتح الغرفة من قائمة الرومات في الصفحة الرئيسية عشان تقدر تصغّرها.");}}catch(error){console.warn("Room minimize handoff failed",error);updateStatus("تعذر تصغير الغرفة. حاول مرة تانية.");}});
-document.getElementById("leaveRoomAction")?.addEventListener("click",async()=>{const button=document.getElementById("leaveRoomAction");button.disabled=true;button.textContent="جاري مغادرة الغرفة...";try{if(room&&joined)await room.disconnect();}catch(error){console.warn("Room leave failed",error);}if(window.parent!==window){window.parent.postMessage({type:"semsema-room-leave",roomId:roomName},"*");}else{location.href="index.html";}});
+document.getElementById("leaveRoomAction")?.addEventListener("click",async()=>{const button=document.getElementById("leaveRoomAction");button.disabled=true;button.textContent="جاري مغادرة الغرفة...";try{setNativeRoomAudio(false);if(room&&joined)await room.disconnect();}catch(error){console.warn("Room leave failed",error);}if(window.parent!==window){window.parent.postMessage({type:"semsema-room-leave",roomId:roomName},"*");}else{location.href="index.html";}});
 drawSeats();updateStatus("جاري الاتصال بالغرفة...");
 setTimeout(()=>joinRoom(),350);
 </script>
