@@ -5,6 +5,8 @@ import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
@@ -32,6 +34,7 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private var pendingWebPermission: PermissionRequest? = null
     private var pendingWebResources: Array<String> = emptyArray()
+    private var edgeBackCallback: OnBackInvokedCallback? = null
     private val appUrl = "https://devmedo58-rgb.github.io/SEMSEM/"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,6 +43,16 @@ class MainActivity : Activity() {
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
         webView.isVerticalScrollBarEnabled = false
         setContentView(webView)
+
+        // Android 13+ routes edge-swipe back through the predictive-back dispatcher.
+        // Intercept it and ask the web homepage to minimize the room overlay first.
+        if (Build.VERSION.SDK_INT >= 33) {
+            edgeBackCallback = OnBackInvokedCallback { handleAppBack() }
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                edgeBackCallback!!
+            )
+        }
 
         webView.addJavascriptInterface(BackgroundAudioBridge(this), "SemsemBackgroundAudio")
 
@@ -142,14 +155,12 @@ class MainActivity : Activity() {
         super.onSaveInstanceState(outState)
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
+    private fun handleAppBack() {
         if (!::webView.isInitialized) {
             finish()
             return
         }
-        // If a room is open, let the homepage hide its room overlay without
-        // destroying the iframe/WebRTC connection. Otherwise use normal back navigation.
+        // Hide the room overlay while keeping its iframe and LiveKit session alive.
         webView.evaluateJavascript(
             "(function(){return !!(window.semsemaHandleAndroidBack && window.semsemaHandleAndroidBack()===true);})()"
         ) { handled ->
@@ -158,7 +169,17 @@ class MainActivity : Activity() {
         }
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (Build.VERSION.SDK_INT < 33) handleAppBack()
+        else super.onBackPressed()
+    }
+
     override fun onDestroy() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            edgeBackCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
+            edgeBackCallback = null
+        }
         pendingWebPermission?.deny()
         pendingWebPermission = null
         pendingWebResources = emptyArray()
