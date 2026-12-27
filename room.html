@@ -1902,7 +1902,7 @@ async function showSeatProfile(person){
   if(specialId){
    const badge=document.createElement("span");badge.className="seat-mini-special-id";badge.textContent="✦ Special ID: "+specialId;id.append(badge);
    if(originalId){const original=document.createElement("span");original.className="seat-mini-original-id";original.textContent="Original ID: "+originalId;id.append(original);}
-  }else{id.textContent="ID "+(profile?.public_id||person.identity);}
+  }else{id.textContent="ID "+(String(profile?.public_id||"").trim()||"غير متاح");}
   if(profile?.avatar_url){avatar.src=profile.avatar_url;avatar.onerror=()=>{avatar.removeAttribute("src");};}
   bio.textContent=String(profile?.bio||"").trim()||"عضو في الغرفة";
  }catch(error){id.textContent="تعذر تحميل رقم العضوية";bio.textContent="عضو في الغرفة";console.warn("Mini profile load failed",error);}
