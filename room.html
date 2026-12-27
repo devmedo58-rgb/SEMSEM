@@ -1731,31 +1731,33 @@ async function moveToMicSeat(seatNumber){
  }
  if(mutedMicSeats.has(seatNumber)){updateStatus("المقعد ده عليه ميوت 🔇 مش هتقدر تنتقل عليه");return false;}
  if(micSeatPreferences.get(myIdentity())===seatNumber){updateStatus("أنت بالفعل قاعد على المايك ده 🎙️");return true;}
+ const identity=myIdentity();
+ const previousSeat=micSeatPreferences.get(identity);
+ const restorePreviousSeat=()=>{
+  if(previousSeat===undefined)micSeatPreferences.delete(identity);
+  else micSeatPreferences.set(identity,previousSeat);
+ };
+ // اعرض انتقال المقعد فوراً محلياً، ثم تحقق من صلاحية المقعد قبل إرسال التغيير لباقي الغرفة.
+ micSeatPreferences.set(identity,seatNumber);
+ drawSeats();
  try{
   // مالك الغرفة يتجاوز فحص صلاحية مقعد الأعضاء؛ يظل فحص الميوت المحلي سارياً.
   if(!isHost){
    const permission=await callMicControl("apply_seat_mute",{seatNumber});
    if(permission.muted||!permission.microphoneAllowed){
-    mutedMicSeats.add(seatNumber);drawSeats();
+    restorePreviousSeat();
+    mutedMicSeats.add(seatNumber);
+    drawSeats();
     updateStatus("المقعد ده عليه ميوت 🔇 مش هتقدر تنتقل عليه");
     return false;
    }
    seatMicAccess=!!permission.seatOpen&&!micOpenForAll&&!micApproved;
    seatMicAccessSeat=seatMicAccess?seatNumber:0;
   }
-  const identity=myIdentity();
-  const previousSeat=micSeatPreferences.get(identity);
-  micSeatPreferences.set(identity,seatNumber);
-  // Update the local seat immediately; do not wait for LiveKit's reliable data publish.
-  drawSeats();
-  try{
-   await sendRoomData({type:"MIC_SEAT_POSITION",identity,seatNumber});
-  }catch(error){
-   if(previousSeat===undefined)micSeatPreferences.delete(identity);else micSeatPreferences.set(identity,previousSeat);
-   drawSeats();
-   throw error;
-  }
+  await sendRoomData({type:"MIC_SEAT_POSITION",identity,seatNumber});
  }catch(error){
+  restorePreviousSeat();
+  drawSeats();
   updateStatus("تعذر الانتقال للكرسي ده: "+(error?.message||"حاول مرة أخرى"));
   return false;
  }
