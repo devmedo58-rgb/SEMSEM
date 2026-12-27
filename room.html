@@ -2313,6 +2313,7 @@ async function showFullSeatProfile(person){
   await loadProfileMoments();
   let giftWallVisible=true;
   const giftOwnerId=profileIdentity;
+  if(currentUser?.id&&currentUser.id===giftOwnerId){giftToggle.style.display="block";giftToggle.textContent="إخفاء الهدايا";}
   if(giftOwnerId){
    const {data:giftSetting,error:giftSettingError}=await supabase.from("profile_gift_wall_settings").select("is_visible").eq("user_id",giftOwnerId).maybeSingle();
    if(giftSettingError)throw giftSettingError;
@@ -2323,7 +2324,7 @@ async function showFullSeatProfile(person){
    giftWall.classList.toggle("seat-profile-gift-hidden",!giftWallVisible);
    giftToggle.textContent=giftWallVisible?"إخفاء الهدايا":"إظهار الهدايا";
   };
-  if(person.isLocal&&currentUser?.id===giftOwnerId){
+  if(currentUser?.id===giftOwnerId){
    giftToggle.style.display="block";
    giftToggle.addEventListener("click",async()=>{
     giftToggle.disabled=true;
