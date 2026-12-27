@@ -1130,7 +1130,7 @@ async function refreshMicStatus(){
   micBtn.disabled=!joined;
   const toggle=document.getElementById("toggleMicAllBtn");
   if(toggle)toggle.textContent=micOpenForAll?"🔒 قفل المايك للجميع":"🎙️ فتح المايك للجميع";
-  if(!micApproved&&!seatMicAccess&&room?.localParticipant?.isMicrophoneEnabled){
+  if(!micApproved&&!micOpenForAll&&!seatMicAccess&&room?.localParticipant?.isMicrophoneEnabled){
    await room.localParticipant.setMicrophoneEnabled(false);micOn=false;micBtn.textContent="🎙️ فتح المايك";
   }
  }catch(error){console.warn("Microphone status refresh failed",error);}
@@ -2640,7 +2640,7 @@ async function joinRoom(){
    track.detach().forEach(element=>element.remove());
   });
   room.on(RoomEvent.DataReceived,(payload,participant)=>handleRoomData(payload,participant));
-  room.on(RoomEvent.ParticipantConnected,p=>{refreshParticipantDisplayNames().then(async()=>{if(!invisibleEntryByIdentity.has(p.identity))addJoinFeed(p);renderGiftRecipients();renderTransferRecipients();await refreshRoomCosmeticEffects();if(!invisibleEntryByIdentity.has(p.identity))await playMemberEntrance(p);}).catch(()=>{if(!invisibleEntryByIdentity.has(p.identity))addJoinFeed(p);});refreshRoomCosmeticEffects();drawSeats();if(room?.localParticipant?.isMicrophoneEnabled&&micSeatPreferences.has(myIdentity()))sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber:micSeatPreferences.get(myIdentity())}).catch(()=>{});sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[p.identity]).catch(()=>{});if(isRoomOwner)announceHost();publishMyBalance();});
+  room.on(RoomEvent.ParticipantConnected,p=>{refreshParticipantDisplayNames().then(async()=>{if(!invisibleEntryByIdentity.has(p.identity))addJoinFeed(p);renderGiftRecipients();renderTransferRecipients();await refreshRoomCosmeticEffects();if(!invisibleEntryByIdentity.has(p.identity))await playMemberEntrance(p);}).catch(()=>{if(!invisibleEntryByIdentity.has(p.identity))addJoinFeed(p);});drawSeats();if(room?.localParticipant?.isMicrophoneEnabled&&micSeatPreferences.has(myIdentity()))sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber:micSeatPreferences.get(myIdentity())}).catch(()=>{});sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[p.identity]).catch(()=>{});if(isRoomOwner)announceHost();publishMyBalance();});
   room.on(RoomEvent.ParticipantDisconnected,p=>{const leavingName=participantLabel(p),wasInvisible=invisibleEntryByIdentity.has(p.identity);if(!wasInvisible){callWallet("room_chat_log",{eventType:"leave",actorId:p.identity,actorName:leavingName,participantSid:p.sid,eventKey:"leave:"+roomName+":"+p.sid}).then(()=>renderRoomHistoryEvent({event_type:"leave",actor_name:leavingName,actor_id:p.identity,created_at:new Date().toISOString()})).catch(error=>{console.warn("Remote leave history save failed",error);addFeed("🚪 "+leavingName+" غادر الروم");});}invisibleEntryByIdentity.delete(p.identity);participantDisplayNames.delete(p.identity);participantProfiles.delete(p.identity);micCosmeticsByIdentity.delete(p.identity);entranceCosmeticsByIdentity.delete(p.identity);chatBubbleCosmeticsByIdentity.delete(p.identity);vipFramesByIdentity.delete(p.identity);vipBadgesByIdentity.delete(p.identity);micSeatPreferences.delete(p.identity);clearSeatStartedAt(p.identity);drawSeats();});
   room.on(RoomEvent.TrackMuted,drawSeats);room.on(RoomEvent.TrackUnmuted,drawSeats);room.on(RoomEvent.LocalTrackPublished,drawSeats);room.on(RoomEvent.LocalTrackUnpublished,()=>{clearSeatStartedAt(myIdentity());drawSeats();});
   room.on(RoomEvent.ActiveSpeakersChanged,speakers=>{activeSpeakerIdentities.clear();(speakers||[]).forEach(speaker=>{if(speaker?.identity)activeSpeakerIdentities.add(speaker.identity);});seatsEl.querySelectorAll(".seat.occupied[data-identity]").forEach(seat=>{const identity=seat.dataset.identity;const avatar=seat.querySelector(".avatar");if(!avatar)return;const musicActive=identity===myIdentity()&&roomMusicBroadcastTrack&&!roomMusicPlayer?.paused;avatar.classList.toggle("sound-active",activeSpeakerIdentities.has(identity)||!!musicActive);});});
@@ -2710,7 +2710,7 @@ async function toggleMic(){
    if(localTrack){await localTrack.unmute();}
    else{
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("المتصفح لا يدعم الميكروفون هنا. افتح الرابط من Chrome وتأكد أنه HTTPS.");
-    const permissionStream=await navigator.mediaDevices.getUserMedia({audio:true});permissionStream.getTracks().forEach(track=>track.stop());
+    // Let LiveKit request the microphone once; probing getUserMedia first caused duplicate capture requests in Android WebView.
     await room.localParticipant.setMicrophoneEnabled(true);
    }
    selfMicMuted=false;micOn=true;micBtn.textContent="🔇 قفل المايك";
