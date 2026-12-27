@@ -3204,3 +3204,22 @@ setTimeout(()=>joinRoom(),350);
  .controls{margin-top:1px!important;margin-bottom:1px!important}
  .host{min-height:0!important;padding-top:0!important;padding-bottom:0!important;margin:0!important}
 }
+
+
+/* Android layout: action buttons sit directly above the message composer */
+@media screen and (orientation:portrait) and (max-width:600px) and (min-height:701px) and (max-height:1600px){
+ .controls{
+  position:fixed!important;
+  left:50%!important;right:auto!important;
+  bottom:calc(43px + 40px + 7px + env(safe-area-inset-bottom))!important;
+  transform:translateX(-50%)!important;
+  width:min(506px,calc(100% - 14px))!important;
+  margin:0!important;padding:0!important;
+  gap:4px!important;z-index:6!important;
+ }
+ .controls .main-btn,.controls .gift-box-launch{
+  min-width:0!important;min-height:34px!important;
+  padding:4px 3px!important;font-size:9px!important;
+ }
+ .seats{margin-top:8px!important}
+}
