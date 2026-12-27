@@ -11,6 +11,11 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      SEMSEMA_KEYSTORE_BASE64: ${{ secrets.SEMSEMA_KEYSTORE_BASE64 }}
+      SEMSEMA_KEYSTORE_PASSWORD: ${{ secrets.SEMSEMA_KEYSTORE_PASSWORD }}
+      SEMSEMA_KEY_ALIAS: ${{ secrets.SEMSEMA_KEY_ALIAS }}
+      SEMSEMA_KEY_PASSWORD: ${{ secrets.SEMSEMA_KEY_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -27,13 +32,13 @@ jobs:
         working-directory: android
         run: gradle --no-daemon assembleDebug
       - name: Decode release signing key
-        if: ${{ secrets.SEMSEMA_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.SEMSEMA_KEYSTORE_BASE64 != '' }}
         env:
           KEYSTORE_BASE64: ${{ secrets.SEMSEMA_KEYSTORE_BASE64 }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/semsema-release.jks"
       - name: Build signed release APK
-        if: ${{ secrets.SEMSEMA_KEYSTORE_BASE64 != '' && secrets.SEMSEMA_KEYSTORE_PASSWORD != '' && secrets.SEMSEMA_KEY_ALIAS != '' && secrets.SEMSEMA_KEY_PASSWORD != '' }}
+        if: ${{ env.SEMSEMA_KEYSTORE_BASE64 != '' && env.SEMSEMA_KEYSTORE_PASSWORD != '' && env.SEMSEMA_KEY_ALIAS != '' && env.SEMSEMA_KEY_PASSWORD != '' }}
         working-directory: android
         env:
           SIGNING_STORE_FILE: ${{ runner.temp }}/semsema-release.jks
