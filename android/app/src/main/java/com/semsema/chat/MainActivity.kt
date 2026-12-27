@@ -39,7 +39,7 @@ class MainActivity : Activity() {
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private val fileChooserRequestCode = 43
     private var edgeBackCallback: OnBackInvokedCallback? = null
-    private val appUrl = "https://devmedo58-rgb.github.io/SEMSEM/"
+    private val appUrl = "https://devmedo58-rgb.github.io/SEMSEM/?app_build=1.1.5-17"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
