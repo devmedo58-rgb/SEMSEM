@@ -14,7 +14,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#100b1b;padding:14px;
 <body><main>
 <h2>💜 نقل فيديوهات الهدايا إلى ImageKit</h2>
 <p class="muted">سيتم نقل نسخ من الفيديوهات فقط، ولن يتم حذف الملفات القديمة من Supabase.</p>
-<button id="run" type="button">ابدأ نقل الفيديوهات</button>
+<button id="run" type="button">تحديث الجلسة وبدء النقل</button>
 <p id="status">الصفحة جاهزة. اضغط الزر لبدء الفحص.</p>
 <pre id="out"></pre>
 </main>
@@ -27,14 +27,31 @@ const btn=document.getElementById('run');
 const status=document.getElementById('status');
 const out=document.getElementById('out');
 btn.addEventListener('click',async function(){
- btn.disabled=true; out.textContent=''; status.textContent='تم الضغط على الزر ✓ جاري فحص تسجيل الدخول...';
+ btn.disabled=true; out.textContent=''; status.textContent='جاري قراءة جلسة التطبيق...';
  try{
-  let saved=localStorage.getItem(STORAGE_KEY);
-  if(!saved) throw new Error('لم أجد جلسة الدخول في هذه الصفحة. افتح صفحة النقل من داخل نفس التطبيق الذي سجلت الدخول فيه.');
-  let parsed=JSON.parse(saved);
-  let token=parsed.access_token || parsed.currentSession?.access_token || parsed.session?.access_token;
-  if(!token) throw new Error('وجدت بيانات الدخول لكن لم أجد رمز الجلسة. افتح التطبيق وسجل الدخول من جديد ثم جرّب.');
-  status.textContent='تم العثور على جلسة حسابك ✓ جاري الاتصال بخدمة النقل...';
+  const saved=localStorage.getItem(STORAGE_KEY);
+  if(!saved) throw new Error('لم أجد جلسة الدخول هنا. افتح صفحة النقل من داخل التطبيق نفسه بعد تسجيل الدخول.');
+  const parsed=JSON.parse(saved);
+  const session=parsed.currentSession||parsed.session||parsed;
+  let token=session.access_token;
+  const refreshToken=session.refresh_token;
+  if(!refreshToken) throw new Error('الجلسة المحفوظة لا تحتوي على رمز تحديث. افتح التطبيق وسجّل الخروج ثم الدخول مرة أخرى، وبعدها افتح صفحة النقل من داخل التطبيق.');
+  status.textContent='وجدت بيانات الجلسة ✓ جاري تجديد تسجيل الدخول...';
+  const refreshResponse=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{
+   method:'POST',
+   headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json'},
+   body:JSON.stringify({refresh_token:refreshToken})
+  });
+  const refreshRaw=await refreshResponse.text();
+  let refreshed; try{refreshed=JSON.parse(refreshRaw)}catch{refreshed={message:refreshRaw}}
+  if(!refreshResponse.ok||!refreshed.access_token) throw new Error('تعذر تجديد الجلسة (HTTP '+refreshResponse.status+'): '+JSON.stringify(refreshed));
+  token=refreshed.access_token;
+  const updated={...session,...refreshed};
+  if(parsed.currentSession) parsed.currentSession=updated;
+  else if(parsed.session) parsed.session=updated;
+  else Object.assign(parsed,updated);
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(parsed));
+  status.textContent='تم تجديد الجلسة بنجاح ✓ جاري بدء نقل الفيديوهات...';
   const response=await fetch(SUPABASE_URL+'/functions/v1/imagekit-migrate',{
    method:'POST',
    headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+token,'Content-Type':'application/json'},
