@@ -2208,11 +2208,32 @@ async function showFullSeatProfile(person){
  backdrop.addEventListener("click",e=>{if(e.target===backdrop)backdrop.remove();});document.body.append(backdrop);
  const addStat=(label,value)=>{const box=document.createElement("div");box.className="seat-profile-stat";const l=document.createElement("span");l.textContent=label;const v=document.createElement("b");v.textContent=value;box.append(l,v);stats.append(box);};
  try{
-  const profileIdentity=person.isLocal&&currentUser?.id?currentUser.id:person.identity;
+  let profileIdentity=person.isLocal&&currentUser?.id?currentUser.id:person.identity;
   let profile=null;
-  try{const {data,error}=await supabase.from("semsema_public_profiles").select("id,public_id,special_id,has_special_id,display_name,avatar_url,bio,gender,level,charm_level,noble_level").eq("id",profileIdentity).maybeSingle();if(error)throw error;profile=data;}catch(profileError){console.warn("Could not load member public profile:",profileError);}
+  const isUuid=value=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value||""));
+  try{
+   if(isUuid(profileIdentity)){
+    const {data,error}=await supabase.from("semsema_public_profiles").select("id,public_id,special_id,has_special_id,display_name,avatar_url,bio,gender,level,charm_level,noble_level").eq("id",profileIdentity).maybeSingle();
+    if(error)throw error;profile=data;
+   }else if(profileIdentity){
+    const lookup=String(profileIdentity).trim();
+    let result=await supabase.from("semsema_public_profiles").select("id,public_id,special_id,has_special_id,display_name,avatar_url,bio,gender,level,charm_level,noble_level").eq("public_id",lookup).maybeSingle();
+    if(result.error)throw result.error;
+    if(!result.data)result=await supabase.from("semsema_public_profiles").select("id,public_id,special_id,has_special_id,display_name,avatar_url,bio,gender,level,charm_level,noble_level").eq("special_id",lookup).maybeSingle();
+    if(result.error)throw result.error;profile=result.data;
+    if(profile?.id)profileIdentity=profile.id;
+   }
+  }catch(profileError){console.warn("Could not load member public profile:",profileError);}
   if(!backdrop.isConnected)return;
-  try{let familyName=familyAgencyByIdentity.get(profileIdentity)?.name||familyAgencyByIdentity.get(person.identity)?.name||"";if(!familyName&&profileIdentity){const {data:familyData,error:familyError}=await supabase.functions.invoke("family-agency",{body:{action:"member_family",memberId:profileIdentity}});if(familyError)throw familyError;familyName=familyData?.familyName||familyData?.family?.name||"";}if(familyName){familyLine.textContent="✍️ "+familyName;familyLine.style.display="inline-flex";}}catch(familyError){console.warn("Could not load member family badge:",familyError);}
+  try{
+   let familyName=familyAgencyByIdentity.get(profileIdentity)?.name||familyAgencyByIdentity.get(person.identity)?.name||"";
+   if(!familyName&&isUuid(profileIdentity)){
+    const {data:familyData,error:familyError}=await supabase.functions.invoke("family-agency",{body:{action:"member_family",memberId:profileIdentity}});
+    if(familyError)throw familyError;
+    familyName=familyData?.familyName||familyData?.family?.name||"";
+   }
+   if(familyName){familyLine.textContent="✍️ "+familyName;familyLine.style.display="inline-flex";}
+  }catch(familyError){console.warn("Could not load member family badge:",familyError);}
   name.textContent=profile?.display_name||person.name||"عضو";const publicId=profile?.public_id||profile?.id||person.identity;const visibleId=profile?.special_id?("Special ID: "+profile.special_id+" · Original ID: "+publicId):(profile?.has_special_id?("Special ID: "+publicId):("ID "+publicId));idLine.textContent=visibleId;if(vipUniqueIdByIdentity.has(person.identity)){idLine.classList.add("vip-unique-id");const uniqueMark=document.createElement("span");uniqueMark.className="vip-unique-id-mark";uniqueMark.textContent="✦ UNIQUE ID · VIP 15";idLine.append(uniqueMark);}
   const copyValue=profile?.special_id||publicId;const copy=document.createElement("button");copy.type="button";copy.className="seat-profile-copy";copy.textContent=profile?.special_id?"نسخ Special ID":"نسخ";copy.onclick=async()=>{try{await navigator.clipboard.writeText(String(copyValue));updateStatus("تم نسخ رقم العضوية");}catch{updateStatus("رقم العضوية: "+copyValue);}};idLine.append(copy);
   if(profile?.avatar_url){cover.src=profile.avatar_url;cover.style.display="block";avatar.src=profile.avatar_url;avatar.style.display="block";cover.onerror=()=>cover.style.display="none";avatar.onerror=()=>avatar.style.display="none";}
