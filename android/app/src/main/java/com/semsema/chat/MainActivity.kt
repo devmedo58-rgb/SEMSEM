@@ -144,7 +144,18 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (::webView.isInitialized && webView.canGoBack()) webView.goBack() else super.onBackPressed()
+        if (!::webView.isInitialized) {
+            finish()
+            return
+        }
+        // If a room is open, let the homepage hide its room overlay without
+        // destroying the iframe/WebRTC connection. Otherwise use normal back navigation.
+        webView.evaluateJavascript(
+            "(function(){return !!(window.semsemaHandleAndroidBack && window.semsemaHandleAndroidBack()===true);})()"
+        ) { handled ->
+            if (handled == "true") return@evaluateJavascript
+            if (webView.canGoBack()) webView.goBack() else finish()
+        }
     }
 
     override fun onDestroy() {
