@@ -11,7 +11,7 @@
 body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#512080 0,#1b0b30 38%,var(--bg) 78%);color:#fff;font-family:Arial,Tahoma,sans-serif}
 .page{max-width:560px;margin:auto;min-height:100vh;padding:14px 14px 100px;overflow:hidden;position:relative}
 header{display:flex;align-items:center;justify-content:space-between;padding:8px 2px 18px}
-.page > header{transform:translateY(8%)}
+.page > header{transform:scale(.96);transform-origin:top center}
 .brand{display:flex;align-items:center;gap:11px}
 .logo{width:53px;height:53px;border-radius:18px;border:2px solid var(--gold);display:grid;place-items:center;color:var(--gold);font-size:22px;font-weight:900;background:linear-gradient(145deg,#351052,#12071f);box-shadow:0 0 20px #a33cff88,inset 0 0 12px #f7cb6933}
 .brand h1{font-size:18px;margin:0 0 4px}.brand small{font-size:10px;color:#d8baf4;letter-spacing:1px}
@@ -1577,6 +1577,15 @@ async function uploadProfileImage(kind,input){
   if(userError||!user){status.textContent='سجل الدخول الأول.';return;}
   const allowed=['image/jpeg','image/png','image/webp','image/gif'];
   if(!allowed.includes(file.type)||file.size>5*1024*1024){status.textContent='اختار صورة JPG أو PNG أو WEBP أو GIF بحجم أقل من 5 ميجا.';input.value='';return;}
+  if(kind==='avatar'&&file.type==='image/gif'){
+    try{
+      const {data:vipStatus,error:vipError}=await supabaseClient.rpc('get_semsema_vip_status');
+      if(vipError)throw vipError;
+      const vipLevel=Number(vipStatus?.vip_level)||0;
+      const vipActive=!!vipStatus?.expires_at&&new Date(vipStatus.expires_at).getTime()>Date.now();
+      if(!vipActive||vipLevel<3){status.textContent='الصورة الشخصية المتحركة GIF متاحة من VIP 3. الصور العادية متاحة للجميع 💜';input.value='';return;}
+    }catch(vipCheckError){status.textContent='تعذر التحقق من مستوى VIP. حاول مرة تانية.';input.value='';return;}
+  }
   const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
   const path=user.id+'/'+kind+'-'+Date.now()+'.'+ext;
   status.textContent='جاري رفع الصورة...';
