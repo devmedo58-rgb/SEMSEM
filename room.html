@@ -2864,6 +2864,8 @@ async function joinRoom(){
   if(!micRefreshTimer)micRefreshTimer=setInterval(()=>{if(!joined||document.hidden)return;refreshMicStatus();refreshSeatMutes();refreshRoomAdmins();refreshRoomLock();if(isHost)refreshMicRequests();loadCannonState();refreshRoomCosmeticEffects();},30000);
  }catch(err){console.error(err);updateStatus("تعذر الاتصال: "+(err?.message||"خطأ غير معروف"));joinBtn.disabled=false;addFeed("⚠️ فشل دخول الغرفة، راجع الاتصال وحاول مرة أخرى");}
 }
+// Bind room entry immediately after defining joinRoom, before the remaining UI setup.
+if(joinBtn&&!joinBtn.dataset.semsemaJoinBound){joinBtn.dataset.semsemaJoinBound="1";joinBtn.addEventListener("click",joinRoom);}
 async function toggleMic(){
  if(!room||!joined)return;
  const identity=myIdentity();
@@ -3061,7 +3063,7 @@ async function sendGift(){
  finally{if(sendButton)sendButton.disabled=false;}
 }
 document.querySelectorAll("[data-gift-target]").forEach(b=>b.addEventListener("click",()=>{giftSelectedRecipients.clear();giftTargetMode=b.dataset.giftTarget==="clear"?"":b.dataset.giftTarget;renderGiftRecipients();updateStatus(giftTargetMode==="mic"?"تم تحديد كل الموجودين على المايكات":giftTargetMode==="room"?"تم تحديد كل أعضاء الغرفة":"تم إلغاء التحديد");}));document.querySelectorAll("[data-gift-quantity]").forEach(b=>b.addEventListener("click",()=>{giftSendQuantity=Number(b.dataset.giftQuantity)||1;document.querySelectorAll(".gift-quantity").forEach(x=>x.classList.toggle("active",x===b));}));
-joinBtn.addEventListener("click",joinRoom);micBtn.addEventListener("click",toggleMic);document.getElementById("toggleMicAllBtn").addEventListener("click",toggleAllMics);document.getElementById("managerSeatUpBtn").addEventListener("click",()=>manageSelectedMember("approve"));document.getElementById("managerKickBtn").addEventListener("click",()=>manageSelectedMember("kick"));
+micBtn.addEventListener("click",toggleMic);document.getElementById("toggleMicAllBtn").addEventListener("click",toggleAllMics);document.getElementById("managerSeatUpBtn").addEventListener("click",()=>manageSelectedMember("approve"));document.getElementById("managerKickBtn").addEventListener("click",()=>manageSelectedMember("kick"));
 const adminMenuButton=document.getElementById("openAdminMenu");
 adminMenuButton?.addEventListener("click",()=>{
  if(!joined){updateStatus("ادخل الغرفة الأول عشان تفتح الإدارة");return;}
