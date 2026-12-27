@@ -1449,7 +1449,7 @@ function openRoom(roomName){
  if(!targetRoom)return;
  const currentSrc=frame.getAttribute("src")||"";
  const currentRoom=frame.dataset.roomId||"";
- const latestUi="room-reuse-fast-20261228a";
+ const latestUi="room-gift-scroll-transparent-mic-20261228b";
  const sameLoadedRoom=!!currentSrc&&currentSrc!=="about:blank"&&currentRoom===targetRoom&&frame.contentWindow;
  if(sameLoadedRoom){
   try{frame.contentWindow.postMessage({type:"semsema-room-rejoin",roomId:targetRoom},location.origin);}catch(error){console.warn("Room warm rejoin message failed",error);}
