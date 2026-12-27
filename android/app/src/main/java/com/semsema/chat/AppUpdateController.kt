@@ -36,6 +36,7 @@ class AppUpdateController(
     private var message: TextView? = null
     private var updateButton: Button? = null
     private var receiverRegistered = false
+    private var installerOpened = false
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -167,9 +168,9 @@ class AppUpdateController(
                 .setTitle("SemsemA Chat")
                 .setDescription("تحميل تحديث التطبيق")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setAllowedOverMetered(true)
                 .setAllowedOverRoaming(false)
                 .setDestinationInExternalFilesDir(activity, Environment.DIRECTORY_DOWNLOADS, "SemsemA-Chat-update.apk")
+            if (Build.VERSION.SDK_INT >= 24) request.setAllowedOverMetered(true)
             downloadId = manager.enqueue(request)
             message?.text = "جاري تجهيز تحميل التحديث…"
             updateButton?.isEnabled = false
@@ -181,7 +182,7 @@ class AppUpdateController(
     }
 
     private fun installDownloadedApk() {
-        if (downloadId < 0) return
+        if (downloadId < 0 || installerOpened) return
         val cursor = manager.query(DownloadManager.Query().setFilterById(downloadId))
         val localUri = cursor?.use {
             if (it.moveToFirst()) it.getString(it.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI)) else null
@@ -190,6 +191,14 @@ class AppUpdateController(
         val file = path?.let { File(it) }
         if (file == null || !file.exists() || file.length() < 100_000L) {
             message?.text = "ملف التحديث لم يكتمل بشكل صحيح."
+            updateButton?.isEnabled = true
+            downloadId = -1L
+            return
+        }
+        val archive = activity.packageManager.getPackageArchiveInfo(file.absolutePath, 0)
+        val archiveVersion = if (Build.VERSION.SDK_INT >= 28) archive?.longVersionCode ?: 0L else archive?.versionCode?.toLong() ?: 0L
+        if (archive == null || archive.packageName != activity.packageName || archiveVersion <= BuildConfig.VERSION_CODE.toLong()) {
+            message?.text = "الملف المحمّل مش تحديث صالح للتطبيق. راجع رابط APK المباشر."
             updateButton?.isEnabled = true
             downloadId = -1L
             return
@@ -208,6 +217,7 @@ class AppUpdateController(
     }
 
     private fun launchInstaller(file: File) {
+        if (installerOpened) return
         try {
             val contentUri = FileProvider.getUriForFile(activity, activity.packageName + ".fileprovider", file)
             val intent = Intent(Intent.ACTION_VIEW).apply {
@@ -215,6 +225,7 @@ class AppUpdateController(
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             activity.startActivity(intent)
+            installerOpened = true
             pendingInstallFile = null
         } catch (_: Exception) {
             message?.text = "تعذر فتح مثبت Android. جرّب فتح ملف التحديث من التنزيلات."
