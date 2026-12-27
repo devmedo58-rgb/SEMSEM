@@ -1671,16 +1671,20 @@ async function moveToMicSeat(seatNumber){
   updateStatus("الكرسي ده مقفول 🔒 اختار مايك مفتوح أو اطلب موافقة الإدارة");
   return false;
  }
+ if(mutedMicSeats.has(seatNumber)){updateStatus("المقعد ده عليه ميوت 🔇 مش هتقدر تنتقل عليه");return false;}
  if(micSeatPreferences.get(myIdentity())===seatNumber){updateStatus("أنت بالفعل قاعد على المايك ده 🎙️");return true;}
  try{
-  const permission=await callMicControl("apply_seat_mute",{seatNumber});
-  if(permission.muted||!permission.microphoneAllowed){
-   mutedMicSeats.add(seatNumber);drawSeats();
-   updateStatus("المقعد ده عليه ميوت 🔇 مش هتقدر تنتقل عليه");
-   return false;
+  // مالك الغرفة يتجاوز فحص صلاحية مقعد الأعضاء؛ يظل فحص الميوت المحلي سارياً.
+  if(!isHost){
+   const permission=await callMicControl("apply_seat_mute",{seatNumber});
+   if(permission.muted||!permission.microphoneAllowed){
+    mutedMicSeats.add(seatNumber);drawSeats();
+    updateStatus("المقعد ده عليه ميوت 🔇 مش هتقدر تنتقل عليه");
+    return false;
+   }
+   seatMicAccess=!!permission.seatOpen&&!micOpenForAll&&!micApproved;
+   seatMicAccessSeat=seatMicAccess?seatNumber:0;
   }
-  seatMicAccess=!!permission.seatOpen&&!micOpenForAll&&!micApproved&&!isHost;
-  seatMicAccessSeat=seatMicAccess?seatNumber:0;
   micSeatPreferences.set(myIdentity(),seatNumber);
   await sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber});
  }catch(error){
@@ -2387,7 +2391,7 @@ function drawSeats(){
 async function handleEmptySeat(seatNumber){
  if(!room||!joined)return;
  if(mutedMicSeats.has(seatNumber)){updateStatus("الكرسي ده مقفول من الإدارة 🔒 مش متاح للصعود");return;}
- if(!micOpenForAll&&!openMicSeats.has(seatNumber)){
+ if(!isHost&&!micOpenForAll&&!openMicSeats.has(seatNumber)){
   updateStatus("الكرسي ده مقفول 🔒 هتفضل على المايك الحالي بتاعك");
   return;
  }
