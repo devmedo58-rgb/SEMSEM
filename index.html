@@ -1445,10 +1445,17 @@ async function openProfileFromMe(){
 function openRoom(roomName){
  const overlay=document.getElementById("semsemaRoomOverlay"),frame=document.getElementById("semsemaRoomFrame");
  if(!overlay||!frame)return;
+ const targetRoom=String(roomName||"").trim();
+ if(!targetRoom)return;
  const currentSrc=frame.getAttribute("src")||"";
- const latestUi="android-room-css-fixed-20261227f";
- if(!currentSrc||currentSrc==="about:blank"||!currentSrc.includes(latestUi)){
-  frame.src="room.html?v=android-room-css-fixed-20261227f&room="+encodeURIComponent(roomName)+"&autojoin=1&ui="+latestUi;
+ const currentRoom=frame.dataset.roomId||"";
+ const latestUi="room-reuse-fast-20261228a";
+ const sameLoadedRoom=!!currentSrc&&currentSrc!=="about:blank"&&currentRoom===targetRoom&&frame.contentWindow;
+ if(sameLoadedRoom){
+  try{frame.contentWindow.postMessage({type:"semsema-room-rejoin",roomId:targetRoom},location.origin);}catch(error){console.warn("Room warm rejoin message failed",error);}
+ }else{
+  frame.dataset.roomId=targetRoom;
+  frame.src="room.html?v="+latestUi+"&room="+encodeURIComponent(targetRoom)+"&autojoin=1&ui="+latestUi;
  }
  overlay.classList.add("show");overlay.setAttribute("aria-hidden","false");
  document.getElementById("semsemaRoomBubble")?.classList.remove("show");
@@ -2094,7 +2101,7 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
   if(event.origin!==location.origin)return;
   if(event.source!==frame.contentWindow)return;
   if(event.data?.type==="semsema-room-minimize"){overlay.classList.remove("show");overlay.setAttribute("aria-hidden","true");bubble.classList.add("show");}
-  if(event.data?.type==="semsema-room-leave"){frame.src="about:blank";overlay.classList.remove("show");overlay.setAttribute("aria-hidden","true");bubble.classList.remove("show");}
+  if(event.data?.type==="semsema-room-leave"){overlay.classList.remove("show");overlay.setAttribute("aria-hidden","true");bubble.classList.remove("show");}
  });
 })();
 </script>
