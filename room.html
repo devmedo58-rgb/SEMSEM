@@ -1102,7 +1102,8 @@ supabase.auth.getSession().then(({data})=>{
  const session=data?.session||null;setSemsemaOnlinePresence(session);
  if(session?.access_token){supabase.realtime.setAuth(session.access_token);connectGlobalCannonFeed();}
 }).catch(error=>console.warn("Online presence session check failed",error));
-const semsemaPerfStyle=document.createElement("style");semsemaPerfStyle.textContent="html.semsema-page-hidden *,html.semsema-page-hidden *::before,html.semsema-page-hidden *::after{animation-play-state:paused!important}";document.head.append(semsemaPerfStyle);\n document.addEventListener("visibilitychange",()=>{document.documentElement.classList.toggle("semsema-page-hidden",document.hidden);if(!document.hidden)touchSemsemaOnlinePresence();});
+const semsemaPerfStyle=document.createElement("style");semsemaPerfStyle.textContent="html.semsema-page-hidden *,html.semsema-page-hidden *::before,html.semsema-page-hidden *::after{animation-play-state:paused!important}";document.head.append(semsemaPerfStyle);
+ document.addEventListener("visibilitychange",()=>{document.documentElement.classList.toggle("semsema-page-hidden",document.hidden);if(!document.hidden)touchSemsemaOnlinePresence();});
 const params=new URLSearchParams(location.search);
 const roomName=params.get("room")||"semsema-lobby";
 
