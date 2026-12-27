@@ -508,6 +508,11 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 }
 .brand-title{display:flex;flex-direction:column;align-items:flex-start;min-width:0}.brand-title .host-meta{position:static!important;display:block!important;top:auto!important;min-height:0!important;margin:2px 0 0!important;padding:0!important;color:#e2c8ff;font-size:10px;line-height:1.1}.room-connection-status{display:block;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d9f7df;font-size:8px;line-height:1.1;margin-top:2px}.top-gift-total{display:inline-flex;flex:0 0 auto;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:66px;max-width:82px;min-height:34px;margin:0 2px;padding:3px 5px;border-radius:9px;border:1px solid #ffc94a;background:linear-gradient(145deg,#2b1640,#160923);color:#ffd36a;font-size:8px;line-height:1.1;text-align:center;box-shadow:0 0 8px #ffc94a22;white-space:nowrap}.top-gift-total b{font-size:11px;color:#fff}.top{padding-top:11px!important;padding-bottom:7px!important;gap:5px!important}.top .brand{flex:1 1 auto;min-width:0}.top .brand b{font-size:clamp(11px,3.2vw,16px);white-space:nowrap}.top-actions{flex:0 0 auto}.notice,.cannon-shortcut-wrap,.stats,.host,#status{position:relative;top:4px}
 
+
+/* Final layout fix: host label moved into header, so its old section must never reserve space on any screen */
+.host{display:none!important;height:0!important;min-height:0!important;max-height:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important}
+#status{display:none!important;height:0!important;min-height:0!important;max-height:0!important;padding:0!important;margin:0!important;line-height:0!important;overflow:hidden!important}
+#seats{margin-top:0!important}
 </style>
 </head>
 <body>
