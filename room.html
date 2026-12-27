@@ -2731,7 +2731,7 @@ async function toggleMic(){
   }else{
    if(localTrack){await localTrack.mute();}
    else{await room.localParticipant.setMicrophoneEnabled(false);}
-   selfMicMuted=true;micOn=false;micBtn.textContent="🎙️ فتح المايك";setNativeRoomAudio(false);updateStatus("تم قفل المايك — أنت لسه قاعد على الكرسي 🔇");
+   selfMicMuted=true;micOn=false;micBtn.textContent="🎙️ فتح المايك";updateStatus("تم قفل المايك — أنت لسه قاعد على الكرسي 🔇");
   }
   drawSeats();
  }catch(err){micOn=!!room.localParticipant.isMicrophoneEnabled;micBtn.textContent=micOn?"🔇 قفل المايك":"🎙️ فتح المايك";const reason=err?.name==="NotAllowedError"?"اسمح للتطبيق باستخدام الميكروفون من إعدادات أندرويد.":err?.name==="NotFoundError"?"مش لاقي ميكروفون متصل بالجهاز.":(err?.message||"تحقق من إذن الميكروفون واتصال الإنترنت.");updateStatus("تعذر تشغيل المايك: "+reason);console.error("Microphone error:",err);}
