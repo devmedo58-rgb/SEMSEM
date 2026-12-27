@@ -541,6 +541,29 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
  .seat .avatar,.seat:not(.occupied) .avatar{width:30px;height:30px}
 }
 
+
+/* Correct Android mic-seat flow: fixed four-row grid, no collapsed flex height. */
+@media screen and (orientation:portrait) and (max-aspect-ratio:1/1) and (max-height:900px){
+ .seats{
+  display:grid!important;position:relative;box-sizing:border-box;width:100%;
+  flex:0 0 auto!important;flex-shrink:0!important;
+  height:clamp(232px,35vh,282px)!important;min-height:232px!important;max-height:none!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-template-rows:repeat(4,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;align-content:stretch!important;
+  align-items:start!important;justify-items:stretch!important;
+  gap:12px 7px!important;margin:5px 0 7px!important;padding:8px 5px!important;
+  overflow:visible!important;
+ }
+ .seats>.seat{
+  position:relative!important;display:flex!important;box-sizing:border-box;
+  width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;
+  margin:0!important;padding:0!important;align-self:start!important;
+  justify-self:stretch!important;transform:none!important;
+ }
+ .seats>.seat .avatar{margin:0 auto!important;flex:0 0 auto!important}
+}
+
 </style>
 </head>
 <body>
@@ -750,6 +773,8 @@ async function initRoomRelationshipNotifications(){
 
 initRoomRelationshipNotifications();
 const seatsEl=document.getElementById("seats"),statusEl=document.getElementById("status"),countEl=document.getElementById("count"),feedEl=document.getElementById("feed"),joinBtn=document.getElementById("joinBtn"),micBtn=document.getElementById("micBtn");
+/* Place the microphone grid directly below the members/status strip. */
+document.querySelector(".stats")?.after(seatsEl);
 let room=null,joined=false,micOn=false,isHost=false,isRoomOwner=false,micApproved=false,micOpenForAll=false,micSeatCount=20,micRefreshTimer=null,balance=500,selectedGift=null,selectedInventoryGift=null,hostIdentity=null,hostGiftCoins=0,currentUser=null,globalCannonChannel=null,cannonBlastTimer=null,globalBannerTimer=null,roomIsLocked=false;
 const roomOwnerProfileButton=document.getElementById("openRoomOwnerProfile");
 if(roomOwnerProfileButton)roomOwnerProfileButton.addEventListener("click",()=>{
