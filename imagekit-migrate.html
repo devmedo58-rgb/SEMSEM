@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>نقل فيديوهات الهدايا</title>
+<style>body{font-family:system-ui;background:#130d25;color:#fff;padding:24px;max-width:720px;margin:auto}main{background:#211638;border:1px solid #61458c;border-radius:18px;padding:20px}button{background:#9b5cff;color:white;border:0;border-radius:12px;padding:14px 20px;font-weight:bold;font-size:16px;width:100%}button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#100b1b;padding:14px;border-radius:12px;max-height:55vh;overflow:auto}.muted{color:#cbbce4}</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
+<body><main><h2>💜 نقل فيديوهات الهدايا إلى ImageKit</h2>
+<p class="muted">الأداة تنقل نسخًا من فيديوهات مجلد room-effects إلى ImageKit. الملفات القديمة في Supabase لن تُحذف.</p>
+<button id="run">ابدأ نقل الفيديوهات</button><p id="status" class="muted">سجّل دخولك في التطبيق أولًا بنفس الحساب، ثم افتح هذه الصفحة.</p><pre id="out"></pre></main>
+<script>
+const URL='https://phjqluxvybldyfeqekaw.supabase.co';
+const KEY='sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK';
+const client=window.supabase.createClient(URL,KEY);
+const btn=document.getElementById('run'),status=document.getElementById('status'),out=document.getElementById('out');
+btn.onclick=async()=>{btn.disabled=true;out.textContent='';try{
+const {data:{session},error}=await client.auth.getSession();if(error)throw error;if(!session)throw new Error('مفيش جلسة دخول. افتح التطبيق وسجّل دخولك الأول.');
+status.textContent='جاري نقل الفيديوهات... سيب الصفحة مفتوحة.';
+const res=await fetch(URL+'/functions/v1/imagekit-migrate',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:'{}'});
+const data=await res.json();out.textContent=JSON.stringify(data,null,2);
+status.textContent=res.ok?'انتهى النقل. ابعتلي النتيجة اللي ظهرت تحت.':'النقل لم يكتمل؛ ابعتلي رسالة الخطأ.';
+}catch(e){status.textContent='حصل خطأ';out.textContent=String(e);}finally{btn.disabled=false;}};
+</script></body></html>
