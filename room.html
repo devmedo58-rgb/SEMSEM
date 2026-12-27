@@ -550,6 +550,51 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
  .app{padding-bottom:calc(42px + env(safe-area-inset-bottom))!important}
  .chat-input{margin-bottom:2px!important}
 }
+
+/* 720x1480 portrait proportion pass: fit every room element to the phone viewport */
+@media screen and (orientation:portrait) and (max-width:600px) and (min-height:701px) and (max-height:1600px){
+ .app{
+  zoom:1!important;
+  width:100%!important;
+  max-width:720px!important;
+  margin:0 auto!important;
+  min-height:100svh!important;
+  box-sizing:border-box!important;
+  padding:4px 7px calc(10px + env(safe-area-inset-bottom))!important;
+ }
+ .top{gap:3px!important;padding:2px 1px 3px!important}
+ .top .brand{gap:5px!important}
+ .logo{width:33px!important;height:33px!important;flex:0 0 33px!important;font-size:12px!important}
+ .top .brand b{font-size:clamp(10px,2.9vw,13px)!important}
+ .top .brand small{font-size:8px!important;line-height:1.02!important}
+ .brand-title .host-meta{font-size:7px!important;margin-top:1px!important}
+ .top-gift-total{min-width:54px!important;max-width:62px!important;min-height:27px!important;padding:2px!important;font-size:6.5px!important}
+ .top-gift-total b{font-size:9px!important}
+ .room-connection-status{font-size:6.5px!important;max-width:58px!important}
+ .top-actions{gap:3px!important}
+ .round{width:29px!important;height:29px!important;min-width:29px!important;min-height:29px!important;font-size:13px!important}
+ .cannon-shortcut-wrap{margin:0 0 1px!important}
+ .cannon-shortcuts{gap:3px!important;padding:0!important}
+ .cannon-shortcut{padding:4px 3px!important;font-size:8px!important}
+ .stats{gap:3px!important;margin:1px 0 2px!important}
+ .stats .pill{padding:4px 6px!important;font-size:9px!important}
+ .seats{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px 2px!important;padding:6px 3px 7px!important;margin:1px 0 3px!important;border-radius:12px!important}
+ .seat .avatar,.seat:not(.occupied) .avatar{width:clamp(32px,9.2vw,39px)!important;height:clamp(32px,9.2vw,39px)!important;border-width:1.5px!important}
+ .seat-name{font-size:6.5px!important;line-height:1!important;margin-top:1px!important;padding:1px 0!important}
+ .mic-state{font-size:6px!important;padding:1px 2px!important}
+ #requestHint{font-size:8px!important;margin:2px 0!important}
+ .feed{min-height:22px!important;margin:2px 0!important;padding:3px 5px!important;font-size:8px!important}
+ .feed p{margin:1px 0!important}
+ .controls{gap:3px!important;margin:2px 0!important}
+ .controls .main-btn,.controls .gift-box-launch{min-height:30px!important;padding:4px 2px!important;font-size:8px!important}
+ .chat-input{gap:4px!important;margin:3px 0 0!important}
+ .chat-input input{padding:8px 10px!important;font-size:12px!important}
+ .chat-input button{padding:0 11px!important;font-size:10px!important}
+ .bottom{padding:3px 3px calc(3px + env(safe-area-inset-bottom))!important}
+ .bottom button{font-size:7px!important;padding:1px 0!important}
+ .bottom b{font-size:14px!important;margin-bottom:1px!important}
+}
+
 </style>
 </head>
 <body>
