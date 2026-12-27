@@ -901,6 +901,13 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
   }
 }
 
+
+/* Android WebView performance: one scroll surface for the gift catalog. */
+.gift-box-sheet{overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+.gift-box-empty{max-height:none!important;overflow:visible!important;overscroll-behavior:auto!important;-webkit-overflow-scrolling:auto!important;contain:layout style}
+.fire-gift-card{content-visibility:auto;contain:layout paint style;contain-intrinsic-size:92px 88px}
+/* The microphone area itself is fully transparent; retain avatars and labels. */
+.seats{background:transparent!important;background-color:transparent!important;border-color:transparent!important;box-shadow:none!important}
 </style>
 <style id="semsema-transparent-mic-panel">
 /* Keep the seat panel almost invisible while leaving every microphone/avatar untouched. */
@@ -1312,7 +1319,8 @@ let fireGiftPreviewObserver=null;
 let fireGiftPreviewMutationObserver=null;
 function setupFireGiftPreviewLoading(){
  const container=document.getElementById("giftBoxEmpty");
- if(!container||!("IntersectionObserver" in window))return;
+ const scrollRoot=document.querySelector(".gift-box-sheet");
+ if(!container||!scrollRoot||!("IntersectionObserver" in window))return;
  if(!fireGiftPreviewObserver){
   fireGiftPreviewObserver=new IntersectionObserver(entries=>{
    for(const entry of entries){
@@ -1330,7 +1338,7 @@ function setupFireGiftPreviewLoading(){
      if(video.getAttribute("src")){video.pause();video.removeAttribute("src");video.load();}
     }
    }
-  },{root:container,rootMargin:"0px",threshold:[0,0.6,1]});
+  },{root:scrollRoot,rootMargin:"120px 0px",threshold:[0,0.6,1]});
   fireGiftPreviewMutationObserver=new MutationObserver(()=>{
    container.querySelectorAll(".fire-gift-preview").forEach(video=>{
     if(video.dataset.previewObserved)return;
@@ -1731,13 +1739,23 @@ async function moveToMicSeat(seatNumber){
    seatMicAccess=!!permission.seatOpen&&!micOpenForAll&&!micApproved;
    seatMicAccessSeat=seatMicAccess?seatNumber:0;
   }
-  micSeatPreferences.set(myIdentity(),seatNumber);
-  await sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber});
+  const identity=myIdentity();
+  const previousSeat=micSeatPreferences.get(identity);
+  micSeatPreferences.set(identity,seatNumber);
+  // Update the local seat immediately; do not wait for LiveKit's reliable data publish.
+  drawSeats();
+  try{
+   await sendRoomData({type:"MIC_SEAT_POSITION",identity,seatNumber});
+  }catch(error){
+   if(previousSeat===undefined)micSeatPreferences.delete(identity);else micSeatPreferences.set(identity,previousSeat);
+   drawSeats();
+   throw error;
+  }
  }catch(error){
   updateStatus("تعذر الانتقال للكرسي ده: "+(error?.message||"حاول مرة أخرى"));
   return false;
  }
- drawSeats();updateStatus("تم انتقالك للمايك رقم "+seatNumber+" من غير ما تقفل المايك 🎙️");
+ updateStatus("تم انتقالك للمايك رقم "+seatNumber+" من غير ما تقفل المايك 🎙️");
  return true;
 }
 
