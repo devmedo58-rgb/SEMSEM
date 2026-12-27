@@ -2691,7 +2691,8 @@ async function toggleMic(){
   if(!targetSeat)targetSeat=emptySeats[0]||0;
   if(!targetSeat){updateStatus("كل كراسي المايك مشغولة أو مقفولة دلوقتي 🔒");return;}
   if(!hasFullAccess){
-   await requestMic(targetSeat);
+   if(openMicSeats.has(targetSeat))await handleEmptySeat(targetSeat);
+   else await requestMic(targetSeat);
    return;
   }
  }
@@ -3167,7 +3168,7 @@ async function refreshFriendRequestBadge(){
   if(navOverlay.classList.contains("show")&&navTitle.textContent===navNames["friend-requests"])loadIncomingRoomFriendRequests();
  }catch(error){console.warn("Friend request badge refresh failed",error);}
 }
-setTimeout(()=>{refreshFriendRequestBadge();setInterval(refreshFriendRequestBadge,5000);},1200);
+setTimeout(()=>{refreshFriendRequestBadge();setInterval(refreshFriendRequestBadge,15000);},1200);
 function normalizeRoomMemberId(value){
  return String(value||"").trim().replace(/[٠-٩۰-۹]/g,ch=>{
   const code=ch.charCodeAt(0);
