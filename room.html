@@ -461,6 +461,50 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 
 .gift-recipient-tools{padding:10px 0}.gift-recipient-title{font-weight:800;color:#f2d6ff;margin:4px 0 8px}.gift-recipient-chips{display:flex;gap:7px;overflow-x:auto;padding:5px 2px 10px;scrollbar-width:thin}.gift-recipient-chip{display:flex;align-items:center;gap:6px;flex:0 0 auto;border:1px solid #68418a;border-radius:12px;padding:7px 10px;background:#180d27;color:#eee;font-size:12px}.gift-recipient-chip.selected{border:2px solid #d58aff;background:linear-gradient(135deg,#6422a0,#32114f);box-shadow:0 0 12px #b45cff88}.gift-chip-avatar{font-size:18px}.gift-bulk-actions,.gift-quantity-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:7px 0}.gift-bulk-actions button,.gift-quantity{border:1px solid #75479b;border-radius:10px;background:#241235;color:#fff;padding:8px 11px;font-size:12px}.gift-quantity.active{background:linear-gradient(135deg,#9a3de0,#51218b);border-color:#e5b7ff}.gift-quantity-row span{color:#f5d9ff;font-size:12px}.gift-send #sendGiftBtn{width:100%;padding:12px;border-radius:12px;background:linear-gradient(120deg,#9b39d5,#55208c);color:white;font-weight:900}
 .gift-throw-banner{position:fixed;z-index:20050;top:1%;left:50%;transform:translateX(-50%);width:min(56vw,250px);padding:5px 6px;border:1px solid #ffd978;border-radius:12px;background:linear-gradient(110deg,#32104d,#8c3b9f,#3d174e);box-shadow:0 0 16px #ffcf5b99;color:#fff;text-align:center;font-size:10px;animation:giftThrowIn .4s ease-out, giftThrowGlow 1.5s ease-in-out infinite alternate;pointer-events:auto;cursor:pointer}.gift-throw-banner strong{color:#ffe18a}.gift-throw-banner>div:first-child{font-size:15px!important}.gift-throw-banner .gift-throw-line{font-size:9px;margin-top:2px}@keyframes giftThrowIn{from{opacity:0;top:.5%;transform:translate(-50%,-8px) scale(.8)}to{opacity:1;top:1%;transform:translate(-50%,0) scale(1)}}@keyframes giftThrowGlow{to{box-shadow:0 0 38px #ffcf5bcc,0 0 16px #d36bff88}}
+
+/* SemsemA first portrait concept: visual-only skin, preserving existing room behavior */
+:root{--violet:#b52cff;--pink:#ed42ff;--gold:#ffc94a;--bg:#070313;--panel:#10051f}
+html,body{background:#070313}
+body{background:
+ radial-gradient(ellipse at 50% 27%,#5a1598a8 0,transparent 37%),
+ radial-gradient(ellipse at 50% 75%,#26084d 0,transparent 48%),
+ linear-gradient(180deg,#080313 0%,#100322 48%,#05020d 100%);background-attachment:fixed}
+.app{max-width:520px;min-height:100svh;padding:8px 10px calc(104px + env(safe-area-inset-bottom));background:
+ radial-gradient(ellipse at 50% 34%,#7624b833 0,transparent 36%),
+ repeating-linear-gradient(90deg,transparent 0 8%,#a52cff08 8.2% 8.5%,transparent 8.8% 16%);isolation:isolate}
+.app:before{content:"";position:fixed;z-index:-1;inset:0;pointer-events:none;background:
+ linear-gradient(180deg,transparent 40%,#16052a88 68%,#070313 100%),
+ repeating-linear-gradient(90deg,transparent 0 7%,#8c24df12 7.2% 7.8%,transparent 8% 14%),
+ radial-gradient(ellipse at 50% 45%,#5b18a733,transparent 60%)}
+.top{padding:8px 3px 10px;border-bottom:1px solid #a33cff55}
+.logo{width:44px;height:44px;border-color:#d99aff;color:#fff;background:radial-gradient(circle,#6523a0,#18052d);box-shadow:0 0 12px #ad39ff,0 0 28px #8c20ff88}
+.brand b{font-size:clamp(14px,4vw,17px);text-shadow:0 0 10px #bd4cff}
+.brand small{font-size:11px;color:#e5c7ff}
+.round{background:#10051f;border-color:#a23bea;box-shadow:0 0 12px #922cff55}
+.notice{border-color:#a53bff;background:linear-gradient(90deg,#180628dd,#3b1164dd,#180628dd);box-shadow:0 0 16px #a12aff33}
+.host{min-height:178px;padding:14px 0 18px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;isolation:isolate}
+.host:before{content:"🎙️";position:absolute;left:50%;top:7px;transform:translateX(-50%);width:112px;height:112px;display:grid;place-items:center;border:3px solid #c15aff;border-radius:50%;background:radial-gradient(circle at 50% 38%,#42106c,#10051f 70%);font-size:62px;filter:drop-shadow(0 0 9px #b43dff);box-shadow:0 0 0 7px #8d2bce33,0 0 28px #9f25ff, inset 0 0 22px #a12cff66;z-index:-1}
+.host:after{content:"SemsemA  Chat";position:absolute;left:50%;top:119px;transform:translateX(-50%);font-size:clamp(22px,6vw,30px);font-weight:950;font-style:italic;letter-spacing:.5px;white-space:nowrap;color:#e9baff;text-shadow:0 0 6px #bd49ff,0 0 16px #8d20ff,2px 3px 0 #260744;z-index:-1}
+.host-meta{font-size:10px;color:#ead4ff;text-shadow:0 0 8px #b44bff;margin:0 0 0}
+.host-gift-total{top:6px;left:0;min-width:66px;min-height:48px;font-size:9px}
+.seats{gap:12px 6px;margin:7px 0 12px;padding:10px 5px 12px;border:1px solid #a63cff66;border-radius:17px;background:linear-gradient(180deg,#12051e55,#09031344);box-shadow:0 0 18px #8f28d922,inset 0 0 22px #a02cff12}
+.avatar{width:clamp(47px,14.2vw,64px);height:clamp(47px,14.2vw,64px);border:2px solid #d47aff;box-shadow:0 0 12px #a52cff99,0 0 20px #6e1dbb44}
+.seat-name{margin-top:7px;padding:4px 2px;font-size:10px;background:#090313ed;border-color:#8c2bc9;color:#fff;box-shadow:0 0 9px #8b28d833}
+.mic-state{background:#10051f;border-color:#c05aff}
+.feed{background:#0d0418dd;border-color:#8428bb}
+.controls{gap:6px;flex-wrap:wrap}
+.controls .main-btn{min-height:44px;padding:10px 6px;border:1px solid #b74aff;background:linear-gradient(135deg,#7820bd,#260849);box-shadow:0 0 14px #8e24d966;font-size:12px}
+.controls .main-btn.secondary{background:#10051f;border-color:#8030b5}
+.gift-box-launch{border:1px solid #b84cff!important;background:linear-gradient(145deg,#30104e,#10051f)!important;box-shadow:0 0 13px #922cff66!important}
+.gifts{border-color:#a23be5;background:linear-gradient(90deg,#10051feF,#210b35f2,#10051fef);box-shadow:0 0 16px #9d28ef33}
+.gift{border-radius:10px}
+.gift strong{filter:drop-shadow(0 0 7px #c04cff)}
+.bottom{width:min(520px,100%);background:linear-gradient(180deg,#160625f7,#080313fa);border-top:1px solid #a43ce7;box-shadow:0 -5px 22px #8e22d944;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+.bottom button{font-size:10px}
+.bottom b{font-size:20px;text-shadow:0 0 10px #b344ff}
+@media(max-width:380px){.app{padding-left:7px;padding-right:7px}.seats{gap:10px 4px;padding-left:3px;padding-right:3px}.seat-name{font-size:9px}.host{min-height:164px}.host:before{width:102px;height:102px;font-size:56px}.host:after{top:108px}}
+@media(min-width:600px){.app{border-left:1px solid #7725a955;border-right:1px solid #7725a955;box-shadow:0 0 50px #6d1bb833}}
+
 </style>
 </head>
 <body>
