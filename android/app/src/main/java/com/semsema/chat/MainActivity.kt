@@ -226,21 +226,20 @@ class MainActivity : Activity() {
         webView.evaluateJavascript(
             "(function(){return !!(window.semsemaHandleAndroidBack && window.semsemaHandleAndroidBack()===true);})()"
         ) { handled ->
-            if (handled == "true") return@evaluateJavascript
             backPressCount++
             backPressHandler.removeCallbacks(resetBackPress)
             if (backPressCount == 1) {
                 Toast.makeText(this, "اضغط رجوع مرة أخرى لعرض خيارات الخروج", Toast.LENGTH_SHORT).show()
                 backPressHandler.postDelayed(resetBackPress, 2200)
-            } else {
-                backPressCount = 0
-                AlertDialog.Builder(this)
-                    .setTitle("الخروج من التطبيق")
-                    .setMessage("هل تريد الخروج من التطبيق؟")
-                    .setNegativeButton("إلغاء") { dialog, _ -> dialog.dismiss() }
-                    .setPositiveButton("خروج") { _, _ -> finish() }
-                    .show()
+                return@evaluateJavascript
             }
+            backPressCount = 0
+            AlertDialog.Builder(this)
+                .setTitle("الخروج من التطبيق")
+                .setMessage("هل تريد الخروج من التطبيق؟")
+                .setNegativeButton("إلغاء") { dialog, _ -> dialog.dismiss() }
+                .setPositiveButton("خروج") { _, _ -> finish() }
+                .show()
         }
     }
 
