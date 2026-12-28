@@ -1949,7 +1949,7 @@ function openGameCenter(){gamePickerOverlay.classList.add("show");gamePickerOver
 function closeGameCenter(){gamePickerOverlay.classList.remove("show");gamePickerOverlay.setAttribute("aria-hidden","true");}
 document.getElementById("gamePickerClose").addEventListener("click",closeGameCenter);
 gamePickerOverlay.addEventListener("click",e=>{if(e.target===gamePickerOverlay)closeGameCenter();});
-gamePickerOverlay.addEventListener("click",e=>{const btn=e.target.closest("[data-open-game]");if(!btn)return;const game=btn.dataset.openGame;closeGameCenter();if(game==="crash")openCrash();else if(game==="luckywheel")openLuckyWheel();else if(game==="xo")openXO();else openRoulette();});
+gamePickerOverlay.addEventListener("click",e=>{const btn=e.target.closest("[data-open-game]");if(!btn)return;const game=btn.dataset.openGame;closeGameCenter();if(game==="crash")openCrash();else if(game==="luckywheel")openLuckyWheel();else if(game==="xo")openXO();else if(game==="fishing")openFishingBattle();else openRoulette();});
 function openCrash(){
  updateCrashBalance();crashOverlay.classList.add("show");startGamePresence("crash");crashOverlay.setAttribute("aria-hidden","false");
  if(crashActiveRound){document.getElementById("crashBet").disabled=true;setCrashActionMode(true);startCrashAnimation();}
