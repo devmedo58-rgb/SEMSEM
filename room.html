@@ -255,7 +255,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 #joinBtn{display:none!important}
 
 /* Roulette Game Center */
-.roulette-overlay{display:none;position:fixed;inset:0;z-index:10050;background:#05020cf5;padding:14px 10px calc(18px + env(safe-area-inset-bottom));overflow:auto;align-items:center;justify-content:center}
+.roulette-overlay{display:none;position:fixed;inset:0;z-index:2147483003;background:#05020cf5;padding:14px 10px calc(18px + env(safe-area-inset-bottom));overflow:auto;align-items:center;justify-content:center}
 .roulette-overlay.show{display:flex}
 .roulette-card{width:min(500px,100%);max-height:92vh;overflow:auto;border:1px solid #d7a84d;border-radius:20px;padding:14px;background:radial-gradient(ellipse at 50% 0,#422052,#160b24 55%,#0c0614);box-shadow:0 15px 55px #000c}
 .roulette-head{display:flex;align-items:center;justify-content:space-between;color:#ffd36a;font-weight:800;font-size:17px;margin-bottom:8px}
@@ -298,7 +298,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 
 /* Crash game */
 .game-picker-overlay,.crash-overlay{display:none;position:fixed;inset:0;align-items:center;justify-content:center;overflow:auto;padding:16px 12px calc(18px + env(safe-area-inset-bottom));background:#05020cf5}
-.game-picker-overlay{z-index:10049}.game-picker-overlay.show,.crash-overlay.show{display:flex}
+.game-picker-overlay{z-index:2147483001}.crash-overlay{z-index:2147483002}.game-picker-overlay.show,.crash-overlay.show{display:flex}
 .game-picker-card,.crash-card{width:min(500px,100%);max-height:92vh;overflow:auto;border:1px solid #a65be0;border-radius:20px;padding:15px;background:radial-gradient(ellipse at 50% 0,#3b1b55,#160b24 58%,#0c0614);box-shadow:0 15px 55px #000c;color:#f7eaff}
 .game-picker-head,.crash-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#ffd36a;font-size:17px;font-weight:900;margin-bottom:12px}
 .game-picker-close,.crash-close{width:34px;height:34px;border-radius:50%;background:#39204e;border:1px solid #8d36d4;color:#fff;font-size:20px}
@@ -1680,7 +1680,7 @@ document.getElementById("rouletteAuto").addEventListener("click",()=>{
  if(!rouletteAuto&&rouletteAutoTimer){clearTimeout(rouletteAutoTimer);rouletteAutoTimer=null;}if(!rouletteAuto)rouletteAutoBet=null;
  if(rouletteAuto&&!rouletteLastBet){rouletteAuto=false;b.classList.remove("active");b.setAttribute("aria-pressed","false");updateStatus("اختار رهان الأول عشان AUTO يكرره");}
 });
-function openRoulette(){if(!joined){updateStatus("ادخل الغرفة الأول عشان تلعب Roulette");return;}updateRouletteBalance();rouletteOverlay.classList.add("show");rouletteOverlay.setAttribute("aria-hidden","false");}
+function openRoulette(){updateRouletteBalance();rouletteOverlay.classList.add("show");rouletteOverlay.setAttribute("aria-hidden","false");}
 function closeRoulette(){rouletteOverlay.classList.remove("show");rouletteOverlay.setAttribute("aria-hidden","true");rouletteAuto=false;document.getElementById("rouletteAuto").classList.remove("active");document.getElementById("rouletteAuto").setAttribute("aria-pressed","false");if(rouletteAutoTimer)clearTimeout(rouletteAutoTimer);rouletteAutoBet=null;clearRouletteRoundBets();}
 document.getElementById("rouletteClose").addEventListener("click",closeRoulette);
 rouletteOverlay.addEventListener("click",e=>{if(e.target===rouletteOverlay)closeRoulette();});
@@ -1692,7 +1692,7 @@ function renderRouletteHistory(){
 }
 async function playRouletteRound(){
  if(rouletteBusy)return;
- if(!joined||!currentUser){updateStatus("سجل دخولك وادخل الغرفة الأول");return;}
+ if(!currentUser){updateStatus("سجل الدخول الأول عشان تلعب");return;}
  const bet=rouletteLastBet||(rouletteAuto?rouletteAutoBet:null);if(!bet||!Number(bet.amount)){updateStatus("اختار خانة الرهان وحط عليها شريحة الأول");return;}if(bet.amount>1000000){updateStatus("الحد الأقصى للرهان مليون كوين");return;}
  rouletteBusy=true;
  const button=document.getElementById("roulettePlay"),type=bet.type,value=bet.value,amount=Number(bet.amount);
@@ -1724,13 +1724,12 @@ const crashArena=document.getElementById("crashArena");
 let crashActiveRound=null,crashAnimationFrame=null,crashBusy=false,crashClockOffset=0,crashCheckTimer=null;
 const crashRecent=[];
 function updateCrashBalance(){const el=document.getElementById("crashBalance");if(el)el.textContent=Number(balance||0).toLocaleString("en-US");}
-function openGameCenter(){if(!joined){updateStatus("ادخل الغرفة الأول عشان تلعب");return;}gamePickerOverlay.classList.add("show");gamePickerOverlay.setAttribute("aria-hidden","false");}
+function openGameCenter(){gamePickerOverlay.classList.add("show");gamePickerOverlay.setAttribute("aria-hidden","false");}
 function closeGameCenter(){gamePickerOverlay.classList.remove("show");gamePickerOverlay.setAttribute("aria-hidden","true");}
 document.getElementById("gamePickerClose").addEventListener("click",closeGameCenter);
 gamePickerOverlay.addEventListener("click",e=>{if(e.target===gamePickerOverlay)closeGameCenter();});
 gamePickerOverlay.addEventListener("click",e=>{const btn=e.target.closest("[data-open-game]");if(!btn)return;const game=btn.dataset.openGame;closeGameCenter();if(game==="crash")openCrash();else openRoulette();});
 function openCrash(){
- if(!joined){updateStatus("ادخل الغرفة الأول عشان تلعب Crash");return;}
  updateCrashBalance();crashOverlay.classList.add("show");crashOverlay.setAttribute("aria-hidden","false");
  if(crashActiveRound){document.getElementById("crashBet").disabled=true;setCrashActionMode(true);startCrashAnimation();}
  else{document.getElementById("crashBet").disabled=false;setCrashActionMode(false);}
@@ -1784,7 +1783,7 @@ function renderCrashHistory(){
 }
 async function playCrashRound(){
  if(crashBusy)return;
- if(!joined||!currentUser){updateStatus("سجل دخولك وادخل الغرفة الأول");return;}
+ if(!currentUser){updateStatus("سجل الدخول الأول عشان تلعب");return;}
  crashBusy=true;const button=document.getElementById("crashAction");button.disabled=true;
  try{
   if(!crashActiveRound){
@@ -3944,8 +3943,32 @@ window.addEventListener("message",event=>{
   joinRoom();
  }
 });
-drawSeats();updateStatus("جاري الاتصال بالغرفة...");
-setTimeout(()=>joinRoom(),350);
+drawSeats();
+const requestedGame=params.get("game");
+const standaloneGameMode=params.get("autojoin")==="0";
+async function launchGameFromParent(game){
+ if(!["roulette","crash"].includes(game))return;
+ try{
+  const {data:{session},error}=await supabase.auth.getSession();
+  if(error)throw error;
+  if(!session?.user){updateStatus("سجل الدخول من الصفحة الرئيسية الأول عشان تلعب");window.parent.postMessage({type:"semsema-game-auth-required"},"*");return;}
+  currentUser=session.user;
+  await loadWallet();
+  if(game==="crash")openCrash();else openRoulette();
+ }catch(error){updateStatus("تعذر فتح اللعبة: "+(error?.message||"حاول تاني"));}
+}
+window.addEventListener("message",event=>{
+ if(event.source!==window.parent||event.origin!==location.origin)return;
+ if(event.data?.type==="semsema-open-game")launchGameFromParent(event.data.game);
+});
+if(standaloneGameMode){
+ updateStatus("جاري تجهيز اللعبة...");
+ if(["roulette","crash"].includes(requestedGame))launchGameFromParent(requestedGame);
+ else updateStatus("اختار لعبة من Game Center.");
+}else{
+ updateStatus("جاري الاتصال بالغرفة...");
+ setTimeout(()=>joinRoom(),350);
+}
 </script>
 <script>
 /* Move the composer outside the clipped room container, then dock it to the real navigation edge. */
