@@ -2053,7 +2053,7 @@ async function loadNobleVideoUrls(){
 function buildNobleForest(level,withSound=false){
  const tier=Math.max(1,Math.min(5,Number(level)||1));
  const scene=document.createElement("div");scene.className="noble-forest noble-battle-scene";scene.dataset.level=String(tier);
- const video=document.createElement("video");video.className="noble-beast";video.autoplay=true;video.muted=!withSound;video.defaultMuted=!withSound;video.volume=withSound?1:0;video.loop=true;video.playsInline=true;video.preload="auto";video.setAttribute("aria-label","دخولية NOBLE N"+tier);
+ const video=document.createElement("video");video.className="noble-beast";video.autoplay=true;video.muted=!withSound;video.defaultMuted=!withSound;video.volume=withSound?1:0;video.loop=true;video.playsInline=true;video.preload="metadata";video.setAttribute("aria-label","دخولية NOBLE N"+tier);
  const url=nobleVideoUrls[tier];if(url){video.src=url;video.dataset.currentUrl=url;}
  video.playbackRate=1;video.addEventListener("error",()=>{const fallback=nobleVideoFallbackUrls[tier];if(fallback&&!video.dataset.fallbackUsed){video.dataset.fallbackUsed="1";video.src=fallback;video.load();video.play().catch(()=>{video.muted=true;video.defaultMuted=true;video.volume=0;video.play().catch(()=>video.classList.add("video-unavailable"));});}else video.classList.add("video-unavailable");},{once:true});
  scene.addEventListener("pointerdown",()=>video.play().catch(()=>{}));scene.append(video);
@@ -2116,7 +2116,7 @@ function showVipVideoEntrance(person,itemCode){
  const videoUrl=urls[itemCode];if(!videoUrl)return Promise.resolve();
  const fallbackUrl=videoUrl;
  const video=document.createElement("video");
- video.className="room-vip1-tiger-video";video.src=videoUrl;video.autoplay=true;video.muted=false;video.defaultMuted=false;video.volume=1;video.playsInline=true;video.preload="auto";
+ video.className="room-vip1-tiger-video";video.src=videoUrl;video.autoplay=true;video.muted=false;video.defaultMuted=false;video.volume=1;video.playsInline=true;video.preload="metadata";
  video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
  const label=document.createElement("div");label.className="room-vip1-tiger-label";label.textContent=participantLabel(person)+" · VIP "+vipLevel;
  const vip1Style=vipLevel===1;
@@ -2140,7 +2140,7 @@ function showEntryVideoEntrance(person,itemCode){
  const videoUrl=roomEffectVideoUrl("ENTRY"+level+".mp4");
  const fallbackUrl=videoUrl;
  const video=document.createElement("video");
- video.className="room-entry-purchase-video";video.src=videoUrl;video.autoplay=true;video.muted=false;video.defaultMuted=false;video.volume=1;video.playsInline=true;video.preload="auto";
+ video.className="room-entry-purchase-video";video.src=videoUrl;video.autoplay=true;video.muted=false;video.defaultMuted=false;video.volume=1;video.playsInline=true;video.preload="metadata";
  video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
  video.style.cssText="position:fixed;z-index:10080;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,520px);max-height:72dvh;object-fit:contain;pointer-events:none;filter:drop-shadow(0 0 18px #b66aff99)";
  const label=document.createElement("div");label.className="room-entry-purchase-label";label.textContent=participantLabel(person)+" · ENTRY "+level;
