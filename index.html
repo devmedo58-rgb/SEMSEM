@@ -310,6 +310,7 @@ button{cursor:pointer}
   <div class="feature-panel"><div class="feature-icon">🚀</div><h2>Crash</h2><p>ضاعف رهانك مع صعود المضاعف واسحب أرباحك قبل الانفجار.</p><a href="#" onclick="openStandaloneGame('crash');return false">العب من هنا 🚀</a></div>
   <div class="feature-panel"><div class="feature-icon">🎡</div><h2>Lucky Wheel</h2><p>عجلة جوائز عشوائية تكسبك Xcoins من 500 لحد 50,000 كوين.</p><a href="#" onclick="openStandaloneGame('luckywheel');return false">لف العجلة 🎡</a></div>
   <div class="feature-panel"><div class="feature-icon">⭕</div><h2>XO</h2><p>لعبة ذكاء وتحدي بين لاعبين بالتبادل. مين هيعمل 3 علامات الأول؟</p><a href="#" onclick="openStandaloneGame('xo');return false">العب XO ⭕</a></div>
+  <div class="feature-panel"><div class="feature-icon">🐠</div><h2>Fishing Battle</h2><p>صيد سمك أونلاين مع أصحابك أو لاعب عشوائي. كل طلقة بـ1,000 Xcoins.</p><a href="#" onclick="openStandaloneGame('fishing');return false">ابدأ الصيد 🎣</a></div>
  </div>
 </section>
 <section id="messageView" class="tab-view secondary-view" hidden>
@@ -1474,7 +1475,7 @@ function openRoom(roomName){
  document.getElementById("semsemaRoomBubble")?.classList.remove("show");
 }
 async function openStandaloneGame(game){
- if(!["roulette","crash","luckywheel","xo"].includes(game))return;
+ if(!["roulette","crash","luckywheel","xo","fishing"].includes(game))return;
  if(!supabaseClient){openAuth();return;}
  try{
   const {data:{session},error}=await supabaseClient.auth.getSession();
