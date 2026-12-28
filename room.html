@@ -296,6 +296,40 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 .roulette-history-row{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #ffffff18;padding:6px 2px}
 .roulette-win{color:#86e3a6}.roulette-loss{color:#ff9ba8}
 
+/* Crash game */
+.game-picker-overlay,.crash-overlay{display:none;position:fixed;inset:0;align-items:center;justify-content:center;overflow:auto;padding:16px 12px calc(18px + env(safe-area-inset-bottom));background:#05020cf5}
+.game-picker-overlay{z-index:10049}.game-picker-overlay.show,.crash-overlay.show{display:flex}
+.game-picker-card,.crash-card{width:min(500px,100%);max-height:92vh;overflow:auto;border:1px solid #a65be0;border-radius:20px;padding:15px;background:radial-gradient(ellipse at 50% 0,#3b1b55,#160b24 58%,#0c0614);box-shadow:0 15px 55px #000c;color:#f7eaff}
+.game-picker-head,.crash-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#ffd36a;font-size:17px;font-weight:900;margin-bottom:12px}
+.game-picker-close,.crash-close{width:34px;height:34px;border-radius:50%;background:#39204e;border:1px solid #8d36d4;color:#fff;font-size:20px}
+.game-picker-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.game-picker-option{min-height:118px;border:1px solid #8552a7;border-radius:15px;background:linear-gradient(145deg,#29123e,#13091f);color:#fff;padding:14px 8px;font-weight:900;font-size:15px}
+.game-picker-option span{display:block;font-size:34px;margin-bottom:8px}
+.game-picker-option small{display:block;color:#cdb5e2;font-size:10px;font-weight:500;margin-top:5px}
+.crash-balance{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid #a67a36;border-radius:11px;background:#160d20;color:#e8d8f4;font-size:12px}
+.crash-balance strong{color:#ffe18a;font-size:16px;font-variant-numeric:tabular-nums}
+.crash-subtitle{text-align:center;color:#d8c0e9;font-size:11px;margin:10px 0}
+.crash-arena{position:relative;isolation:isolate;overflow:hidden;min-height:205px;margin:10px 0 13px;border:1px solid #69458a;border-radius:16px;background:radial-gradient(ellipse at 15% 100%,#38205a,#100b20 65%,#080612);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.crash-arena:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.28;background-image:linear-gradient(#8f68b4 1px,transparent 1px),linear-gradient(90deg,#8f68b4 1px,transparent 1px);background-size:25px 25px;mask-image:linear-gradient(0deg,#000,transparent 90%)}
+.crash-multiplier{font-size:42px;font-weight:1000;color:#b8ffcf;text-shadow:0 0 22px #5aff9a77;font-variant-numeric:tabular-nums;z-index:1}
+.crash-rocket{position:absolute;left:13%;bottom:16%;font-size:31px;filter:drop-shadow(0 0 10px #ffb65c);transition:left .12s linear,bottom .12s linear;z-index:2}
+.crash-arena.running .crash-rocket{animation:crashRocketPulse .5s ease-in-out infinite alternate}
+.crash-arena.crashed .crash-multiplier{color:#ff7189;text-shadow:0 0 20px #ff345d88}
+.crash-arena.cashed .crash-multiplier{color:#9dffb7}
+@keyframes crashRocketPulse{from{filter:drop-shadow(0 0 5px #ffb65c)}to{filter:drop-shadow(0 0 17px #ff6b4d)}}
+.crash-bet-label{display:block;color:#e7d5f5;font-size:12px;margin:8px 0 6px}
+.crash-bet-input{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #8050a0;background:#10071b;color:#fff;font-size:17px;font-weight:800}
+.crash-quick-bets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:8px 0}
+.crash-quick-bets button{padding:8px 2px;border-radius:8px;background:#2a1640;border:1px solid #71458e;color:#ead8fa;font-size:10px;font-weight:800}
+.crash-action{width:100%;padding:13px;border-radius:12px;margin-top:7px;background:linear-gradient(135deg,#27a95c,#116b3a);color:#fff;font-weight:900;font-size:15px;box-shadow:0 5px 16px #0006}
+.crash-action.cashout{background:linear-gradient(135deg,#e5a72e,#a75a10)}
+.crash-action:disabled{opacity:.55}
+.crash-status{min-height:34px;text-align:center;color:#e8d8f4;font-size:12px;line-height:1.6;margin:9px 0}
+.crash-history{margin-top:10px;font-size:11px;color:#e9d8ff}
+.crash-history-row{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #ffffff18;padding:7px 2px}
+.crash-positive{color:#86e3a6}.crash-negative{color:#ff9ba8}
+
+
 
 .pk-panel{position:static;z-index:auto;left:auto;right:auto;bottom:auto;width:100%;max-width:none;margin:12px 0 4px;background:linear-gradient(145deg,#250b3d,#10051f);border:1px solid #b65cff;border-radius:20px;padding:14px;box-shadow:0 12px 40px #000b,0 0 22px #9b35ff55;display:none}.pk-panel.show{display:block}.pk-head{display:flex;justify-content:space-between;align-items:center;font-weight:900;color:#ffd36a;font-size:18px}.pk-close{background:#35144e;border-radius:10px;padding:6px 11px}.pk-selects{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.pk-selects select{min-width:0;width:100%;background:#1c0b2d;color:#fff;border:1px solid #75409b;border-radius:10px;padding:10px}.pk-versus{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center;margin:12px 0}.pk-player{background:#190a2a;border:1px solid #75409b;border-radius:14px;padding:12px 5px;min-width:0}.pk-player b{display:block;overflow-wrap:anywhere}.pk-score{font-size:22px;color:#ffd36a;font-weight:900;margin-top:5px}.pk-timer{text-align:center;font-size:25px;font-weight:900;color:#ffcf58;letter-spacing:1px}.pk-actions{display:flex;gap:8px}.pk-actions button{flex:1;padding:11px;border-radius:12px;background:linear-gradient(90deg,#8d28d8,#d13acb);font-weight:800}.pk-actions .pk-end{background:#6c1e38}.pk-note{font-size:11px;color:#d8b8ef;text-align:center;margin-top:8px}
 .voice-effect-overlay{display:none;position:fixed;inset:0;z-index:10030;background:#05020cf2;padding:18px 12px;align-items:center;justify-content:center}
@@ -968,6 +1002,16 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 </head>
 <body>
 
+<div class="game-picker-overlay" id="gamePickerOverlay" aria-hidden="true">
+ <section class="game-picker-card">
+  <div class="game-picker-head"><span>🎮 Game Center</span><button type="button" class="game-picker-close" id="gamePickerClose">×</button></div>
+  <div class="game-picker-options">
+   <button type="button" class="game-picker-option" data-open-game="roulette"><span>🎰</span>Roulette<small>الروليت الأوروبي</small></button>
+   <button type="button" class="game-picker-option" data-open-game="crash"><span>🚀</span>Crash<small>اسحب قبل الانفجار</small></button>
+  </div>
+ </section>
+</div>
+
 <div class="roulette-overlay" id="rouletteOverlay" aria-hidden="true">
  <section class="roulette-card">
   <div class="roulette-head"><span>🎰 Roulette – الروليت الأوروبي</span><button type="button" class="roulette-close" id="rouletteClose">×</button></div>
@@ -1001,6 +1045,27 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
   <button type="button" class="roulette-play" id="roulettePlay">🎯 لف العجلة</button>
   <div class="roulette-rules"><b>المكافآت:</b> اللون أو فردي/زوجي أو النصف = 2× إجمالي الرهان، الدستة = 3×، الرقم المحدد أو الصفر = 36×. الصفر يخسر رهانات اللون والفردي/الزوجي والنصف والدستات. النتيجة عشوائية، والحد الأقصى للرهان 1,000,000 كوين.</div>
   <div class="roulette-history" id="rouletteHistory"><b>📜 آخر جولاتك</b><div class="nav-muted">لسه مفيش جولات.</div></div>
+ </section>
+</div>
+
+<div class="crash-overlay" id="crashOverlay" aria-hidden="true">
+ <section class="crash-card">
+  <div class="crash-head"><span>🚀 Crash – اسحب قبل الانفجار</span><button type="button" class="crash-close" id="crashClose">×</button></div>
+  <div class="crash-balance"><span>💰 رصيدك الحالي</span><strong id="crashBalance">0</strong><span>Xcoins</span></div>
+  <p class="crash-subtitle">ابدأ الرهان وشوف المضاعف بيزيد — اسحب أرباحك قبل الانفجار 💜</p>
+  <div class="crash-arena" id="crashArena"><div class="crash-multiplier" id="crashMultiplier">1.00x</div><div class="crash-rocket" id="crashRocket">🚀</div></div>
+  <label class="crash-bet-label" for="crashBet">قيمة الرهان (من 10 إلى 1,000,000 Xcoins)</label>
+  <input class="crash-bet-input" id="crashBet" type="number" inputmode="numeric" min="10" max="1000000" step="10" value="100">
+  <div class="crash-quick-bets" id="crashQuickBets">
+   <button type="button" data-crash-bet="100">100</button>
+   <button type="button" data-crash-bet="1000">1K</button>
+   <button type="button" data-crash-bet="10000">10K</button>
+   <button type="button" data-crash-bet="100000">100K</button>
+   <button type="button" data-crash-bet="1000000">1M</button>
+  </div>
+  <button type="button" class="crash-action" id="crashAction">🚀 ابدأ الجولة</button>
+  <div class="crash-status" id="crashStatus" aria-live="polite">اختار رهانك واضغط ابدأ الجولة.</div>
+  <div class="crash-history" id="crashHistory"><b>📜 آخر جولاتك</b><div class="nav-muted">لسه مفيش جولات.</div></div>
  </section>
 </div>
 
@@ -1311,13 +1376,13 @@ function renderCoinHistory(items=[]){
  if(!items.length){box.insertAdjacentHTML("beforeend","<p>لا توجد عمليات بعد.</p>");return;}
  items.forEach(item=>{
   const p=document.createElement("p"),amount=Math.abs(Number(item.amount)||0).toLocaleString("en-US");
-  const label=item.kind==="gift"?"🎁 إرسال هدية":item.kind==="transfer_in"?"📥 استلام تحويل":item.kind==="demo_topup"?"🎉 شحن باقة تجريبية":item.kind==="roulette_bet"?"🎰 رهان Roulette":item.kind==="roulette_win"?"🏆 مكسب Roulette":item.kind==="red_envelope_send"?"🧧 رمي صندوق العملات":item.kind==="red_envelope_claim"?"🎉 فتح صندوق العملات":item.kind==="red_envelope_refund"?"↩️ استرداد صندوق العملات":"📤 تحويل كوينز";
+  const label=item.kind==="gift"?"🎁 إرسال هدية":item.kind==="transfer_in"?"📥 استلام تحويل":item.kind==="demo_topup"?"🎉 شحن باقة تجريبية":item.kind==="roulette_bet"?"🎰 رهان Roulette":item.kind==="roulette_win"?"🏆 مكسب Roulette":item.kind==="crash_bet"?"🚀 رهان Crash":item.kind==="crash_win"?"🏆 مكسب Crash":item.kind==="red_envelope_send"?"🧧 رمي صندوق العملات":item.kind==="red_envelope_claim"?"🎉 فتح صندوق العملات":item.kind==="red_envelope_refund"?"↩️ استرداد صندوق العملات":"📤 تحويل كوينز";
   const date=item.created_at?new Date(item.created_at).toLocaleString("ar-EG"):"";
   p.textContent=label+" – "+amount+" كوين "+date;box.append(p);
  });
 }
 function updateRouletteBalance(){const el=document.getElementById("rouletteBalance");if(el)el.textContent=Number(balance||0).toLocaleString("en-US");}
-function updateWallet(){updateRouletteBalance();document.getElementById("coinBalance").textContent=String(balance);const coinTopEl=document.getElementById("coinTop");if(coinTopEl)coinTopEl.textContent=String(balance);const transferSection=document.getElementById("coinTransferSection");if(transferSection)transferSection.style.display=Number(balance)>=20000000?"":"none";}
+function updateWallet(){updateRouletteBalance();updateCrashBalance();document.getElementById("coinBalance").textContent=String(balance);const coinTopEl=document.getElementById("coinTop");if(coinTopEl)coinTopEl.textContent=String(balance);const transferSection=document.getElementById("coinTransferSection");if(transferSection)transferSection.style.display=Number(balance)>=20000000?"":"none";}
 function saveWallet(){updateWallet();publishMyBalance();}
 async function claimCoins(amount){
  if(!joined||!room){updateStatus("ادخل الغرفة الأول عشان تستلم الباقة");return;}
@@ -1652,6 +1717,82 @@ async function playRouletteRound(){
  finally{rouletteBusy=false;button.disabled=false;button.textContent="🎯 لف العجلة";}
 }
 document.getElementById("roulettePlay").addEventListener("click",playRouletteRound);
+
+const gamePickerOverlay=document.getElementById("gamePickerOverlay");
+const crashOverlay=document.getElementById("crashOverlay");
+const crashArena=document.getElementById("crashArena");
+let crashActiveRound=null,crashAnimationFrame=null,crashBusy=false,crashClockOffset=0;
+const crashRecent=[];
+function updateCrashBalance(){const el=document.getElementById("crashBalance");if(el)el.textContent=Number(balance||0).toLocaleString("en-US");}
+function openGameCenter(){if(!joined){updateStatus("ادخل الغرفة الأول عشان تلعب");return;}gamePickerOverlay.classList.add("show");gamePickerOverlay.setAttribute("aria-hidden","false");}
+function closeGameCenter(){gamePickerOverlay.classList.remove("show");gamePickerOverlay.setAttribute("aria-hidden","true");}
+document.getElementById("gamePickerClose").addEventListener("click",closeGameCenter);
+gamePickerOverlay.addEventListener("click",e=>{if(e.target===gamePickerOverlay)closeGameCenter();});
+gamePickerOverlay.addEventListener("click",e=>{const btn=e.target.closest("[data-open-game]");if(!btn)return;const game=btn.dataset.openGame;closeGameCenter();if(game==="crash")openCrash();else openRoulette();});
+function openCrash(){
+ if(!joined){updateStatus("ادخل الغرفة الأول عشان تلعب Crash");return;}
+ updateCrashBalance();crashOverlay.classList.add("show");crashOverlay.setAttribute("aria-hidden","false");
+ if(crashActiveRound){document.getElementById("crashBet").disabled=true;setCrashActionMode(true);startCrashAnimation();}
+ else{document.getElementById("crashBet").disabled=false;setCrashActionMode(false);}
+}
+function closeCrash(){crashOverlay.classList.remove("show");crashOverlay.setAttribute("aria-hidden","true");stopCrashAnimation();}
+document.getElementById("crashClose").addEventListener("click",closeCrash);
+crashOverlay.addEventListener("click",e=>{if(e.target===crashOverlay)closeCrash();});
+document.getElementById("crashQuickBets").addEventListener("click",e=>{const btn=e.target.closest("[data-crash-bet]");if(!btn||crashActiveRound||crashBusy)return;document.getElementById("crashBet").value=btn.dataset.crashBet;});
+function setCrashActionMode(active){const button=document.getElementById("crashAction");button.classList.toggle("cashout",active);button.textContent=active?"💰 اسحب أرباحك الآن":"🚀 ابدأ الجولة";}
+function stopCrashAnimation(){if(crashAnimationFrame)cancelAnimationFrame(crashAnimationFrame);crashAnimationFrame=null;crashArena.classList.remove("running");}
+function startCrashAnimation(){
+ stopCrashAnimation();if(!crashActiveRound)return;crashArena.classList.remove("crashed","cashed");crashArena.classList.add("running");
+ const tick=()=>{
+  if(!crashActiveRound||!crashOverlay.classList.contains("show")){crashAnimationFrame=null;return;}
+  const now=Date.now()+crashClockOffset;
+  const elapsed=Math.max(0,(now-crashActiveRound.startedAt)/1000);
+  const multiplier=Math.exp(elapsed*0.12);
+  const shown=Math.min(100,Math.floor(multiplier*100)/100);
+  document.getElementById("crashMultiplier").textContent=shown.toFixed(2)+"x";
+  const travel=Math.min(76,Math.max(0,Math.log(Math.max(1,shown))*15));
+  const rocket=document.getElementById("crashRocket");rocket.style.left=(12+travel)+"%";rocket.style.bottom=(13+travel*.58)+"%";
+  crashAnimationFrame=requestAnimationFrame(tick);
+ };
+ tick();
+}
+function renderCrashHistory(){
+ const box=document.getElementById("crashHistory");box.innerHTML="<b>📜 آخر جولاتك</b>";
+ if(!crashRecent.length){box.insertAdjacentHTML("beforeend",'<div class="nav-muted">لسه مفيش جولات.</div>');return;}
+ crashRecent.slice(0,5).forEach(item=>{const row=document.createElement("div");row.className="crash-history-row";const left=document.createElement("span");left.textContent=item.stake.toLocaleString("en-US")+" كوين • "+item.multiplier.toFixed(2)+"x";const right=document.createElement("b");right.className=item.won?"crash-positive":"crash-negative";right.textContent=item.won?"+"+item.profit.toLocaleString("en-US"):"-"+item.stake.toLocaleString("en-US");row.append(left,right);box.append(row);});
+}
+async function playCrashRound(){
+ if(crashBusy)return;
+ if(!joined||!currentUser){updateStatus("سجل دخولك وادخل الغرفة الأول");return;}
+ crashBusy=true;const button=document.getElementById("crashAction");button.disabled=true;
+ try{
+  if(!crashActiveRound){
+   const amount=Number(document.getElementById("crashBet").value);
+   if(!Number.isSafeInteger(amount)||amount<10||amount>1000000)throw new Error("اختار رهان من 10 إلى 1,000,000 كوين");
+   document.getElementById("crashStatus").textContent="جاري تجهيز الجولة...";
+   const result=await callWallet("crash_start",{roundId:crypto.randomUUID(),amount});
+   balance=Number(result.balance)||0;saveWallet();
+   if(result.crashed||!result.active){document.getElementById("crashStatus").textContent="💥 الجولة السابقة انفجرت قبل ما ترجع لها. ابدأ جولة جديدة.";crashArena.classList.add("crashed");document.getElementById("crashMultiplier").textContent="💥";return;}
+   crashActiveRound={id:result.roundId,stake:Number(result.stake),startedAt:new Date(result.startedAt).getTime()};
+   crashClockOffset=new Date(result.serverNow).getTime()-Date.now();
+   document.getElementById("crashBet").disabled=true;setCrashActionMode(true);
+   document.getElementById("crashStatus").textContent="🚀 المضاعف بيزيد! اسحب قبل الانفجار.";
+   startCrashAnimation();
+   return;
+  }
+  const result=await callWallet("crash_cashout",{roundId:crashActiveRound.id});
+  balance=Number(result.balance)||0;saveWallet();await loadWalletHistory();
+  stopCrashAnimation();crashArena.classList.remove("running");crashArena.classList.toggle("crashed",!!result.crashed);crashArena.classList.toggle("cashed",!result.crashed);
+  const multiplier=Number(result.multiplier)||1,stake=crashActiveRound.stake,payout=Number(result.payout)||0,profit=Number(result.profit)||0;
+  document.getElementById("crashMultiplier").textContent=result.crashed?"💥 "+multiplier.toFixed(2)+"x":multiplier.toFixed(2)+"x";
+  document.getElementById("crashStatus").textContent=result.crashed?"انفجرت قبل السحب — خسرت "+stake.toLocaleString("en-US")+" Xcoins. حظ أوفر!":"🎉 سحبت أرباحك عند "+multiplier.toFixed(2)+"x — رجعلك "+payout.toLocaleString("en-US")+" Xcoins (صافي المكسب "+profit.toLocaleString("en-US")+")";
+  crashRecent.unshift({stake,multiplier,won:!result.crashed,profit});renderCrashHistory();
+  crashActiveRound=null;document.getElementById("crashBet").disabled=false;setCrashActionMode(false);
+ }catch(error){document.getElementById("crashStatus").textContent="تعذر تشغيل Crash: "+(error?.message||"حاول تاني");updateStatus(error?.message||"تعذر تشغيل Crash");}
+ finally{crashBusy=false;button.disabled=false;}
+}
+document.getElementById("crashAction").addEventListener("click",playCrashRound);
+
 
 let leaderboardRefreshTimer=null;
 let leaderboardLoadVersion=0;
@@ -3704,7 +3845,7 @@ document.getElementById("roomToolsGrid")?.addEventListener("click",async e=>{con
  if(tool==="kick-record"){await openKickRecord();return;}
   if(tool==="pk"){pkShowPanel();return;}
  if(tool==="red-envelope"){closeRoomTools();openRedEnvelopeModal();return;}
- if(tool==="games"){closeRoomTools();openRoulette();return;}
+ if(tool==="games"){closeRoomTools();openGameCenter();return;}
  if(tool==="share"){const url=location.href;try{if(navigator.share)await navigator.share({title:"SemsemA Chat",text:"تعالى ادخل الروم معانا 💜",url});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);updateStatus("تم نسخ رابط الغرفة");}else updateStatus("رابط الغرفة: "+url);}catch(err){if(err?.name!=="AbortError")updateStatus("تعذر مشاركة الرابط");}return;}
  if(tool==="sound"){const muted=btn.dataset.muted==="1";const next=!muted;btn.dataset.muted=next?"1":"0";document.getElementById("roomSoundLabel").textContent=next?"Sound Off":"Sound On";if(room){participants().forEach(person=>{if(person===room.localParticipant)return;person.getTrackPublications().forEach(pub=>{if(pub.kind==="audio"&&pub.track?.setVolume)pub.track.setVolume(next?0:1);});});}updateStatus(next?"تم كتم صوت الغرفة على جهازك":"تم تشغيل صوت الغرفة على جهازك");return;}
  if(tool==="voice-effect"){closeRoomTools();openVoiceEffectPanel();return;}
