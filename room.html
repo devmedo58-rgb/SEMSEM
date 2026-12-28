@@ -1798,7 +1798,7 @@ document.getElementById("luckyWheelPlay")?.addEventListener("click",playLuckyWhe
 const xoOverlay=document.getElementById("xoOverlay");
 let xoCells=Array(9).fill(""),xoTurn="X",xoFinished=false,xoWins={X:0,O:0},xoDraws=0;
 let xoLobbyChannel=null,xoMatchChannel=null,xoMyName="لاعب",xoMyAvatar="",xoPlayers=new Map(),xoPendingInvite=null,xoOutgoingInvite=null,xoMatch=null,xoReadyUsers=new Set(),xoReadyTimer=null,xoMatchStarted=false;
-const xoWinsLines=[[0,1,2],[3,4,5],[6,7,8],[0,4,8],[2,4,6]];
+const xoWinsLines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 function xoSend(channel,event,payload){if(!channel)return Promise.resolve();return channel.send({type:"broadcast",event,payload});}
 function renderXO(){
  document.querySelectorAll("[data-xo-cell]").forEach((button,index)=>{button.textContent=xoCells[index]==="X"?"×":xoCells[index]==="O"?"○":"";button.classList.toggle("x",xoCells[index]==="X");button.classList.toggle("o",xoCells[index]==="O");button.disabled=!xoMatchStarted||xoFinished||!!xoCells[index]||xoTurnUserId()!==currentUser?.id;});
@@ -1860,7 +1860,7 @@ async function xoJoinMatch(){
  channel.on("broadcast",{event:"xo_move_request"},async({payload})=>{if(!xoMatch?.isHost||!xoMatchStarted||xoFinished||payload?.playerId!==xoMatch.guestId||xoTurnUserId()!==payload.playerId)return;await xoApplyHostMove(Number(payload.index),payload.playerId);});
  channel.on("broadcast",{event:"xo_rematch_request"},async({payload})=>{if(!xoMatch?.isHost||payload?.playerId!==xoMatch.guestId)return;xoCells=Array(9).fill("");xoTurn="X";xoFinished=false;await xoHostPublishState();});
  channel.on("broadcast",{event:"xo_leave"},({payload})=>{if(payload?.playerId&&payload.playerId!==currentUser.id){xoSetStatus("الخصم غادر المباراة.");xoMatchStarted=false;xoFinished=true;renderXO();}});
- channel.subscribe(async status=>{if(status==="SUBSCRIBED"&&xoMatchChannel===channel){xoReadyUsers.add(currentUser.id);for(let n=0;n<8&&!xoMatchStarted;n++){await xoSend(channel,"xo_ready",{userId:currentUser.id});await new Promise(resolve=>setTimeout(resolve,450));}if(!xoMatchStarted)xoSetStatus("اتصلنا — مستنيين تأكيد اتصال الخصم...");}});
+ channel.subscribe(async status=>{if(status==="SUBSCRIBED"&&xoMatchChannel===channel){xoReadyUsers.add(currentUser.id);if(xoLobbyChannel)try{await xoLobbyChannel.track({userId:currentUser.id,displayName:xoMyName,avatarUrl:xoMyAvatar,status:"playing",updatedAt:new Date().toISOString()});}catch{}for(let n=0;n<8&&!xoMatchStarted;n++){await xoSend(channel,"xo_ready",{userId:currentUser.id});await new Promise(resolve=>setTimeout(resolve,450));}if(!xoMatchStarted)xoSetStatus("اتصلنا — مستنيين تأكيد اتصال الخصم...");}});
 }
 async function xoApplyHostMove(index,playerId){
  if(!Number.isInteger(index)||index<0||index>8||xoCells[index]||xoFinished||playerId!==xoTurnUserId())return;
@@ -1882,7 +1882,7 @@ async function xoStopLobby(){
  xoLobbyChannel=null;xoPlayers.clear();renderXOLobbyPlayers();
 }
 async function openXO(){xoOverlay.classList.add("show");xoOverlay.setAttribute("aria-hidden","false");xoShowMatch(false);xoSetStatus("جاري البحث عن لاعبين أونلاين...");await xoStartLobby();}
-async function closeXO(){if(xoMatch)await xoLeaveMatch();await xoStopLobby();xoOverlay.classList.remove("show");xoOverlay.setAttribute("aria-hidden","true");notifyParentGameClosed();}
+async function closeXO(){if(xoOutgoingInvite&&xoLobbyChannel)await xoSend(xoLobbyChannel,"xo_cancel",{matchId:xoOutgoingInvite.matchId,toUserId:xoOutgoingInvite.toUserId});xoOutgoingInvite=null;if(xoMatch)await xoLeaveMatch();if(xoPendingInvite&&xoLobbyChannel)await xoSend(xoLobbyChannel,"xo_decline",{matchId:xoPendingInvite.matchId,toUserId:xoPendingInvite.fromUserId});xoPendingInvite=null;await xoStopLobby();xoOverlay.classList.remove("show");xoOverlay.setAttribute("aria-hidden","true");notifyParentGameClosed();}
 document.getElementById("xoClose").addEventListener("click",closeXO);
 xoOverlay.addEventListener("click",event=>{if(event.target===xoOverlay)closeXO();});
 document.getElementById("xoAccept").addEventListener("click",()=>xoRespondInvite(true));
