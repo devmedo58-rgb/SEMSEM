@@ -1351,6 +1351,56 @@ body{background:#080411!important;background-image:radial-gradient(ellipse at 50
  #seats[data-seat-count="20"] .seat .seat-lock-icon{transform:translate(-50%,-36%) scale(.82)!important}
 }
 </style>
+
+<style id="semsema-fixed-room-canvas-720x1448-v1">
+html,body{width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important}
+body{position:relative!important;background:#10051f!important}
+.app{
+ position:absolute!important;left:50%!important;top:0!important;
+ width:720px!important;max-width:none!important;height:1448px!important;min-height:1448px!important;
+ margin:0!important;padding:12px 14px 110px!important;box-sizing:border-box!important;
+ overflow:hidden!important;transform:translateX(-50%) scale(var(--room-canvas-scale,1))!important;
+ transform-origin:top center!important;zoom:1!important;
+}
+.app .top{padding:7px 2px!important;gap:8px!important}
+.app .logo{width:46px!important;height:46px!important;flex:0 0 46px!important;font-size:inherit!important}
+.app .brand b{font-size:16px!important}.app .brand small{font-size:11px!important}
+.app .round{width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;font-size:17px!important}
+.app .stats{gap:6px!important;margin:9px 0!important}
+.app .stats .pill{padding:7px 10px!important;font-size:13px!important}
+.app .seats{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:12px 7px!important;padding:14px 7px 16px!important;margin:10px 0 14px!important}
+.app .seat .avatar,.app .seat:not(.occupied) .avatar{width:66px!important;height:66px!important}
+.app .seat-name{font-size:11px!important;line-height:normal!important;margin:8px auto 0!important;padding:4px 3px!important}
+.app .feed{margin:12px 0!important;padding:8px!important;min-height:44px!important;font-size:12px!important}
+.app .feed p{font-size:12px!important;margin:4px 0!important}
+.app .controls{position:fixed!important;left:50%!important;right:auto!important;bottom:92px!important;transform:translateX(-50%)!important;width:720px!important;max-width:none!important;margin:0!important;gap:9px!important;z-index:7!important}
+.app .controls .main-btn,.app .controls .gift-box-launch{min-height:46px!important;padding:13px 8px!important;font-size:14px!important}
+.app #chatInputDock{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:52px!important;width:720px!important;margin:0!important;transform:none!important;z-index:20!important}
+.app #chatInputBar.chat-input{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;width:100%!important;margin:0!important;padding:6px!important;gap:7px!important}
+.app #chatInputBar input{min-height:42px!important;padding:11px!important;font-size:14px!important}
+.app #chatInputBar button{min-height:42px!important;padding:0 16px!important;font-size:14px!important}
+.app .bottom{position:fixed!important;left:0!important;right:0!important;bottom:0!important;transform:none!important;width:720px!important;max-width:none!important;margin:0!important;padding:9px 4px calc(9px + env(safe-area-inset-bottom))!important;z-index:21!important}
+.app .bottom button{font-size:10px!important;padding:3px 1px!important}
+.app .bottom b{font-size:19px!important;margin-bottom:3px!important}
+</style>
+<script>
+(function(){
+ const canvasW=720,canvasH=1448,app=document.querySelector('.app');
+ if(!app)return;
+ function fitRoomCanvas(){
+   const vw=document.documentElement.clientWidth||window.innerWidth;
+   const vh=window.innerHeight||document.documentElement.clientHeight;
+   const scale=Math.min(vw/canvasW,vh/canvasH);
+   document.documentElement.style.setProperty('--room-canvas-scale',String(scale));
+   app.style.setProperty('--room-canvas-scale',String(scale));
+ }
+ fitRoomCanvas();
+ window.addEventListener('resize',fitRoomCanvas,{passive:true});
+ window.addEventListener('orientationchange',()=>setTimeout(fitRoomCanvas,120),{passive:true});
+ if(window.visualViewport)window.visualViewport.addEventListener('resize',fitRoomCanvas,{passive:true});
+})();
+</script>
+
 </head>
 <body>
 
@@ -4544,13 +4594,13 @@ if(standaloneGameMode){
   const nav=document.querySelector("nav.bottom");
   if(!dock||!composer||!nav)return;
   /* .app has overflow:hidden; a fixed descendant is clipped there on Android Chrome. */
-  if(dock.parentElement!==document.body)document.body.appendChild(dock);
+  /* Keep the composer inside the fixed 720x1448 room canvas so it scales with the room. */
   dock.style.setProperty("position","fixed","important");
   dock.style.setProperty("left","50%","important");
   dock.style.setProperty("right","auto","important");
   dock.style.setProperty("top","auto","important");
   dock.style.setProperty("transform","translateX(-50%)","important");
-  dock.style.setProperty("width","min(506px,calc(100% - 14px))","important");
+  dock.style.setProperty("width","720px","important");
   dock.style.setProperty("margin","0","important");
   dock.style.setProperty("padding","0","important");
   dock.style.setProperty("background","transparent","important");
@@ -4565,8 +4615,7 @@ if(standaloneGameMode){
   composer.style.setProperty("margin","0","important");
   composer.style.setProperty("z-index","20","important");
   function syncComposerToNavigation(){
-    const navTop=nav.getBoundingClientRect().top;
-    dock.style.setProperty("bottom",Math.max(0,window.innerHeight-navTop)+"px","important");
+    dock.style.setProperty("bottom","52px","important");
   }
   syncComposerToNavigation();
   window.addEventListener("resize",syncComposerToNavigation,{passive:true});
