@@ -258,6 +258,11 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 /* Lucky Wheel */
 .lucky-wheel-overlay{display:none;position:fixed;inset:0;z-index:2147483005;background:#05020cf7;padding:14px 10px calc(18px + env(safe-area-inset-bottom));overflow:auto;align-items:center;justify-content:center}.lucky-wheel-overlay.show{display:flex}.lucky-wheel-card{width:min(470px,100%);max-height:92vh;overflow:auto;border:1px solid #d7a84d;border-radius:20px;padding:14px;background:radial-gradient(ellipse at 50% 0,#4a235c,#160b24 58%,#0c0614);box-shadow:0 15px 55px #000c}.lucky-wheel-head{display:flex;align-items:center;justify-content:space-between;color:#ffe18a;font-weight:900;font-size:17px;margin-bottom:8px}.lucky-wheel-close{width:32px;height:32px;border-radius:50%;background:#39204e;border:1px solid #8d36d4;color:#fff;font-size:20px}.lucky-wheel-balance{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;padding:10px 12px;border:1px solid #b58a30;border-radius:11px;background:#100b19;color:#eadcf5;font-size:12px}.lucky-wheel-balance strong{color:#ffe18a;font-size:16px;font-variant-numeric:tabular-nums}.lucky-wheel-subtitle{text-align:center;color:#e3ccef;font-size:11px;margin:8px 0 12px}.lucky-wheel-stage{position:relative;display:grid;place-items:center;margin:12px auto 16px;padding-top:8px}.lucky-wheel-pointer{position:absolute;top:0;z-index:3;width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:25px solid #fff0a2;filter:drop-shadow(0 3px 4px #000)}.lucky-wheel-disc{width:min(264px,72vw);height:min(264px,72vw);border-radius:50%;border:9px solid #e6bd60;box-shadow:0 0 0 5px #56331d,0 0 28px #ffce5c88;position:relative;background:conic-gradient(#a51f45 0deg 45deg,#21172e 45deg 90deg,#c17a23 90deg 135deg,#1b654d 135deg 180deg,#a51f45 180deg 225deg,#29213b 225deg 270deg,#c17a23 270deg 315deg,#1b654d 315deg 360deg);transition:transform 3.8s cubic-bezier(.12,.72,.08,1);display:grid;place-items:center}.lucky-wheel-disc:before{content:"";position:absolute;inset:8px;border:2px solid #ffe49a;border-radius:50%;pointer-events:none}.lucky-wheel-disc:after{content:"";position:absolute;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff0a8,#a66a1d 60%,#512d17);border:4px solid #ffe4a0;box-shadow:0 2px 10px #0009}.lucky-wheel-disc span{position:absolute;z-index:1;color:#fff;text-shadow:0 2px 4px #000;font-size:11px;font-weight:900;text-align:center;width:65px;left:calc(50% - 32px);top:calc(50% - 8px);transform-origin:32px 8px}.lucky-wheel-disc span:nth-child(1){transform:rotate(22.5deg) translateY(-91px)}.lucky-wheel-disc span:nth-child(2){transform:rotate(67.5deg) translateY(-91px)}.lucky-wheel-disc span:nth-child(3){transform:rotate(112.5deg) translateY(-91px)}.lucky-wheel-disc span:nth-child(4){transform:rotate(157.5deg) translateY(-91px)}.lucky-wheel-disc span:nth-child(5){transform:rotate(202.5deg) translateY(-91px)}.lucky-wheel-disc span:nth-child(6){transform:rotate(247.5deg) translateY(-91px)}.lucky-wheel-disc span:nth-child(7){transform:rotate(292.5deg) translateY(-91px)}.lucky-wheel-disc span:nth-child(8){transform:rotate(337.5deg) translateY(-91px)}.lucky-wheel-play{width:100%;margin-top:8px;padding:13px;border-radius:13px;background:linear-gradient(135deg,#d9a83f,#87511c);color:#fff;font-weight:900;font-size:15px;box-shadow:0 5px 16px #0007}.lucky-wheel-play:disabled{opacity:.55}.lucky-wheel-result{min-height:56px;margin:10px 0;padding:11px;border:1px solid #9b6ac0;border-radius:12px;background:#0d0717;color:#f4e6ff;text-align:center;font-size:13px}.lucky-wheel-result b{display:block;color:#ffe18a;font-size:17px;margin-bottom:3px}.lucky-wheel-prizes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}.lucky-wheel-prizes span{padding:7px 3px;border:1px solid #76518f;border-radius:9px;background:#21132e;color:#eadcf5;text-align:center;font-size:10px;font-weight:800}.lucky-wheel-note{text-align:center;color:#bfa8d1;font-size:10px;margin:8px 0}
 
+/* XO Game Center */
+.xo-overlay{display:none;position:fixed;inset:0;z-index:2147483005;background:#05020cf5;padding:14px 10px calc(18px + env(safe-area-inset-bottom));overflow:auto;align-items:center;justify-content:center}
+.xo-overlay.show{display:flex}.xo-card{width:min(440px,100%);border:1px solid #b66cff;border-radius:20px;padding:16px;background:radial-gradient(ellipse at 50% 0,#422052,#160b24 60%,#0c0614);box-shadow:0 15px 55px #000c}
+.xo-head{display:flex;align-items:center;justify-content:space-between;color:#ffe18a;font-size:18px;font-weight:900}.xo-close{width:34px;height:34px;border-radius:50%;background:#39204e;font-size:20px}
+.xo-sub{text-align:center;color:#d9c1ef;font-size:12px;margin:9px 0 14px}.xo-score{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.xo-player{padding:10px;border:1px solid #65427e;border-radius:12px;background:#170d25;text-align:center;color:#e8d8f5;font-size:12px}.xo-player.active{border-color:#ffd36a;box-shadow:0 0 12px #ffc94a55}.xo-player b{display:block;font-size:24px;margin-bottom:3px}.xo-board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(310px,88vw);margin:14px auto}.xo-cell{aspect-ratio:1;border:1px solid #8d55b4;border-radius:15px;background:linear-gradient(145deg,#29143e,#10091b);font-size:clamp(38px,13vw,58px);font-weight:950;color:#fff;box-shadow:inset 0 0 14px #0006}.xo-cell:disabled{opacity:1}.xo-cell.x{color:#6be4ff;text-shadow:0 0 14px #26cfff}.xo-cell.o{color:#ff8be8;text-shadow:0 0 14px #ff4bd5}.xo-status{text-align:center;min-height:42px;padding:11px;border:1px solid #694487;border-radius:12px;background:#10091a;color:#ffe5a0;font-weight:800;font-size:14px}.xo-actions{display:flex;gap:8px;margin-top:12px}.xo-actions button{flex:1;padding:12px;border-radius:12px;background:linear-gradient(135deg,#922bdb,#4b176e);font-weight:800}.xo-actions .secondary{background:#21132e;border:1px solid #75459a}
 /* Roulette Game Center */
 .roulette-overlay{display:none;position:fixed;inset:0;z-index:2147483003;background:#05020cf5;padding:14px 10px calc(18px + env(safe-area-inset-bottom));overflow:auto;align-items:center;justify-content:center}
 .roulette-overlay.show{display:flex}
@@ -1014,6 +1019,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
    <button type="button" class="game-picker-option" data-open-game="roulette"><span>🎰</span>Roulette<small>الروليت الأوروبي</small></button>
    <button type="button" class="game-picker-option" data-open-game="crash"><span>🚀</span>Crash<small>اسحب قبل الانفجار</small></button>
    <button type="button" class="game-picker-option" data-open-game="luckywheel"><span>🎡</span>Lucky Wheel<small>لف العجلة واكسب Xcoins</small></button>
+   <button type="button" class="game-picker-option" data-open-game="xo"><span>⭕</span>XO<small>تحدي بين لاعبين</small></button>
   </div>
  </section>
 </div>
@@ -1029,6 +1035,19 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 <button type="button" class="lucky-wheel-play" id="luckyWheelPlay">🎡 لف العجلة — 1,000 Xcoins</button>
 <p class="lucky-wheel-note">الجوائز عشوائية ويحددها السيرفر — العملات افتراضية داخل التطبيق فقط.</p>
 <div class="game-players" id="luckywheelPlayers"><div class="game-players-head"><span>👥 اللاعبون الآن</span><span class="game-players-count" id="luckywheelPlayersCount">0</span></div><div class="game-players-list" id="luckywheelPlayersList"><div class="game-players-empty">جاري الاتصال باللاعبين...</div></div></div>
+</section></div>
+
+<div class="xo-overlay" id="xoOverlay" aria-hidden="true"><section class="xo-card">
+ <div class="xo-head"><span>⭕ XO — تحدي الأصدقاء</span><button type="button" class="xo-close" id="xoClose">×</button></div>
+ <p class="xo-sub">العبوا بالتبادل على نفس الجهاز — أول واحد يعمل 3 علامات يكسب 💜</p>
+ <div class="xo-score"><div class="xo-player active" id="xoPlayerX"><b>❌ X</b>اللاعب الأول</div><div class="xo-player" id="xoPlayerO"><b>⭕ O</b>اللاعب الثاني</div></div>
+ <div class="xo-board" id="xoBoard" role="group" aria-label="لوحة XO">
+  <button class="xo-cell" data-xo-cell="0" aria-label="مربع 1"></button><button class="xo-cell" data-xo-cell="1" aria-label="مربع 2"></button><button class="xo-cell" data-xo-cell="2" aria-label="مربع 3"></button>
+  <button class="xo-cell" data-xo-cell="3" aria-label="مربع 4"></button><button class="xo-cell" data-xo-cell="4" aria-label="مربع 5"></button><button class="xo-cell" data-xo-cell="5" aria-label="مربع 6"></button>
+  <button class="xo-cell" data-xo-cell="6" aria-label="مربع 7"></button><button class="xo-cell" data-xo-cell="7" aria-label="مربع 8"></button><button class="xo-cell" data-xo-cell="8" aria-label="مربع 9"></button>
+ </div>
+ <div class="xo-status" id="xoStatus" aria-live="polite">دور اللاعب الأول ❌</div>
+ <div class="xo-actions"><button type="button" id="xoReset">🔄 جولة جديدة</button><button type="button" class="secondary" id="xoClearScore">تصفير النتيجة</button></div>
 </section></div>
 
 <div class="roulette-overlay" id="rouletteOverlay" aria-hidden="true">
@@ -1770,6 +1789,28 @@ async function playLuckyWheel(){
 }
 document.getElementById("luckyWheelPlay")?.addEventListener("click",playLuckyWheel);
 
+const xoOverlay=document.getElementById("xoOverlay");
+let xoCells=Array(9).fill(""),xoTurn="X",xoFinished=false,xoWins={X:0,O:0},xoDraws=0;
+const xoWinsLines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function renderXO(){
+ document.querySelectorAll("[data-xo-cell]").forEach((button,index)=>{button.textContent=xoCells[index]==="X"?"×":xoCells[index]==="O"?"○":"";button.classList.toggle("x",xoCells[index]==="X");button.classList.toggle("o",xoCells[index]==="O");button.disabled=!!xoCells[index]||xoFinished;});
+ document.getElementById("xoPlayerX").classList.toggle("active",xoTurn==="X"&&!xoFinished);document.getElementById("xoPlayerO").classList.toggle("active",xoTurn==="O"&&!xoFinished);
+}
+function resetXORound(){xoCells=Array(9).fill("");xoTurn="X";xoFinished=false;document.getElementById("xoStatus").textContent="دور اللاعب الأول ❌";renderXO();}
+function openXO(){xoOverlay.classList.add("show");xoOverlay.setAttribute("aria-hidden","false");resetXORound();}
+function closeXO(){xoOverlay.classList.remove("show");xoOverlay.setAttribute("aria-hidden","true");notifyParentGameClosed();}
+document.getElementById("xoClose").addEventListener("click",closeXO);
+xoOverlay.addEventListener("click",event=>{if(event.target===xoOverlay)closeXO();});
+document.getElementById("xoBoard").addEventListener("click",event=>{
+ const button=event.target.closest("[data-xo-cell]");if(!button||xoFinished)return;const index=Number(button.dataset.xoCell);if(xoCells[index])return;
+ xoCells[index]=xoTurn;const win=xoWinsLines.some(line=>line.every(i=>xoCells[i]===xoTurn));
+ if(win){xoFinished=true;xoWins[xoTurn]++;document.getElementById("xoStatus").textContent=(xoTurn==="X"?"اللاعب الأول ❌":"اللاعب الثاني ⭕")+" كسب الجولة! 🎉";document.getElementById("xoPlayerX").querySelector("b").textContent="❌ X — "+xoWins.X;document.getElementById("xoPlayerO").querySelector("b").textContent="⭕ O — "+xoWins.O;}
+ else if(xoCells.every(Boolean)){xoFinished=true;xoDraws++;document.getElementById("xoStatus").textContent="تعادل! 🤝";}
+ else{xoTurn=xoTurn==="X"?"O":"X";document.getElementById("xoStatus").textContent=xoTurn==="X"?"دور اللاعب الأول ❌":"دور اللاعب الثاني ⭕";}
+ renderXO();
+});
+document.getElementById("xoReset").addEventListener("click",resetXORound);
+document.getElementById("xoClearScore").addEventListener("click",()=>{xoWins={X:0,O:0};xoDraws=0;document.getElementById("xoPlayerX").querySelector("b").textContent="❌ X";document.getElementById("xoPlayerO").querySelector("b").textContent="⭕ O";resetXORound();});
 function openRoulette(){updateRouletteBalance();rouletteOverlay.classList.add("show");startGamePresence("roulette");rouletteOverlay.setAttribute("aria-hidden","false");}
 function closeRoulette(){rouletteOverlay.classList.remove("show");stopGamePresence();rouletteOverlay.setAttribute("aria-hidden","true");notifyParentGameClosed();rouletteAuto=false;document.getElementById("rouletteAuto").classList.remove("active");document.getElementById("rouletteAuto").setAttribute("aria-pressed","false");if(rouletteAutoTimer)clearTimeout(rouletteAutoTimer);rouletteAutoBet=null;clearRouletteRoundBets();}
 document.getElementById("rouletteClose").addEventListener("click",closeRoulette);
@@ -1820,7 +1861,7 @@ function openGameCenter(){gamePickerOverlay.classList.add("show");gamePickerOver
 function closeGameCenter(){gamePickerOverlay.classList.remove("show");gamePickerOverlay.setAttribute("aria-hidden","true");}
 document.getElementById("gamePickerClose").addEventListener("click",closeGameCenter);
 gamePickerOverlay.addEventListener("click",e=>{if(e.target===gamePickerOverlay)closeGameCenter();});
-gamePickerOverlay.addEventListener("click",e=>{const btn=e.target.closest("[data-open-game]");if(!btn)return;const game=btn.dataset.openGame;closeGameCenter();if(game==="crash")openCrash();else if(game==="luckywheel")openLuckyWheel();else openRoulette();});
+gamePickerOverlay.addEventListener("click",e=>{const btn=e.target.closest("[data-open-game]");if(!btn)return;const game=btn.dataset.openGame;closeGameCenter();if(game==="crash")openCrash();else if(game==="luckywheel")openLuckyWheel();else if(game==="xo")openXO();else openRoulette();});
 function openCrash(){
  updateCrashBalance();crashOverlay.classList.add("show");startGamePresence("crash");crashOverlay.setAttribute("aria-hidden","false");
  if(crashActiveRound){document.getElementById("crashBet").disabled=true;setCrashActionMode(true);startCrashAnimation();}
@@ -4039,7 +4080,7 @@ drawSeats();
 const requestedGame=params.get("game");
 const standaloneGameMode=params.get("autojoin")==="0";
 async function launchGameFromParent(game){
- if(!["roulette","crash","luckywheel"].includes(game))return;
+ if(!["roulette","crash","luckywheel","xo"].includes(game))return;
  gameOpenedFromParent=true;
  try{
   const {data:{session},error}=await supabase.auth.getSession();
@@ -4047,7 +4088,7 @@ async function launchGameFromParent(game){
   if(!session?.user){updateStatus("سجل الدخول من الصفحة الرئيسية الأول عشان تلعب");window.parent.postMessage({type:"semsema-game-auth-required"},"*");return;}
   currentUser=session.user;
   await loadWallet();
-  if(game==="crash")openCrash();else if(game==="luckywheel")openLuckyWheel();else if(game==="roulette")openRoulette();
+  if(game==="crash")openCrash();else if(game==="luckywheel")openLuckyWheel();else if(game==="xo")openXO();else if(game==="roulette")openRoulette();
  }catch(error){updateStatus("تعذر فتح اللعبة: "+(error?.message||"حاول تاني"));}
 }
 window.addEventListener("message",event=>{
@@ -4056,7 +4097,7 @@ window.addEventListener("message",event=>{
 });
 if(standaloneGameMode){
  updateStatus("جاري تجهيز اللعبة...");
- if(["roulette","crash","luckywheel"].includes(requestedGame)){gameOpenedFromParent=true;launchGameFromParent(requestedGame);}
+ if(["roulette","crash","luckywheel","xo"].includes(requestedGame)){gameOpenedFromParent=true;launchGameFromParent(requestedGame);}
  else updateStatus("اختار لعبة من Game Center.");
 }else{
  updateStatus("جاري الاتصال بالغرفة...");
