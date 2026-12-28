@@ -1011,7 +1011,74 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 .gift-box-empty>.lucky-info{line-height:1.5!important;font-size:8px!important;margin-bottom:3px!important}
 @media(max-height:560px){.gift-box-sheet{max-height:94vh!important}.gift-box-empty{max-height:calc(94vh - 160px)!important}}
 </style>
-</head>
+<style id="xenaRoomLayoutOverride">
+/* Xena-inspired room layout: dark canvas, compact header, circular 5x4 mic grid */
+body{background:#080411!important;background-image:radial-gradient(ellipse at 50% 0%,#24103f 0%,#0b0615 42%,#05030b 100%)!important}
+.app{max-width:520px!important;padding:8px 12px 92px!important;background:transparent!important}
+.top{display:flex!important;align-items:center!important;gap:8px!important;padding:5px 0 8px!important;min-height:64px}
+.brand{flex:1!important;min-width:0!important;gap:8px!important}
+.logo.owner-profile-trigger{width:52px!important;height:52px!important;flex:0 0 52px!important;border-radius:12px!important;border:1px solid #6c5b82!important;background:#21172d!important;box-shadow:none!important}
+.brand-title b{font-size:14px!important;line-height:1.35!important;color:#f4edf9!important}
+.brand-title small{font-size:10px!important;color:#a99bb7!important}
+.brand-title .host-meta{display:none!important}
+.top-gift-total{position:static!important;min-width:0!important;min-height:0!important;display:inline-flex!important;flex-direction:row!important;gap:4px!important;padding:5px 7px!important;border:0!important;background:transparent!important;box-shadow:none!important;font-size:11px!important;white-space:nowrap}
+.top-gift-total b{font-size:13px!important}
+.top-actions{gap:4px!important;flex:0 0 auto!important}
+.top-actions .round,.top>.round{width:34px!important;height:34px!important;border-radius:9px!important;background:transparent!important;border:0!important;box-shadow:none!important;font-size:20px!important}
+.cannon-shortcut-wrap{margin:2px 0 5px!important}
+.stats{margin:5px 0 7px!important;gap:5px!important}
+.pill{background:#171020!important;border:1px solid #40344b!important;color:#ddd3e6!important;font-size:11px!important;padding:5px 8px!important}
+#status{font-size:11px!important;color:#a99eaf!important;text-align:left!important;margin:3px 4px 5px!important;min-height:14px!important}
+.seats{
+ display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ gap:17px 7px!important;align-items:start!important;justify-items:center!important;
+ margin:7px 0 9px!important;padding:12px 3px 13px!important;
+ border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+.seat{width:100%!important;min-width:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:0!important;background:transparent!important;padding:0!important}
+.seat .avatar,.seat:not(.occupied) .avatar{
+ width:clamp(43px,13.2vw,58px)!important;height:clamp(43px,13.2vw,58px)!important;
+ border-radius:50%!important;border:1.5px solid #4b4656!important;
+ background:radial-gradient(circle at 35% 28%,#393344 0%,#211b2d 72%)!important;
+ box-shadow:0 0 0 1px #ffffff0b!important;transform:none!important;
+ display:grid!important;place-items:center!important;overflow:hidden!important;
+}
+.seat:not(.occupied) .avatar:before,.seat:not(.occupied) .avatar:after{display:none!important}
+.seat.locked:not(.occupied) .avatar{border-color:#494454!important;background:radial-gradient(circle at 35% 28%,#302b3b,#1a1623 78%)!important;box-shadow:0 0 0 1px #ffffff0c!important}
+.seat.occupied .avatar{border:1.5px solid #b99b55!important;box-shadow:0 0 0 1px #ffffff13!important}
+.seat .avatar img{border-radius:50%!important}
+.seat .seat-num{position:static!important;transform:none!important;order:2!important;display:block!important;margin:17px auto 0!important;padding:0!important;min-width:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#a8a1b1!important;font-size:11px!important;line-height:13px!important;font-weight:600!important}
+.seat .seat-name{order:3!important;display:block!important;margin:4px auto 0!important;max-width:95%!important;padding:2px 3px!important;border:0!important;background:transparent!important;color:#e9e0ef!important;font-size:9px!important;line-height:1.2!important}
+.seat:not(.occupied) .seat-name{display:none!important}
+.seat[data-seat-number="1"]:not(.occupied) .avatar{border:1.5px dashed #82758f!important;background:radial-gradient(circle,#282233,#100d19)!important}
+.seat[data-seat-number="1"]:not(.occupied) .avatar:after{content:"";display:block!important;position:absolute;left:50%;top:50%;width:19px;height:19px;transform:translate(-50%,-43%);border:2px solid #81768e;border-radius:50% 50% 42% 42%;opacity:.55}
+.seat[data-seat-number="1"]:not(.occupied) .seat-name{display:block!important;order:3!important;margin:7px auto 0!important;padding:3px 10px!important;border-radius:12px!important;background:#f1edf5!important;color:#17121c!important;font-size:10px!important;font-weight:800!important}
+.seat[data-seat-number="1"]:not(.occupied) .seat-num{margin-top:5px!important}
+.seat:not(.occupied) .seat-empty-symbol{display:block!important;color:#a7a0b0!important;font-size:25px!important;line-height:1!important;font-weight:400!important}
+.seat[data-seat-number="18"]:not(.occupied) .seat-empty-symbol{font-size:27px!important;color:#b3acbb!important}
+.seat .mic-state{top:-3px!important;right:calc(50% - 28px)!important}
+.seat .seat-counter{margin-top:3px!important}
+.feed{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;margin:8px 0!important;padding:8px 4px!important;color:#e8e1ee!important}
+.controls{gap:6px!important;margin:7px 0!important}
+.controls .main-btn{padding:10px 6px!important;border-radius:12px!important;font-size:11px!important}
+.controls .gift-box-launch{width:42px!important;min-width:42px!important;border-radius:12px!important}
+#requestHint{font-size:10px!important;color:#a99eaf!important}
+@media(max-width:390px){
+ .app{padding-left:9px!important;padding-right:9px!important}
+ .seats{gap:15px 4px!important;padding-left:1px!important;padding-right:1px!important}
+ .seat .avatar,.seat:not(.occupied) .avatar{width:clamp(41px,12.8vw,49px)!important;height:clamp(41px,12.8vw,49px)!important}
+ .seat .seat-num{margin-top:14px!important}
+}
+</style>
+<style id="xenaSeatIcons">
+/* Fine line icons for empty mic positions */
+#seats .seat-lock-icon{position:absolute;left:50%;top:50%;width:17px;height:14px;transform:translate(-50%,-36%);border:2px solid #aaa3b3;border-radius:4px;opacity:.78;pointer-events:none}
+#seats .seat-lock-icon:before{content:"";position:absolute;left:3px;top:-11px;width:7px;height:9px;border:2px solid #aaa3b3;border-bottom:0;border-radius:7px 7px 0 0}
+#seats .seat-lock-icon:after{content:"";position:absolute;left:5px;top:3px;width:3px;height:3px;border-radius:50%;background:#aaa3b3}
+#seats .seat[data-seat-number="18"] .seat-empty-symbol{font-size:0!important}
+#seats .seat[data-seat-number="18"] .seat-empty-symbol:before{content:"";display:block;width:20px;height:12px;border:2px solid #aaa3b3;border-radius:7px 7px 4px 4px;border-bottom-width:3px}
+#seats .seat[data-seat-number="18"] .seat-empty-symbol:after{content:"";display:block;width:16px;height:5px;margin:1px auto 0;border-left:2px solid #aaa3b3;border-right:2px solid #aaa3b3}
+</style></head>
 <body>
 
 <div class="game-picker-overlay" id="gamePickerOverlay" aria-hidden="true">
@@ -2971,7 +3038,7 @@ function renderSeatsNow(){
   const person=people[i],seat=document.createElement("button");seat.type="button";
   const seatMuted=mutedMicSeats.has(i+1);
    const seatLocked=seatMuted||(!micOpenForAll&&!person&&!openMicSeats.has(i+1));
-   if(person)seat.dataset.identity=person.identity;const seatJustArrived=!!person&&seatOccupantSnapshot!==null&&seatOccupantSnapshot.get(i)!==person.identity;if(person)nextSeatOccupants.set(i,person.identity);seat.className="seat"+(person?" occupied":"")+(seatJustArrived?" seat-arrival-pop":"")+(pendingRequests.has(person?.identity)?" requested":"")+(seatLocked?" locked":"")+(seatMuted?" muted-seat":"");
+   seat.dataset.seatNumber=String(i+1);if(person)seat.dataset.identity=person.identity;const seatJustArrived=!!person&&seatOccupantSnapshot!==null&&seatOccupantSnapshot.get(i)!==person.identity;if(person)nextSeatOccupants.set(i,person.identity);seat.className="seat"+(person?" occupied":"")+(seatJustArrived?" seat-arrival-pop":"")+(pendingRequests.has(person?.identity)?" requested":"")+(seatLocked?" locked":"")+(seatMuted?" muted-seat":"");
   seat.disabled=!joined;seat.setAttribute("aria-label",person?"عرض بروفايل "+participantLabel(person):"الصعود إلى المايك – المقعد "+(i+1));
   seat.addEventListener("click",()=>{if(person){showMicNobleCard(person,i+1);return;}if(isHost){showSeatAdminMenu(null,i+1);}else{handleEmptySeat(i+1);}});
   const avatar=document.createElement("div");avatar.className="avatar"+(seatJustArrived?" seat-arrival-avatar":"");
@@ -2985,7 +3052,7 @@ function renderSeatsNow(){
    }
     if(person&&(activeSpeakerIdentities.has(person.identity)||(person.isLocal&&roomMusicBroadcastTrack&&!roomMusicPlayer?.paused)))avatar.classList.add("sound-active");
    if(person&&savedProfile?.avatar_url&&!vip20AnonymousByIdentity.has(person.identity)){const photo=document.createElement("img");photo.src=savedProfile.avatar_url;photo.alt="";photo.loading="lazy";photo.style.cssText="position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:cover;object-position:center;border-radius:50%;display:block";avatar.style.overflow="visible";avatar.style.display="block";avatar.append(photo);photo.onerror=()=>{photo.remove();avatar.style.overflow="visible";avatar.textContent=person.isLocal?"👑":"👤";if(micEffect){const ring=document.createElement("span");ring.className="mic-effect-ring "+micEffect;avatar.append(ring);}};}
-   else avatar.textContent=person?(vip20AnonymousByIdentity.has(person.identity)?"👤":(person.isLocal?"👑":"👤")):(seatMuted?"🔇":(seatLocked?"🔒🪑":(openMicSeats.has(i+1)?"🔓🎙️":"🪑")));
+   else if(person)avatar.textContent=vip20AnonymousByIdentity.has(person.identity)?"👤":(person.isLocal?"👑":"👤");else{avatar.classList.add("empty-seat-avatar");const symbol=document.createElement("span");symbol.className="seat-empty-symbol";if(i===17){symbol.textContent="♧";}else if(i===0){symbol.textContent="";}else{symbol.textContent="";symbol.classList.add("seat-lock-drawing");}if(i!==0&&i!==17){const lock=document.createElement("span");lock.className="seat-lock-icon";lock.setAttribute("aria-hidden","true");avatar.append(lock);}else if(i===17){symbol.textContent="🪑";avatar.append(symbol);}else{avatar.textContent="👤";}}
    const seatVipFrame=person?vipFrameAsset(vipFramesByIdentity.get(person.identity)||0):"";if(seatVipFrame){const frame=document.createElement("img");frame.className="vip-animated-avatar-frame";frame.src=seatVipFrame;frame.alt="";frame.setAttribute("aria-hidden","true");frame.onerror=()=>frame.remove();seat.append(frame);}
    if(micEffect&&/^mic_ring[1-5]$/.test(micEffect)){
     const ringNumber=micEffect.replace("mic_ring","");let video=reusableRingVideos.get(person.identity);if(!video||video.dataset.effect!==micEffect){video=document.createElement("video");video.className="mic-ring-video";video.dataset.owner=person.identity;video.dataset.effect=micEffect;video.src="https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/RING"+ringNumber+".mp4";video.autoplay=true;video.loop=true;video.muted=true;video.playsInline=true;video.preload="none";video.setAttribute("aria-hidden","true");video.style.cssText="position:absolute;left:50%;top:-12px;transform:translateX(-50%);width:clamp(70px,22vw,88px);height:clamp(70px,22vw,88px);object-fit:contain;pointer-events:none;z-index:8;mix-blend-mode:screen";video.addEventListener("error",()=>video.remove(),{once:true});}usedRingVideos.add(video);if(video.paused)video.play().catch(()=>{});seat.append(video);
@@ -2997,7 +3064,7 @@ function renderSeatsNow(){
   const name=document.createElement("span");name.className="seat-name"+(seatJustArrived?" seat-arrival-name":"");if(person&&vipNameGlowByIdentity.has(person.identity))name.classList.add("vip-name-glow");name.textContent=person?participantLabel(person):(seatMuted?"المايك عليه ميوت 🔇":(seatLocked?"الميكروفون مقفول 🔒":(openMicSeats.has(i+1)?"مايك مفتوح 🎙️":"اضغط للصعود")));
   seat.append(avatar,num);
   if(person){const started=getSeatStartedAt(person.identity);const counter=document.createElement("span");counter.className="seat-counter";counter.dataset.identity=person.identity;counter.innerHTML='<span class="counter-points">💎 '+formatGiftPoints(seatGiftPoints.get(person.identity)||0)+'</span>';seat.append(counter);}
-  seat.append(name);
+  if(!person&&i===0)name.textContent="Join";seat.append(name);
   if(seatMuted){const mute=document.createElement("span");mute.className="mic-state";mute.textContent="🔇";mute.title="المايك عليه ميوت من الإدارة";seat.append(mute);}
    else if(seatLocked&&person){const lock=document.createElement("span");lock.className="mic-state";lock.textContent="🔒";seat.append(lock);}
   else if(person){const mic=document.createElement("span");mic.className="mic-state";mic.textContent="🎙️";seat.append(mic);}
