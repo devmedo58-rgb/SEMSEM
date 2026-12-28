@@ -1401,6 +1401,20 @@ body{position:relative!important;background:#10051f!important}
 })();
 </script>
 
+<style id="semsema-30-mics-mini-strip-and-diamond-spacing-v1">
+#seats[data-seat-count="30"]{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:row!important;align-content:start!important}
+#seats .mini-mic-strip{grid-column:1/-1!important;display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr))!important;align-items:start!important;gap:2px!important;width:100%!important;margin:4px 0 0!important;padding:5px 2px 2px!important;border-top:1px solid rgba(190,139,230,.28)!important;box-sizing:border-box!important}
+#seats .mini-mic-strip .seat{min-width:0!important;width:100%!important;margin:0!important;padding:0!important}
+#seats .mini-mic-strip .seat .avatar,#seats .mini-mic-strip .seat:not(.occupied) .avatar{width:clamp(22px,3.8vw,29px)!important;height:clamp(22px,3.8vw,29px)!important;min-width:22px!important;min-height:22px!important;max-width:29px!important;max-height:29px!important;border-width:1px!important;border-radius:7px 7px 5px 5px!important;font-size:13px!important}
+#seats .mini-mic-strip .seat .seat-num{bottom:-4px!important;padding:0 4px!important;font-size:7px!important;line-height:9px!important}
+#seats .mini-mic-strip .seat .seat-name{font-size:5.5px!important;line-height:7px!important;margin:2px auto 0!important;padding:0!important;max-width:100%!important}
+#seats .mini-mic-strip .seat .seat-counter{font-size:5px!important;line-height:6px!important;margin:1px auto 0!important;padding:0!important}
+#seats .mini-mic-strip .seat .mic-state{width:12px!important;height:12px!important;font-size:7px!important;top:-2px!important;right:calc(50% - 13px)!important}
+#seats .mini-mic-strip .seat .seat-lock-icon{transform:translate(-50%,-36%) scale(.58)!important}
+#seats .mini-mic-strip .seat .open-mic-seat-icon{transform:scale(.62)!important}
+#seats .mini-mic-strip .seat .vip-animated-avatar-frame{width:34px!important;top:-10px!important}
+#seats .seat.occupied>.seat-counter{transform:translateY(3px)!important}
+</style>
 </head>
 <body>
 
@@ -3359,7 +3373,14 @@ function renderSeatsNow(){
  const reusableCpVideos=new Map();seatsEl.querySelectorAll(".relationship-cp-video[data-pair]").forEach(video=>reusableCpVideos.set(video.dataset.pair,video));
  const usedRingVideos=new Set(),usedCpVideos=new Set();
  const nextSeatOccupants=new Map();const nextIdentities=new Set(people.filter(Boolean).map(p=>p.identity));seatsEl.querySelectorAll(".seat.occupied[data-identity]").forEach(oldSeat=>{const oldIdentity=oldSeat.dataset.identity;if(!nextIdentities.has(oldIdentity)){const rect=oldSeat.getBoundingClientRect();const ghost=oldSeat.cloneNode(true);ghost.classList.add("seat-departure-overlay");ghost.style.cssText+=";position:fixed;left:"+rect.left+"px;top:"+rect.top+"px;width:"+rect.width+"px;height:"+rect.height+"px;margin:0;z-index:12020;pointer-events:none;";document.body.append(ghost);setTimeout(()=>ghost.remove(),520);}});seatsEl.innerHTML="";const relationshipSeatSignature=people.map(p=>p?.identity||"").join("|");const relationshipSeatsChanged=relationshipSeatSignature!==lastRelationshipSeatSignature;lastRelationshipSeatSignature=relationshipSeatSignature;countEl.textContent=String(people.filter(Boolean).length);const roomCountEl=document.getElementById("roomMemberCount");if(roomCountEl)roomCountEl.textContent=String(joined?visibleParticipants().length:0);
+ let miniMicStrip=null;
  for(let i=0;i<micSeatCount;i++){
+  if(micSeatCount===30&&i===20){
+   miniMicStrip=document.createElement("div");
+   miniMicStrip.className="mini-mic-strip";
+   miniMicStrip.setAttribute("aria-label","العشرة مايكات الإضافية");
+   seatsEl.append(miniMicStrip);
+  }
   const person=people[i],seat=document.createElement("button");seat.type="button";
   const seatMuted=mutedMicSeats.has(i+1);
    const seatLocked=seatMuted||(!micOpenForAll&&!person&&!openMicSeats.has(i+1));
@@ -3393,7 +3414,7 @@ function renderSeatsNow(){
   if(seatMuted){const mute=document.createElement("span");mute.className="mic-state";mute.textContent="🔇";mute.title="المايك عليه ميوت من الإدارة";seat.append(mute);}
    else if(seatLocked&&person){const lock=document.createElement("span");lock.className="mic-state";lock.textContent="🔒";seat.append(lock);}
   else if(person){const mic=document.createElement("span");mic.className="mic-state";mic.textContent="🎙️";seat.append(mic);}
-  seatsEl.append(seat);
+  if(micSeatCount===30&&i>=20&&miniMicStrip)miniMicStrip.append(seat);else seatsEl.append(seat);
  }
  seatOccupantSnapshot=nextSeatOccupants;
  renderRoomRelationshipBanners(people,reusableCpVideos,usedCpVideos);
