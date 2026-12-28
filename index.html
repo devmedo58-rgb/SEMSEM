@@ -1460,11 +1460,12 @@ function openRoom(roomName){
  const currentSrc=frame.getAttribute("src")||"";
  const currentRoom=frame.dataset.roomId||"";
  const latestUi="room-performance-crash-home-20261228h";
- const sameLoadedRoom=!!currentSrc&&currentSrc!=="about:blank"&&currentRoom===targetRoom&&frame.contentWindow;
+ const sameLoadedRoom=!!currentSrc&&currentSrc!=="about:blank"&&currentRoom===targetRoom&&frame.dataset.gameMode!=="1"&&frame.contentWindow;
  if(sameLoadedRoom){
   try{frame.contentWindow.postMessage({type:"semsema-room-rejoin",roomId:targetRoom},location.origin);}catch(error){console.warn("Room warm rejoin message failed",error);}
  }else{
   frame.dataset.roomId=targetRoom;
+  frame.dataset.gameMode="";
   frame.src="room.html?v="+latestUi+"&room="+encodeURIComponent(targetRoom)+"&autojoin=1&ui="+latestUi;
  }
  overlay.classList.add("show");overlay.setAttribute("aria-hidden","false");
@@ -2129,11 +2130,11 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
  const overlay=document.getElementById("semsemaRoomOverlay"),frame=document.getElementById("semsemaRoomFrame"),bubble=document.getElementById("semsemaRoomBubble");
  if(!overlay||!frame||!bubble)return;
  bubble.addEventListener("click",()=>{overlay.classList.add("show");bubble.classList.remove("show");overlay.setAttribute("aria-hidden","false");});
- frame.addEventListener("load",()=>{if(frame.dataset.gameMode==="1"){frame.contentWindow?.postMessage({type:"semsema-open-game",game:new URL(frame.src).searchParams.get("game")},location.origin);}});
  window.addEventListener("message",event=>{
   if(event.source!==frame.contentWindow||event.origin!==location.origin)return;
   if(event.data?.type==="semsema-close-standalone-game"){
    overlay.classList.remove("show");overlay.setAttribute("aria-hidden","true");
+   if(frame.dataset.gameMode!=="1")bubble.classList.add("show");
   }else if(event.data?.type==="semsema-game-auth-required"){openAuth();}
  });
  window.semsemaMinimizeRoom=function(roomId){const overlay=document.getElementById("semsemaRoomOverlay"),bubble=document.getElementById("semsemaRoomBubble");if(!overlay||!bubble)return false;overlay.classList.remove("show");overlay.setAttribute("aria-hidden","true");bubble.classList.add("show");return true;};
