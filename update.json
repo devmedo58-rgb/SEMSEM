@@ -1,6 +1,6 @@
 {
-  "versionCode": 27,
-  "versionName": "1.2.4",
+  "versionCode": 28,
+  "versionName": "1.2.5",
   "apkUrl": "",
-  "releaseNotes": "تحسين أداء مؤثرات الهدايا، ترتيب الغرفة، وإصلاحات الدخول والخروج."
+  "releaseNotes": "إصلاح تشغيل فيديوهات الهدايا والدخوليات وتحسين التوافق مع Android WebView."
 }
