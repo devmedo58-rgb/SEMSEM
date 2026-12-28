@@ -1462,7 +1462,7 @@ function openRoom(roomName){
  if(!targetRoom)return;
  const currentSrc=frame.getAttribute("src")||"";
  const currentRoom=frame.dataset.roomId||"";
- const latestUi="room-fishing-one-tap-shark-20261228";
+ const latestUi="room-fishing-cannon-tiers-20261228";
  const sameLoadedRoom=!!currentSrc&&currentSrc!=="about:blank"&&currentRoom===targetRoom&&frame.dataset.gameMode!=="1"&&frame.contentWindow;
  if(sameLoadedRoom){
   try{frame.contentWindow.postMessage({type:"semsema-room-rejoin",roomId:targetRoom},location.origin);}catch(error){console.warn("Room warm rejoin message failed",error);}
@@ -1488,7 +1488,7 @@ async function openStandaloneGame(game){
   if(currentSrc&&currentSrc!=="about:blank"&&frame.contentWindow){
    frame.contentWindow.postMessage({type:"semsema-open-game",game},location.origin);
   }else{
-   const latestUi="room-fishing-one-tap-shark-20261228";
+   const latestUi="room-fishing-cannon-tiers-20261228";
    frame.dataset.roomId="semsema-lobby";
    frame.dataset.gameMode="1";
    frame.src="room.html?v="+latestUi+"&room=semsema-lobby&autojoin=0&game="+encodeURIComponent(game)+"&ui="+latestUi;
@@ -1988,7 +1988,7 @@ function showGlobalCannonBanner(event){
  if(!banner)return;
  banner.textContent="💥 مدفع "+(labels[Number(data.level)]||"الغرفة")+" ضرب في "+String(data.roomTitle||"غرفة صوتية")+" — دوس هنا وادخل الروم 🎙️";
  banner.classList.add("show");
- banner.onclick=()=>{location.href='room.html?v=room-fishing-one-tap-shark-20261228&room='+encodeURIComponent(roomId)+'&autojoin=1';};
+ banner.onclick=()=>{location.href='room.html?v=room-fishing-cannon-tiers-20261228&room='+encodeURIComponent(roomId)+'&autojoin=1';};
  if(globalBannerTimer)clearTimeout(globalBannerTimer);
  globalBannerTimer=setTimeout(()=>banner.classList.remove("show"),15000);
 }
@@ -1998,7 +1998,7 @@ function showRedEnvelopeBanner(event){
  const banner=document.getElementById("globalCannonBanner");if(!banner)return;
  banner.textContent="🧧 صندوق عملات "+Number(data.total||0).toLocaleString("en-US")+" Xcoins في "+String(data.roomTitle||"غرفة صوتية")+" — دوس هنا وادخل الروم!";
  banner.classList.add("show");
- banner.onclick=()=>{location.href="room.html?v=room-fishing-one-tap-shark-20261228&room="+encodeURIComponent(roomId)+"&autojoin=1&build=luckyfix-a1140a0&redEnvelope="+encodeURIComponent(String(data.envelopeId||""));};
+ banner.onclick=()=>{location.href="room.html?v=room-fishing-cannon-tiers-20261228&room="+encodeURIComponent(roomId)+"&autojoin=1&build=luckyfix-a1140a0&redEnvelope="+encodeURIComponent(String(data.envelopeId||""));};
  if(globalBannerTimer)clearTimeout(globalBannerTimer);
  globalBannerTimer=setTimeout(()=>banner.classList.remove("show"),30000);
 }
