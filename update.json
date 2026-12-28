@@ -1,6 +1,6 @@
 {
-  "versionCode": 28,
-  "versionName": "1.2.5",
+  "versionCode": 29,
+  "versionName": "1.2.6",
   "apkUrl": "",
   "releaseNotes": "إصلاح تشغيل فيديوهات الهدايا والدخوليات وتحسين التوافق مع Android WebView."
 }
