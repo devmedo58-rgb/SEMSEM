@@ -908,6 +908,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 .fire-gift-card{content-visibility:auto;contain:layout paint style;contain-intrinsic-size:92px 88px}
 /* The microphone area itself is fully transparent; retain avatars and labels. */
 .seats{background:transparent!important;background-color:transparent!important;border-color:transparent!important;box-shadow:none!important}
+@media(max-width:419px){.seats{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 12px;padding-left:12px;padding-right:12px}}
 </style>
 <style id="semsema-transparent-mic-panel">
 /* Keep the seat panel almost invisible while leaving every microphone/avatar untouched. */
