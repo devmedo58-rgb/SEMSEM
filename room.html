@@ -1173,6 +1173,7 @@ async function initRoomRelationshipNotifications(){
 initRoomRelationshipNotifications();
 const seatsEl=document.getElementById("seats"),statusEl=document.getElementById("status"),countEl=document.getElementById("count"),feedEl=document.getElementById("feed"),joinBtn=document.getElementById("joinBtn"),micBtn=document.getElementById("micBtn");
 let room=null,joined=false,micOn=false,isHost=false,isRoomOwner=false,micApproved=false,micOpenForAll=false,micSeatCount=20,micRefreshTimer=null,balance=500,selectedGift=null,selectedInventoryGift=null,hostIdentity=null,hostGiftCoins=0,currentUser=null,globalCannonChannel=null,cannonBlastTimer=null,globalBannerTimer=null,roomIsLocked=false;
+let micRefreshInProgress=false;
 const roomOwnerProfileButton=document.getElementById("openRoomOwnerProfile");
 if(roomOwnerProfileButton)roomOwnerProfileButton.addEventListener("click",()=>{
  if(!hostIdentity){updateStatus("بيانات صاحب الغرفة لسه بتحمل، جرب كمان لحظة.");return;}
@@ -2928,7 +2929,18 @@ async function joinRoom(){
   document.getElementById("requestHint").textContent=isRoomOwner?"أنت مالك الغرفة 👑":isHost?"أنت أدمن معين من مالك الغرفة 👑":micApproved?"اضغط على مقعد فاضي للصعود للمايك 🎙️":"اضغط على مقعد فاضي لطلب المايك 🎙️";
   const toggle=document.getElementById("toggleMicAllBtn");if(toggle)toggle.textContent=micOpenForAll?"🔒 قفل المايك للجميع":"🎙️ فتح المايك للجميع";
   updateStatus("متصل بالغرفة Room-"+roomOwnerDisplayName);publishMyBalance();sendRoomData({type:"COIN_STATUS_REQUEST"});drawSeats();renderRequests();
-  if(!micRefreshTimer)micRefreshTimer=setInterval(()=>{if(!joined||document.hidden)return;refreshMicStatus();refreshSeatMutes();refreshRoomAdmins();refreshRoomLock();if(isHost)refreshMicRequests();loadCannonState();refreshRoomCosmeticEffects();},30000);
+  if(!micRefreshTimer)micRefreshTimer=setInterval(async()=>{
+    if(!joined||document.hidden||micRefreshInProgress)return;
+    micRefreshInProgress=true;
+    try{
+     const tasks=[refreshMicStatus,refreshSeatMutes,refreshRoomAdmins,refreshRoomLock,...(isHost?[refreshMicRequests]:[]),loadCannonState,refreshRoomCosmeticEffects];
+     for(let i=0;i<tasks.length;i+=2){
+      if(!joined||document.hidden)break;
+      await Promise.allSettled(tasks.slice(i,i+2).map(task=>task()));
+      if(i+2<tasks.length)await new Promise(resolve=>setTimeout(resolve,120));
+     }
+    }finally{micRefreshInProgress=false;}
+   },30000);
  }catch(err){console.error(err);updateStatus("تعذر الاتصال: "+(err?.message||"خطأ غير معروف"));joinBtn.disabled=false;addFeed("⚠️ فشل دخول الغرفة، راجع الاتصال وحاول مرة أخرى");}
 }
 // Bind room entry immediately after defining joinRoom, before the remaining UI setup.
