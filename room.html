@@ -2074,6 +2074,9 @@ function playMemberEntrance(person){
 async function playMemberEntranceNow(person){
  if(!person?.identity||!visualEffectPrefs.showEntrances)return;
  try{
+  // ParticipantConnected can fire before the async cosmetic inventory refresh finishes.
+  // Refresh here before deciding to show the ordinary member banner.
+  if(!entranceCosmeticsByIdentity.has(person.identity))await refreshRoomCosmeticEffects();
   const selected=entranceCosmeticsByIdentity.get(person.identity);
   if(selected==="entrance_vip1_tiger"||/^vip_entrance_(?:[2-9]|1[0-9]|20)$/.test(selected||"")){await showVipVideoEntrance(person,selected);return;}
   if(/^entrance_entry(?:[1-9]|10)$/.test(selected||"")){await showEntryVideoEntrance(person,selected);return;}
