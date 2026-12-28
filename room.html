@@ -2112,40 +2112,49 @@ function showVipVideoEntrance(person,itemCode){
  };
  const vipLevel=itemCode==="entrance_vip1_tiger"?1:Number(itemCode.split("_").pop());
  const videoUrl=urls[itemCode];if(!videoUrl)return Promise.resolve();
+ const fallbackUrl=vipLevel===1
+  ?"https://ik.imagekit.io/9wdidepmc/room-effects/Dewa_perang___Gambar_sayap__Binatang_buas__Harimau_animasi_1080P_.mp4"
+  :"https://ik.imagekit.io/9wdidepmc/room-effects/vip"+vipLevel+".mp4";
  const video=document.createElement("video");
- video.className="room-vip1-tiger-video";video.src=videoUrl;video.autoplay=true;video.muted=false;video.defaultMuted=false;video.volume=1;video.playsInline=true;video.preload="metadata";
+ video.className="room-vip1-tiger-video";video.src=videoUrl;video.autoplay=true;video.muted=false;video.defaultMuted=false;video.volume=1;video.playsInline=true;video.preload="auto";
  video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
  const label=document.createElement("div");label.className="room-vip1-tiger-label";label.textContent=participantLabel(person)+" · VIP "+vipLevel;
  const vip1Style=vipLevel===1;
  video.style.cssText="position:fixed;z-index:12010;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);max-height:72vh;object-fit:contain;"+(vip1Style?"opacity:.82!important;animation:none!important;border:0;background:transparent;box-shadow:0 0 22px #ffb33d88;":"border:2px solid #ffc94a;border-radius:18px;background:#09040d;box-shadow:0 0 22px #ffb33d,0 0 55px #d8792b99;")+"pointer-events:none";
  label.style.cssText="position:fixed;z-index:12011;left:50%;top:calc(50% + min(36vh,210px) + 12px);transform:translateX(-50%);max-width:90vw;padding:"+(vip1Style?"6px 13px":"8px 16px")+";border:1px solid #ffe0a0;border-radius:14px;background:"+(vip1Style?"#39200c88":"linear-gradient(100deg,#39200c,#a45b19,#39200c)")+";color:#fff4d0;font-weight:950;font-size:"+(vip1Style?"12px":"15px")+";text-align:center;box-shadow:0 0 16px #e5a33f66;pointer-events:none;"+(vip1Style?"opacity:.72;animation:none":"");
- document.body.append(video,label);
- video.loop=true;
+ document.body.append(video,label);video.loop=true;video.load();
  return new Promise(resolve=>{
- let finished=false;
- const cleanup=()=>{if(finished)return;finished=true;clearTimeout(displayTimer);video.pause();video.removeAttribute("src");video.load();video.remove();label.remove();resolve();};
- const displayTimer=setTimeout(cleanup,9000);
- video.addEventListener("error",()=>{console.warn("VIP entrance video failed to load",itemCode);cleanup();},{once:true});
- video.play().catch(error=>{console.warn("VIP entrance sound blocked; retrying visual playback muted",error);video.dataset.soundPending="true";video.muted=true;video.defaultMuted=true;video.volume=0;video.play().catch(retryError=>console.warn("VIP entrance visual playback failed",retryError));});
+  let finished=false,displayTimer=null;
+  const cleanup=()=>{if(finished)return;finished=true;if(displayTimer)clearTimeout(displayTimer);video.pause();video.removeAttribute("src");video.load();video.remove();label.remove();resolve();};
+  video.addEventListener("error",()=>{
+   if(!video.dataset.fallbackUsed){video.dataset.fallbackUsed="1";video.src=fallbackUrl;video.load();video.play().catch(()=>{video.muted=true;video.defaultMuted=true;video.volume=0;video.play().catch(cleanup);});}
+   else cleanup();
+  });
+  displayTimer=setTimeout(cleanup,9000);
+  video.play().catch(error=>{console.warn("VIP entrance sound blocked; retrying muted",error);video.muted=true;video.defaultMuted=true;video.volume=0;video.play().catch(cleanup);});
  });
 }
 function showEntryVideoEntrance(person,itemCode){
  const match=itemCode.match(/^entrance_entry(10|[1-9])$/);if(!match)return Promise.resolve();
- const videoUrl="https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/ENTRY"+match[1]+".mp4";
+ const level=match[1];
+ const videoUrl="https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/ENTRY"+level+".mp4";
+ const fallbackUrl="https://ik.imagekit.io/9wdidepmc/room-effects/ENTRY"+level+".mp4";
  const video=document.createElement("video");
- video.className="room-entry-purchase-video";video.src=videoUrl;video.autoplay=true;video.muted=false;video.defaultMuted=false;video.volume=1;video.playsInline=true;video.preload="metadata";
+ video.className="room-entry-purchase-video";video.src=videoUrl;video.autoplay=true;video.muted=false;video.defaultMuted=false;video.volume=1;video.playsInline=true;video.preload="auto";
  video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
  video.style.cssText="position:fixed;z-index:10080;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,520px);max-height:72dvh;object-fit:contain;pointer-events:none;filter:drop-shadow(0 0 18px #b66aff99)";
- const label=document.createElement("div");label.className="room-entry-purchase-label";label.textContent=participantLabel(person)+" · ENTRY "+match[1];
+ const label=document.createElement("div");label.className="room-entry-purchase-label";label.textContent=participantLabel(person)+" · ENTRY "+level;
  label.style.cssText="position:fixed;z-index:10081;left:50%;top:calc(50% + min(36dvh,260px));transform:translateX(-50%);padding:7px 16px;border:1px solid #c78aff;border-radius:22px;background:linear-gradient(120deg,#24113d,#6c3290);color:#fff;font-weight:900;font-size:13px;box-shadow:0 0 18px #a95aff88;pointer-events:none;white-space:nowrap";
- document.body.append(video,label);
- video.loop=true;
+ document.body.append(video,label);video.loop=true;video.load();
  return new Promise(resolve=>{
- let finished=false;
- const cleanup=()=>{if(finished)return;finished=true;clearTimeout(displayTimer);video.pause();video.removeAttribute("src");video.load();video.remove();label.remove();resolve();};
- const displayTimer=setTimeout(cleanup,9000);
- video.addEventListener("error",()=>{console.warn("ENTRY entrance video failed to load",itemCode);cleanup();},{once:true});
- video.play().catch(error=>{console.warn("ENTRY entrance sound blocked; retrying visual playback muted",error);video.dataset.soundPending="true";video.muted=true;video.defaultMuted=true;video.volume=0;video.play().catch(retryError=>console.warn("ENTRY entrance visual playback failed",retryError));});
+  let finished=false,displayTimer=null;
+  const cleanup=()=>{if(finished)return;finished=true;if(displayTimer)clearTimeout(displayTimer);video.pause();video.removeAttribute("src");video.load();video.remove();label.remove();resolve();};
+  video.addEventListener("error",()=>{
+   if(!video.dataset.fallbackUsed){video.dataset.fallbackUsed="1";video.src=fallbackUrl;video.load();video.play().catch(()=>{video.muted=true;video.defaultMuted=true;video.volume=0;video.play().catch(cleanup);});}
+   else cleanup();
+  });
+  displayTimer=setTimeout(cleanup,9000);
+  video.play().catch(error=>{console.warn("ENTRY entrance sound blocked; retrying muted",error);video.muted=true;video.defaultMuted=true;video.volume=0;video.play().catch(cleanup);});
  });
 }
 async function showNobleEntrance(person,profile){
