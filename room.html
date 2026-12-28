@@ -1337,6 +1337,20 @@ body{background:#080411!important;background-image:radial-gradient(ellipse at 50
 }
 </style>
 
+<style id="semsema-dynamic-open-lock-icons-v1">
+#seats .seat .open-mic-seat-icon{position:relative!important;display:block!important;width:27px!important;height:30px!important;font-size:0!important;color:transparent!important}
+#seats .seat .open-mic-seat-icon:before{content:"";position:absolute;left:4px;top:1px;width:18px;height:14px;border:2.5px solid #b2abbc;border-bottom:0;border-radius:9px 9px 5px 5px;box-sizing:border-box}
+#seats .seat .open-mic-seat-icon:after{content:"";position:absolute;left:3px;top:13px;width:21px;height:10px;border:2.5px solid #b2abbc;border-radius:5px 5px 4px 4px;box-sizing:border-box;box-shadow:-2px 8px 0 -5px #b2abbc,2px 8px 0 -5px #b2abbc}
+#seats .seat .seat-lock-icon{display:block!important}
+@media screen and (max-width:600px) and (orientation:portrait){
+ #seats[data-seat-count="20"]{row-gap:0!important;column-gap:1px!important;padding-top:2px!important;padding-bottom:2px!important;margin-top:2px!important;margin-bottom:3px!important}
+ #seats[data-seat-count="20"] .seat{margin:0!important;padding:0!important}
+ #seats[data-seat-count="20"] .seat .seat-counter{margin-top:0!important;margin-bottom:0!important;padding:0 1px!important;font-size:6.5px!important;line-height:7px!important}
+ #seats[data-seat-count="20"] .seat .seat-name{margin-top:0!important;line-height:7px!important}
+ #seats[data-seat-count="20"] .seat .open-mic-seat-icon{transform:scale(.82)!important}
+ #seats[data-seat-count="20"] .seat .seat-lock-icon{transform:translate(-50%,-36%) scale(.82)!important}
+}
+</style>
 </head>
 <body>
 
@@ -3313,7 +3327,7 @@ function renderSeatsNow(){
    }
     if(person&&(activeSpeakerIdentities.has(person.identity)||(person.isLocal&&roomMusicBroadcastTrack&&!roomMusicPlayer?.paused)))avatar.classList.add("sound-active");
    if(person&&savedProfile?.avatar_url&&!vip20AnonymousByIdentity.has(person.identity)){const photo=document.createElement("img");photo.src=savedProfile.avatar_url;photo.alt="";photo.loading="lazy";photo.style.cssText="position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:cover;object-position:center;border-radius:50%;display:block";avatar.style.overflow="visible";avatar.style.display="block";avatar.append(photo);photo.onerror=()=>{photo.remove();avatar.style.overflow="visible";avatar.textContent=person.isLocal?"👑":"👤";if(micEffect){const ring=document.createElement("span");ring.className="mic-effect-ring "+micEffect;avatar.append(ring);}};}
-   else if(person)avatar.textContent=vip20AnonymousByIdentity.has(person.identity)?"👤":(person.isLocal?"👑":"👤");else{avatar.classList.add("empty-seat-avatar");const symbol=document.createElement("span");symbol.className="seat-empty-symbol";if(i===17){symbol.textContent="♧";}else if(i===0){symbol.textContent="";}else{symbol.textContent="";symbol.classList.add("seat-lock-drawing");}if(i!==0&&i!==17){const lock=document.createElement("span");lock.className="seat-lock-icon";lock.setAttribute("aria-hidden","true");avatar.append(lock);}else if(i===17){symbol.textContent="";symbol.classList.add("open-mic-seat-icon");avatar.append(symbol);}else{avatar.textContent="👤";}}
+   else if(person)avatar.textContent=vip20AnonymousByIdentity.has(person.identity)?"👤":(person.isLocal?"👑":"👤");else{avatar.classList.add("empty-seat-avatar");const seatIsOpen=!seatMuted&&(micOpenForAll||openMicSeats.has(i+1));if(i===0){avatar.textContent="👤";}else if(seatIsOpen){const symbol=document.createElement("span");symbol.className="seat-empty-symbol open-mic-seat-icon";symbol.setAttribute("aria-hidden","true");avatar.append(symbol);}else{const lock=document.createElement("span");lock.className="seat-lock-icon";lock.setAttribute("aria-hidden","true");avatar.append(lock);}}
    const seatVipFrame=person?vipFrameAsset(vipFramesByIdentity.get(person.identity)||0):"";if(seatVipFrame){const frame=document.createElement("img");frame.className="vip-animated-avatar-frame";frame.src=seatVipFrame;frame.alt="";frame.setAttribute("aria-hidden","true");frame.onerror=()=>frame.remove();seat.append(frame);}
    if(micEffect&&/^mic_ring[1-5]$/.test(micEffect)){
     const ringNumber=micEffect.replace("mic_ring","");let video=reusableRingVideos.get(person.identity);if(!video||video.dataset.effect!==micEffect){video=document.createElement("video");video.className="mic-ring-video";video.dataset.owner=person.identity;video.dataset.effect=micEffect;video.src="https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/RING"+ringNumber+".mp4";video.autoplay=true;video.loop=true;video.muted=true;video.playsInline=true;video.preload="none";video.setAttribute("aria-hidden","true");video.style.cssText="position:absolute;left:50%;top:-12px;transform:translateX(-50%);width:clamp(70px,22vw,88px);height:clamp(70px,22vw,88px);object-fit:contain;pointer-events:none;z-index:8;mix-blend-mode:screen";video.addEventListener("error",()=>video.remove(),{once:true});}usedRingVideos.add(video);if(video.paused)video.play().catch(()=>{});seat.append(video);
