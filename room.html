@@ -1283,6 +1283,60 @@ body{background:#080411!important;background-image:radial-gradient(ellipse at 50
  .app>.controls{border-radius:13px!important}
 }
 </style>
+
+<style id="semsema-20-mic-raised-compact-v2">
+/* Compact occupied seats so the row below and its labels stay visible. */
+@media screen and (max-width:600px) and (orientation:portrait){
+ #seats[data-seat-count="20"]{
+  row-gap:1px!important;
+  column-gap:3px!important;
+  margin-top:3px!important;
+  margin-bottom:5px!important;
+  padding-top:3px!important;
+  padding-bottom:4px!important;
+  align-content:start!important;
+ }
+ #seats[data-seat-count="20"] .seat{
+  min-height:0!important;
+  height:auto!important;
+  line-height:1!important;
+ }
+ #seats[data-seat-count="20"] .seat .avatar,
+ #seats[data-seat-count="20"] .seat:not(.occupied) .avatar{
+  width:clamp(34px,9.6vw,39px)!important;
+  height:clamp(34px,9.6vw,39px)!important;
+  min-width:34px!important;min-height:34px!important;
+  max-width:39px!important;max-height:39px!important;
+ }
+ #seats[data-seat-count="20"] .seat .seat-num{
+  margin:1px auto 0!important;
+  font-size:8px!important;line-height:9px!important;
+ }
+ #seats[data-seat-count="20"] .seat .seat-counter{
+  margin:1px auto 0!important;
+  padding:1px 2px!important;
+  font-size:7px!important;line-height:8px!important;
+  border-radius:6px!important;
+ }
+ #seats[data-seat-count="20"] .seat .seat-name{
+  margin:1px auto 0!important;
+  padding:0 1px!important;
+  font-size:7px!important;line-height:8px!important;
+  max-width:98%!important;
+ }
+ #seats[data-seat-count="20"] .seat .vip-animated-avatar-frame{
+  width:clamp(46px,12.5vw,51px)!important;
+  top:-12px!important;
+ }
+}
+@media screen and (max-width:380px) and (orientation:portrait){
+ #seats[data-seat-count="20"] .seat .avatar,
+ #seats[data-seat-count="20"] .seat:not(.occupied) .avatar{
+  width:33px!important;height:33px!important;min-width:33px!important;min-height:33px!important
+ }
+}
+</style>
+
 </head>
 <body>
 
