@@ -4047,7 +4047,7 @@ async function launchGameFromParent(game){
   if(!session?.user){updateStatus("سجل الدخول من الصفحة الرئيسية الأول عشان تلعب");window.parent.postMessage({type:"semsema-game-auth-required"},"*");return;}
   currentUser=session.user;
   await loadWallet();
-  if(game==="crash")openCrash();else openRoulette();
+  if(game==="crash")openCrash();else if(game==="luckywheel")openLuckyWheel();else if(game==="roulette")openRoulette();
  }catch(error){updateStatus("تعذر فتح اللعبة: "+(error?.message||"حاول تاني"));}
 }
 window.addEventListener("message",event=>{
