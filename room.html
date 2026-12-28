@@ -2539,12 +2539,42 @@ function buildSeatRenderSignature(people){
    vipFramesByIdentity.get(identity)||0,vipNameGlowByIdentity.has(identity),
    vip19RedGreenRingsByIdentity.has(identity),vip20AnonymousByIdentity.has(identity),
    invisibleEntryByIdentity.has(identity),pendingRequests.has(identity),
-   activeSpeakerIdentities.has(identity),familyAgencyByIdentity.get(identity)||""];
+   familyAgencyByIdentity.get(identity)||""];
  });
  const visibleIds=visibleParticipants().map(person=>person.identity);
  return JSON.stringify([micSeatCount,joined,isHost,micOpenForAll,seatMicAccess,personState,visibleIds,
   [...mutedMicSeats].sort((a,b)=>a-b),[...openMicSeats].sort((a,b)=>a-b),
   [...pendingRequests.keys()].sort(),roomRelationships]);
+}
+function updateSpeakerVisuals(){
+ const people=participantsOnMic();
+ const liveRingVideos=new Set();
+ seatsEl.querySelectorAll(".seat.occupied[data-identity]").forEach(seat=>{
+  const identity=seat.dataset.identity,person=people.find(item=>item?.identity===identity),avatar=seat.querySelector(".avatar");
+  if(!person||!avatar)return;
+  const speaking=activeSpeakerIdentities.has(identity),musicActive=person.isLocal&&roomMusicBroadcastTrack&&!roomMusicPlayer?.paused;
+  avatar.classList.toggle("sound-active",speaking||!!musicActive);
+  const effect=speaking&&person.isMicrophoneEnabled?micCosmeticsByIdentity.get(identity):null;
+  avatar.querySelectorAll(".mic-effect-ring").forEach(node=>node.remove());
+  if(effect&&effect!=="mic_ring1"){
+   avatar.dataset.micEffect=effect;avatar.style.overflow="visible";
+   const ring=document.createElement("span");ring.className="mic-effect-ring "+effect;ring.setAttribute("aria-hidden","true");avatar.append(ring);
+  }else{delete avatar.dataset.micEffect;}
+  const vip19Active=!!(speaking&&person.isMicrophoneEnabled&&vip19RedGreenRingsByIdentity.has(identity));
+  if(vip19Active){avatar.style.overflow="visible";const ring=document.createElement("span");ring.className="mic-effect-ring vip19_redgreen_ring";ring.setAttribute("aria-hidden","true");avatar.append(ring);}
+  let video=seat.querySelector('.mic-ring-video[data-owner="'+CSS.escape(identity)+'"]');
+  if(effect&&/^mic_ring[1-5]$/.test(effect)){
+   if(!video||video.dataset.effect!==effect){
+    if(video){video.pause();video.removeAttribute("src");video.load();video.remove();}
+    video=document.createElement("video");video.className="mic-ring-video";video.dataset.owner=identity;video.dataset.effect=effect;
+    video.src="https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/RING"+effect.replace("mic_ring","")+".mp4";
+    video.autoplay=true;video.loop=true;video.muted=true;video.playsInline=true;video.preload="none";video.setAttribute("aria-hidden","true");
+    video.style.cssText="position:absolute;left:50%;top:-12px;transform:translateX(-50%);width:clamp(70px,22vw,88px);height:clamp(70px,22vw,88px);object-fit:contain;pointer-events:none;z-index:8;mix-blend-mode:screen";
+    video.addEventListener("error",()=>video.remove(),{once:true});
+   }
+   liveRingVideos.add(video);if(video.parentElement!==seat)seat.append(video);if(video.paused)video.play().catch(()=>{});
+  }else if(video){video.pause();video.removeAttribute("src");video.load();video.remove();}
+ });
 }
 function renderSeatsNow(){
  const people=participantsOnMic();
@@ -2865,7 +2895,7 @@ async function joinRoom(){
   room.on(RoomEvent.ParticipantConnected,p=>{refreshParticipantDisplayNames().then(async()=>{if(!invisibleEntryByIdentity.has(p.identity))addJoinFeed(p);renderGiftRecipients();renderTransferRecipients();if(!invisibleEntryByIdentity.has(p.identity))await playMemberEntrance(p);}).catch(()=>{if(!invisibleEntryByIdentity.has(p.identity))addJoinFeed(p);});drawSeats();if(room?.localParticipant?.isMicrophoneEnabled&&micSeatPreferences.has(myIdentity()))sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber:micSeatPreferences.get(myIdentity())}).catch(()=>{});sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[p.identity]).catch(()=>{});if(isRoomOwner)announceHost();publishMyBalance();});
   room.on(RoomEvent.ParticipantDisconnected,p=>{const leavingName=participantLabel(p),wasInvisible=invisibleEntryByIdentity.has(p.identity);if(!wasInvisible){callWallet("room_chat_log",{eventType:"leave",actorId:p.identity,actorName:leavingName,participantSid:p.sid,eventKey:"leave:"+roomName+":"+p.sid}).then(()=>renderRoomHistoryEvent({event_type:"leave",actor_name:leavingName,actor_id:p.identity,created_at:new Date().toISOString()})).catch(error=>{console.warn("Remote leave history save failed",error);addFeed("🚪 "+leavingName+" غادر الروم");});}invisibleEntryByIdentity.delete(p.identity);participantDisplayNames.delete(p.identity);participantProfiles.delete(p.identity);familyAgencyByIdentity.delete(p.identity);micCosmeticsByIdentity.delete(p.identity);entranceCosmeticsByIdentity.delete(p.identity);chatBubbleCosmeticsByIdentity.delete(p.identity);vipFramesByIdentity.delete(p.identity);vipBadgesByIdentity.delete(p.identity);micSeatPreferences.delete(p.identity);clearSeatStartedAt(p.identity);drawSeats();});
   room.on(RoomEvent.TrackMuted,drawSeats);room.on(RoomEvent.TrackUnmuted,drawSeats);room.on(RoomEvent.LocalTrackPublished,drawSeats);room.on(RoomEvent.LocalTrackUnpublished,()=>{clearSeatStartedAt(myIdentity());drawSeats();});
-  room.on(RoomEvent.ActiveSpeakersChanged,speakers=>{activeSpeakerIdentities.clear();(speakers||[]).forEach(speaker=>{if(speaker?.identity)activeSpeakerIdentities.add(speaker.identity);});seatsEl.querySelectorAll(".seat.occupied[data-identity]").forEach(seat=>{const identity=seat.dataset.identity;const avatar=seat.querySelector(".avatar");if(!avatar)return;const musicActive=identity===myIdentity()&&roomMusicBroadcastTrack&&!roomMusicPlayer?.paused;avatar.classList.toggle("sound-active",activeSpeakerIdentities.has(identity)||!!musicActive);});});
+  room.on(RoomEvent.ActiveSpeakersChanged,speakers=>{activeSpeakerIdentities.clear();(speakers||[]).forEach(speaker=>{if(speaker?.identity)activeSpeakerIdentities.add(speaker.identity);});updateSpeakerVisuals();});
   room.on(RoomEvent.Disconnected,()=>{if(familyAgencyRoomChannel){supabase.removeChannel(familyAgencyRoomChannel);familyAgencyRoomChannel=null;}setNativeRoomAudio(false);if(joined&&room?.localParticipant?.sid&&!invisibleEntryByIdentity.has(myIdentity()))recordRoomPresence("leave",room.localParticipant).catch(error=>console.warn("Own room leave history failed",error));joined=false;micOn=false;if(micRefreshTimer){clearInterval(micRefreshTimer);micRefreshTimer=null;}micBtn.disabled=true;micBtn.textContent="🎙️ فتح المايك";joinBtn.disabled=false;joinBtn.textContent="🚪 دخول الغرفة";updateStatus("انقطع الاتصال بالغرفة");drawSeats();});
   await room.connect(serverUrl,participantToken);joined=true;roomHasConnectedOnce=true;subscribeRoomFamilyTags();
   // Start independent room data loads together instead of waiting for each request in sequence.
