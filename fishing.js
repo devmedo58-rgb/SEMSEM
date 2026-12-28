@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let roomId=null,mode='',screen='home',busy=false,channel=null,poll=null,invitePoll=null,me=null;
 const COST=1000;
-function addStyle(){if($('fishingBattleStyle'))return;const st=document.createElement('style');st.id='fishingBattleStyle';st.textContent=\`
+function addStyle(){if($('fishingBattleStyle'))return;const st=document.createElement('style');st.id='fishingBattleStyle';st.textContent=`
 #fishingBattleOverlay{display:none;position:fixed;inset:0;z-index:2147483100;overflow:auto;padding:env(safe-area-inset-top) 12px calc(18px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 0%,#164b72,#071827 55%,#030b14);color:#fff;font-family:Arial,Tahoma,sans-serif}
 #fishingBattleOverlay.show{display:block}.fb-wrap{width:min(100%,560px);margin:auto}.fb-head{display:flex;align-items:center;justify-content:space-between;padding:12px 2px;border-bottom:1px solid #2b7798;color:#ffe18a;font-weight:900}.fb-close{width:36px;height:36px;border-radius:12px;background:#15334a;border:1px solid #4a91ad;color:#fff;font-size:22px}
 .fb-card{margin:13px 0;padding:14px;border:1px solid #367b9c;border-radius:18px;background:linear-gradient(145deg,#12344b,#091a29);box-shadow:0 10px 25px #0007}.fb-title{text-align:center;font-size:22px;font-weight:900;color:#ffe18a}.fb-sub{text-align:center;color:#c4e4f4;font-size:12px;line-height:1.8;margin:8px 0 14px}.fb-btn{width:100%;padding:13px;margin:7px 0;border:1px solid #65a9c5;border-radius:12px;background:linear-gradient(120deg,#167da1,#145075);color:#fff;font-weight:900;font-size:14px}.fb-btn.gold{background:linear-gradient(110deg,#d39a3a,#f3d47e);border:0;color:#271a10}.fb-btn:disabled{opacity:.5}.fb-status{text-align:center;min-height:22px;color:#ffe18a;font-size:12px;line-height:1.7}.fb-note{text-align:center;color:#a9cbdc;font-size:10px;line-height:1.7}
@@ -13,7 +13,7 @@ function addStyle(){if($('fishingBattleStyle'))return;const st=document.createEl
 .fb-bubble{position:absolute;bottom:-15px;width:7px;height:7px;border:1px solid #b8f3ff88;border-radius:50%;animation:fbBubble 6s linear infinite}@keyframes fbBubble{to{transform:translateY(-330px);opacity:0}}
 .fb-cannon{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:-3px}.fb-fire{width:76px;height:64px;border-radius:16px;border:1px solid #ffe18a;background:linear-gradient(145deg,#b8792c,#633a20);font-size:31px;box-shadow:0 4px 12px #0008}.fb-fire:active{transform:scale(.95)}.fb-result{min-height:42px;text-align:center;padding:10px;border:1px solid #397b98;border-radius:11px;background:#092234;font-size:12px;color:#d8f4ff}.fb-result b{display:block;color:#ffe18a;font-size:15px;margin-bottom:3px}
 @media(max-width:380px){.fb-arena{height:260px}.fb-fish{font-size:29px}.fb-card{padding:11px}}
-\`;document.head.append(st);}
+`;document.head.append(st);}
 function ensure(){addStyle();if($('fishingBattleOverlay'))return;const el=document.createElement('div');el.id='fishingBattleOverlay';el.innerHTML='<div class="fb-wrap"><div class="fb-head"><span>🐠 FISHING BATTLE</span><button class="fb-close" id="fbClose">×</button></div><div id="fbContent"></div></div>';document.body.append(el);$('fbClose').onclick=close;}
 function show(html){$('fbContent').innerHTML=html;}function status(t){const e=$('fbStatus');if(e)e.textContent=t||'';}
 function open(){ensure();$('fishingBattleOverlay').classList.add('show');}
