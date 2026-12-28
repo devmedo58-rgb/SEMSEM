@@ -308,6 +308,7 @@ button{cursor:pointer}
  <div class="game-center-grid">
   <div class="feature-panel"><div class="feature-icon">🎰</div><h2>Roulette</h2><p>الروليت الأوروبي بعملات Xcoins الافتراضية. اختار رهانك وشوف نتيجة العجلة.</p><a href="#" onclick="openStandaloneGame('roulette');return false">العب من هنا 🎯</a></div>
   <div class="feature-panel"><div class="feature-icon">🚀</div><h2>Crash</h2><p>ضاعف رهانك مع صعود المضاعف واسحب أرباحك قبل الانفجار.</p><a href="#" onclick="openStandaloneGame('crash');return false">العب من هنا 🚀</a></div>
+  <div class="feature-panel"><div class="feature-icon">🎡</div><h2>Lucky Wheel</h2><p>عجلة جوائز عشوائية تكسبك Xcoins من 500 لحد 50,000 كوين.</p><a href="#" onclick="openStandaloneGame('luckywheel');return false">لف العجلة 🎡</a></div>
  </div>
 </section>
 <section id="messageView" class="tab-view secondary-view" hidden>
@@ -1459,7 +1460,7 @@ function openRoom(roomName){
  if(!targetRoom)return;
  const currentSrc=frame.getAttribute("src")||"";
  const currentRoom=frame.dataset.roomId||"";
- const latestUi="room-performance-crash-home-20261228j";
+ const latestUi="room-performance-crash-home-20261228k";
  const sameLoadedRoom=!!currentSrc&&currentSrc!=="about:blank"&&currentRoom===targetRoom&&frame.dataset.gameMode!=="1"&&frame.contentWindow;
  if(sameLoadedRoom){
   try{frame.contentWindow.postMessage({type:"semsema-room-rejoin",roomId:targetRoom},location.origin);}catch(error){console.warn("Room warm rejoin message failed",error);}
@@ -1472,7 +1473,7 @@ function openRoom(roomName){
  document.getElementById("semsemaRoomBubble")?.classList.remove("show");
 }
 async function openStandaloneGame(game){
- if(!["roulette","crash"].includes(game))return;
+ if(!["roulette","crash","luckywheel"].includes(game))return;
  if(!supabaseClient){openAuth();return;}
  try{
   const {data:{session},error}=await supabaseClient.auth.getSession();
@@ -1485,7 +1486,7 @@ async function openStandaloneGame(game){
   if(currentSrc&&currentSrc!=="about:blank"&&frame.contentWindow){
    frame.contentWindow.postMessage({type:"semsema-open-game",game},location.origin);
   }else{
-   const latestUi="room-performance-crash-home-20261228j";
+   const latestUi="room-performance-crash-home-20261228k";
    frame.dataset.roomId="semsema-lobby";
    frame.dataset.gameMode="1";
    frame.src="room.html?v="+latestUi+"&room=semsema-lobby&autojoin=0&game="+encodeURIComponent(game)+"&ui="+latestUi;
@@ -1985,7 +1986,7 @@ function showGlobalCannonBanner(event){
  if(!banner)return;
  banner.textContent="💥 مدفع "+(labels[Number(data.level)]||"الغرفة")+" ضرب في "+String(data.roomTitle||"غرفة صوتية")+" — دوس هنا وادخل الروم 🎙️";
  banner.classList.add("show");
- banner.onclick=()=>{location.href='room.html?v=room-performance-crash-home-20261228j&room='+encodeURIComponent(roomId)+'&autojoin=1';};
+ banner.onclick=()=>{location.href='room.html?v=room-performance-crash-home-20261228k&room='+encodeURIComponent(roomId)+'&autojoin=1';};
  if(globalBannerTimer)clearTimeout(globalBannerTimer);
  globalBannerTimer=setTimeout(()=>banner.classList.remove("show"),15000);
 }
@@ -1995,7 +1996,7 @@ function showRedEnvelopeBanner(event){
  const banner=document.getElementById("globalCannonBanner");if(!banner)return;
  banner.textContent="🧧 صندوق عملات "+Number(data.total||0).toLocaleString("en-US")+" Xcoins في "+String(data.roomTitle||"غرفة صوتية")+" — دوس هنا وادخل الروم!";
  banner.classList.add("show");
- banner.onclick=()=>{location.href="room.html?v=room-performance-crash-home-20261228j&room="+encodeURIComponent(roomId)+"&autojoin=1&build=luckyfix-a1140a0&redEnvelope="+encodeURIComponent(String(data.envelopeId||""));};
+ banner.onclick=()=>{location.href="room.html?v=room-performance-crash-home-20261228k&room="+encodeURIComponent(roomId)+"&autojoin=1&build=luckyfix-a1140a0&redEnvelope="+encodeURIComponent(String(data.envelopeId||""));};
  if(globalBannerTimer)clearTimeout(globalBannerTimer);
  globalBannerTimer=setTimeout(()=>banner.classList.remove("show"),30000);
 }
