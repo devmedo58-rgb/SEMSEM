@@ -1231,6 +1231,7 @@ function setNativeRoomAudio(active){try{const bridge=window.SemsemBackgroundAudi
 const SUPABASE_URL="https://phjqluxvybldyfeqekaw.supabase.co";
 const SUPABASE_KEY="sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK";
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY);
+window.semsemaFishingBridge={supabase,getBalance:()=>balance,setBalance:value=>{balance=Math.max(0,Number(value)||0);updateWallet();saveWallet();},loadWallet:()=>loadWallet()};
 let semsemaOnlinePresenceTimer=null;
 async function touchSemsemaOnlinePresence(){
  try{const {data:{session}}=await supabase.auth.getSession();if(!session)return;const {error}=await supabase.rpc("touch_semsema_online_presence");if(error)throw error;}
@@ -4239,5 +4240,6 @@ if(standaloneGameMode){
 <script type="module" src="./friends.js?v=special-id-20261226c"></script>
 <!-- Private messages are handled by the room's authenticated Message panel. -->
 <script type="module" src="./push.js"></script>
+<script src="./fishing.js?v=3"></script>
 </body>
 </html>
