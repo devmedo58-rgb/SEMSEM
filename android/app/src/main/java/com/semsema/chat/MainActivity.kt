@@ -2,6 +2,8 @@ package com.semsema.chat
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
+import android.widget.Toast
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -42,7 +44,10 @@ class MainActivity : Activity() {
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private val fileChooserRequestCode = 43
     private var edgeBackCallback: OnBackInvokedCallback? = null
-    private val appUrl = "https://devmedo58-rgb.github.io/SEMSEM/?app_build=1.2.3-26"
+    private var backPressCount = 0
+    private val backPressHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val resetBackPress = Runnable { backPressCount = 0 }
+    private val appUrl = "https://devmedo58-rgb.github.io/SEMSEM/?app_build=1.2.4-27"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -222,7 +227,20 @@ class MainActivity : Activity() {
             "(function(){return !!(window.semsemaHandleAndroidBack && window.semsemaHandleAndroidBack()===true);})()"
         ) { handled ->
             if (handled == "true") return@evaluateJavascript
-            if (webView.canGoBack()) webView.goBack() else finish()
+            backPressCount++
+            backPressHandler.removeCallbacks(resetBackPress)
+            if (backPressCount == 1) {
+                Toast.makeText(this, "اضغط رجوع مرة أخرى لعرض خيارات الخروج", Toast.LENGTH_SHORT).show()
+                backPressHandler.postDelayed(resetBackPress, 2200)
+            } else {
+                backPressCount = 0
+                AlertDialog.Builder(this)
+                    .setTitle("الخروج من التطبيق")
+                    .setMessage("هل تريد الخروج من التطبيق؟")
+                    .setNegativeButton("إلغاء") { dialog, _ -> dialog.dismiss() }
+                    .setPositiveButton("خروج") { _, _ -> finish() }
+                    .show()
+            }
         }
     }
 
