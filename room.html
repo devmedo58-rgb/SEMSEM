@@ -3632,10 +3632,20 @@ function renderVisualEffectPrefs(){
   if(!button)return;button.textContent=enabled?"مفعّل":"مخفي";button.classList.toggle("off",!enabled);button.setAttribute("aria-pressed",enabled?"true":"false");
  });
 }
-document.getElementById("toggleEntranceVisuals")?.addEventListener("click",()=>{
+document.getElementById("toggleEntranceVisuals")?.addEventListener("click",async()=>{
  visualEffectPrefs.showEntrances=!visualEffectPrefs.showEntrances;saveVisualEffectPrefs();renderVisualEffectPrefs();
- if(!visualEffectPrefs.showEntrances)document.querySelectorAll(".room-vip1-tiger-video,.room-vip1-tiger-label,.room-entry-purchase-video,.room-entry-purchase-label,.noble-entry,.basic-member-entrance,#roomEntranceEffect").forEach(node=>node.remove());
- updateStatus(visualEffectPrefs.showEntrances?"تم تفعيل مؤثرات الدخول عندك":"تم إخفاء مؤثرات الدخول عندك فقط");
+ if(!visualEffectPrefs.showEntrances){
+  document.querySelectorAll(".room-vip1-tiger-video,.room-vip1-tiger-label,.room-entry-purchase-video,.room-entry-purchase-label,.noble-entry,.basic-member-entrance,#roomEntranceEffect").forEach(node=>node.remove());
+  updateStatus("تم إخفاء مؤثرات الدخول عندك فقط");
+  return;
+ }
+ updateStatus("جاري تجهيز دخوليات الأعضاء الموجودين...");
+ try{
+  await refreshRoomCosmeticEffects();
+  const equipped=visibleParticipants().filter(person=>person?.identity&&entranceCosmeticsByIdentity.has(person.identity));
+  equipped.forEach(person=>playMemberEntrance(person));
+  updateStatus(equipped.length?"تم تفعيل الدخوليات وتشغيل المؤثرات المجهزة للأعضاء":"تم تفعيل مؤثرات الدخول عندك");
+ }catch(error){console.warn("Entrance effects refresh after enabling failed",error);updateStatus("تم تفعيل الدخوليات، لكن تعذر تحديث بعضها. حاول مرة أخرى.");}
 });
 document.getElementById("toggleGiftVisuals")?.addEventListener("click",()=>{
  visualEffectPrefs.showGifts=!visualEffectPrefs.showGifts;saveVisualEffectPrefs();renderVisualEffectPrefs();
