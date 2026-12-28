@@ -1816,7 +1816,7 @@ function xoRenderState(state){
  renderXO();
 }
 function xoStatePayload(winnerId=null){return {board:xoCells,turn:xoTurn,turnUserId:xoTurnUserId(),finished:xoFinished,winnerId,wins:xoWins,draws:xoDraws};}
-async function xoHostPublishState(winnerId=null){const state=xoStatePayload(winnerId);xoRenderState({...state,turnUserId:xoTurnUserId()});await xoSend(xoMatchChannel,"state",state);}
+async function xoHostPublishState(winnerId=null){const state=xoStatePayload(winnerId);xoRenderState({...state,turnUserId:xoTurnUserId()});await xoSend(xoMatchChannel,"xo_state",state);}
 function resetXORound(){xoCells=Array(9).fill("");xoTurn="X";xoFinished=false;renderXO();xoSetStatus("مستنيين بداية المباراة...");}
 function renderXOLobbyPlayers(){
  const list=document.getElementById("xoOnlinePlayers"),count=document.getElementById("xoOnlineCount");if(!list||!count)return;
@@ -1855,12 +1855,12 @@ async function xoJoinMatch(){
  if(xoMatchChannel){try{await supabase.removeChannel(xoMatchChannel);}catch{}}
  xoReadyUsers=new Set();xoMatchStarted=false;resetXORound();
  const channel=supabase.channel("semsema-xo-match-"+xoMatch.id,{config:{broadcast:{self:false}}});xoMatchChannel=channel;
- channel.on("broadcast",{event:"xo_ready"},async({payload})=>{if(!payload?.userId)return;xoReadyUsers.add(payload.userId);if(xoMatch.isHost&&xoReadyUsers.has(xoMatch.hostId)&&xoReadyUsers.has(xoMatch.guestId)&&!xoMatchStarted){xoMatchStarted=true;await xoHostPublishState();}});
+ channel.on("broadcast",{event:"xo_ready"},async({payload})=>{if(!payload?.userId)return;xoReadyUsers.add(payload.userId);if(xoMatch.isHost&&xoReadyUsers.has(xoMatch.hostId)&&xoReadyUsers.has(xoMatch.guestId)&&!xoMatchStarted){xoMatchStarted=true;if(xoReadyTimer){clearInterval(xoReadyTimer);xoReadyTimer=null;}await xoHostPublishState();}});
  channel.on("broadcast",{event:"xo_state"},({payload})=>{if(!xoMatch||!payload)return;xoMatchStarted=true;xoRenderState(payload);});
  channel.on("broadcast",{event:"xo_move_request"},async({payload})=>{if(!xoMatch?.isHost||!xoMatchStarted||xoFinished||payload?.playerId!==xoMatch.guestId||xoTurnUserId()!==payload.playerId)return;await xoApplyHostMove(Number(payload.index),payload.playerId);});
  channel.on("broadcast",{event:"xo_rematch_request"},async({payload})=>{if(!xoMatch?.isHost||payload?.playerId!==xoMatch.guestId)return;xoCells=Array(9).fill("");xoTurn="X";xoFinished=false;await xoHostPublishState();});
  channel.on("broadcast",{event:"xo_leave"},({payload})=>{if(payload?.playerId&&payload.playerId!==currentUser.id){xoSetStatus("الخصم غادر المباراة.");xoMatchStarted=false;xoFinished=true;renderXO();}});
- channel.subscribe(async status=>{if(status==="SUBSCRIBED"&&xoMatchChannel===channel){xoReadyUsers.add(currentUser.id);if(xoLobbyChannel)try{await xoLobbyChannel.track({userId:currentUser.id,displayName:xoMyName,avatarUrl:xoMyAvatar,status:"playing",updatedAt:new Date().toISOString()});}catch{}for(let n=0;n<8&&!xoMatchStarted;n++){await xoSend(channel,"xo_ready",{userId:currentUser.id});await new Promise(resolve=>setTimeout(resolve,450));}if(!xoMatchStarted)xoSetStatus("اتصلنا — مستنيين تأكيد اتصال الخصم...");}});
+  channel.subscribe(async status=>{if(status==="SUBSCRIBED"&&xoMatchChannel===channel){xoReadyUsers.add(currentUser.id);if(xoLobbyChannel)try{await xoLobbyChannel.track({userId:currentUser.id,displayName:xoMyName,avatarUrl:xoMyAvatar,status:"playing",updatedAt:new Date().toISOString()});}catch{}if(xoReadyTimer)clearInterval(xoReadyTimer);xoReadyTimer=setInterval(async()=>{if(xoMatchChannel!==channel||xoMatchStarted){clearInterval(xoReadyTimer);xoReadyTimer=null;return;}await xoSend(channel,"xo_ready",{userId:currentUser.id});},1000);await xoSend(channel,"xo_ready",{userId:currentUser.id});xoSetStatus("اتصلنا — بنأكد اتصال اللاعبين...");}else if((status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED")&&xoMatchChannel===channel){if(xoReadyTimer){clearInterval(xoReadyTimer);xoReadyTimer=null;}xoSetStatus("الاتصال اتقطع — بنحاول نرجعه...");}});
 }
 async function xoApplyHostMove(index,playerId){
  if(!Number.isInteger(index)||index<0||index>8||xoCells[index]||xoFinished||playerId!==xoTurnUserId())return;
@@ -1873,7 +1873,7 @@ async function xoApplyHostMove(index,playerId){
 async function xoLeaveMatch(){
  if(xoMatchChannel&&xoMatch)await xoSend(xoMatchChannel,"xo_leave",{playerId:currentUser?.id});
  if(xoMatchChannel){try{await supabase.removeChannel(xoMatchChannel);}catch{}}
- xoMatchChannel=null;xoMatch=null;xoMatchStarted=false;xoReadyUsers.clear();xoShowMatch(false);resetXORound();
+ xoMatchChannel=null;xoMatch=null;xoMatchStarted=false;if(xoReadyTimer){clearInterval(xoReadyTimer);xoReadyTimer=null;}xoReadyUsers.clear();xoShowMatch(false);resetXORound();
  if(xoLobbyChannel&&currentUser)try{await xoLobbyChannel.track({userId:currentUser.id,displayName:xoMyName,avatarUrl:xoMyAvatar,status:"available",updatedAt:new Date().toISOString()});}catch{}
  renderXOLobbyPlayers();
 }
