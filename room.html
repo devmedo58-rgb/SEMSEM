@@ -254,6 +254,10 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 /* دخول تلقائي بمجرد فتح الغرفة */
 #joinBtn{display:none!important}
 
+
+/* Lucky Wheel */
+.lucky-wheel-overlay{display:none;position:fixed;inset:0;z-index:2147483005;background:#05020cf7;padding:14px 10px calc(18px + env(safe-area-inset-bottom));overflow:auto;align-items:center;justify-content:center}.lucky-wheel-overlay.show{display:flex}.lucky-wheel-card{width:min(470px,100%);max-height:92vh;overflow:auto;border:1px solid #d7a84d;border-radius:20px;padding:14px;background:radial-gradient(ellipse at 50% 0,#4a235c,#160b24 58%,#0c0614);box-shadow:0 15px 55px #000c}.lucky-wheel-head{display:flex;align-items:center;justify-content:space-between;color:#ffe18a;font-weight:900;font-size:17px;margin-bottom:8px}.lucky-wheel-close{width:32px;height:32px;border-radius:50%;background:#39204e;border:1px solid #8d36d4;color:#fff;font-size:20px}.lucky-wheel-balance{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;padding:10px 12px;border:1px solid #b58a30;border-radius:11px;background:#100b19;color:#eadcf5;font-size:12px}.lucky-wheel-balance strong{color:#ffe18a;font-size:16px;font-variant-numeric:tabular-nums}.lucky-wheel-subtitle{text-align:center;color:#e3ccef;font-size:11px;margin:8px 0 12px}.lucky-wheel-stage{position:relative;display:grid;place-items:center;margin:12px auto 16px;padding-top:8px}.lucky-wheel-pointer{position:absolute;top:0;z-index:3;width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:25px solid #fff0a2;filter:drop-shadow(0 3px 4px #000)}.lucky-wheel-disc{width:min(264px,72vw);height:min(264px,72vw);border-radius:50%;border:9px solid #e6bd60;box-shadow:0 0 0 5px #56331d,0 0 28px #ffce5c88;position:relative;background:conic-gradient(#a51f45 0deg 45deg,#21172e 45deg 90deg,#c17a23 90deg 135deg,#1b654d 135deg 180deg,#a51f45 180deg 225deg,#29213b 225deg 270deg,#c17a23 270deg 315deg,#1b654d 315deg 360deg);transition:transform 3.8s cubic-bezier(.12,.72,.08,1);display:grid;place-items:center}.lucky-wheel-disc:before{content:"";position:absolute;inset:8px;border:2px solid #ffe49a;border-radius:50%;pointer-events:none}.lucky-wheel-disc:after{content:"";position:absolute;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff0a8,#a66a1d 60%,#512d17);border:4px solid #ffe4a0;box-shadow:0 2px 10px #0009}.lucky-wheel-disc span{position:absolute;z-index:1;color:#fff;text-shadow:0 2px 4px #000;font-size:11px;font-weight:900;text-align:center;width:65px;left:calc(50% - 32px);top:calc(50% - 8px);transform-origin:32px 8px}.lucky-wheel-disc span:nth-child(1){transform:rotate(22.5deg) translateY(-91px)}.lucky-wheel-disc span:nth-child(2){transform:rotate(67.5deg) translateY(-91px)}.lucky-wheel-disc span:nth-child(3){transform:rotate(112.5deg) translateY(-91px)}.lucky-wheel-disc span:nth-child(4){transform:rotate(157.5deg) translateY(-91px)}.lucky-wheel-disc span:nth-child(5){transform:rotate(202.5deg) translateY(-91px)}.lucky-wheel-disc span:nth-child(6){transform:rotate(247.5deg) translateY(-91px)}.lucky-wheel-disc span:nth-child(7){transform:rotate(292.5deg) translateY(-91px)}.lucky-wheel-disc span:nth-child(8){transform:rotate(337.5deg) translateY(-91px)}.lucky-wheel-play{width:100%;margin-top:8px;padding:13px;border-radius:13px;background:linear-gradient(135deg,#d9a83f,#87511c);color:#fff;font-weight:900;font-size:15px;box-shadow:0 5px 16px #0007}.lucky-wheel-play:disabled{opacity:.55}.lucky-wheel-result{min-height:56px;margin:10px 0;padding:11px;border:1px solid #9b6ac0;border-radius:12px;background:#0d0717;color:#f4e6ff;text-align:center;font-size:13px}.lucky-wheel-result b{display:block;color:#ffe18a;font-size:17px;margin-bottom:3px}.lucky-wheel-prizes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}.lucky-wheel-prizes span{padding:7px 3px;border:1px solid #76518f;border-radius:9px;background:#21132e;color:#eadcf5;text-align:center;font-size:10px;font-weight:800}.lucky-wheel-note{text-align:center;color:#bfa8d1;font-size:10px;margin:8px 0}
+
 /* Roulette Game Center */
 .roulette-overlay{display:none;position:fixed;inset:0;z-index:2147483003;background:#05020cf5;padding:14px 10px calc(18px + env(safe-area-inset-bottom));overflow:auto;align-items:center;justify-content:center}
 .roulette-overlay.show{display:flex}
@@ -1009,9 +1013,23 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
   <div class="game-picker-options">
    <button type="button" class="game-picker-option" data-open-game="roulette"><span>🎰</span>Roulette<small>الروليت الأوروبي</small></button>
    <button type="button" class="game-picker-option" data-open-game="crash"><span>🚀</span>Crash<small>اسحب قبل الانفجار</small></button>
+   <button type="button" class="game-picker-option" data-open-game="luckywheel"><span>🎡</span>Lucky Wheel<small>لف العجلة واكسب Xcoins</small></button>
   </div>
  </section>
 </div>
+
+
+<div class="lucky-wheel-overlay" id="luckyWheelOverlay" aria-hidden="true"><section class="lucky-wheel-card">
+<div class="lucky-wheel-head"><span>🎡 Lucky Wheel – عجلة الجوائز</span><button type="button" class="lucky-wheel-close" id="luckyWheelClose" aria-label="إغلاق">×</button></div>
+<div class="lucky-wheel-balance"><span>💰 رصيدك الحالي</span><strong id="luckyWheelBalance">0</strong><span>Xcoins</span></div>
+<p class="lucky-wheel-subtitle">كل لفة بـ 1,000 Xcoins — جرب حظك واربح لحد 50,000 كوين 🎁</p>
+<div class="lucky-wheel-stage"><div class="lucky-wheel-pointer"></div><div class="lucky-wheel-disc" id="luckyWheelDisc"><span>حظ أوفر</span><span>500</span><span>1K</span><span>2K</span><span>5K</span><span>10K</span><span>25K</span><span>50K</span></div></div>
+<div class="lucky-wheel-result" id="luckyWheelResult" aria-live="polite"><b>جاهز تلف؟ 🍀</b>اضغط وابدأ حظك</div>
+<div class="lucky-wheel-prizes"><span>0 Xcoins</span><span>500 Xcoins</span><span>1,000 Xcoins</span><span>2,000 Xcoins</span><span>5,000 Xcoins</span><span>10,000 Xcoins</span><span>25,000 Xcoins</span><span>50,000 Xcoins</span></div>
+<button type="button" class="lucky-wheel-play" id="luckyWheelPlay">🎡 لف العجلة — 1,000 Xcoins</button>
+<p class="lucky-wheel-note">الجوائز عشوائية ويحددها السيرفر — العملات افتراضية داخل التطبيق فقط.</p>
+<div class="game-players" id="luckywheelPlayers"><div class="game-players-head"><span>👥 اللاعبون الآن</span><span class="game-players-count" id="luckywheelPlayersCount">0</span></div><div class="game-players-list" id="luckywheelPlayersList"><div class="game-players-empty">جاري الاتصال باللاعبين...</div></div></div>
+</section></div>
 
 <div class="roulette-overlay" id="rouletteOverlay" aria-hidden="true">
  <section class="roulette-card">
@@ -1379,7 +1397,7 @@ function renderCoinHistory(items=[]){
  if(!items.length){box.insertAdjacentHTML("beforeend","<p>لا توجد عمليات بعد.</p>");return;}
  items.forEach(item=>{
   const p=document.createElement("p"),amount=Math.abs(Number(item.amount)||0).toLocaleString("en-US");
-  const label=item.kind==="gift"?"🎁 إرسال هدية":item.kind==="transfer_in"?"📥 استلام تحويل":item.kind==="demo_topup"?"🎉 شحن باقة تجريبية":item.kind==="roulette_bet"?"🎰 رهان Roulette":item.kind==="roulette_win"?"🏆 مكسب Roulette":item.kind==="crash_bet"?"🚀 رهان Crash":item.kind==="crash_win"?"🏆 مكسب Crash":item.kind==="red_envelope_send"?"🧧 رمي صندوق العملات":item.kind==="red_envelope_claim"?"🎉 فتح صندوق العملات":item.kind==="red_envelope_refund"?"↩️ استرداد صندوق العملات":"📤 تحويل كوينز";
+  const label=item.kind==="gift"?"🎁 إرسال هدية":item.kind==="transfer_in"?"📥 استلام تحويل":item.kind==="demo_topup"?"🎉 شحن باقة تجريبية":item.kind==="roulette_bet"?"🎰 رهان Roulette":item.kind==="roulette_win"?"🏆 مكسب Roulette":item.kind==="crash_bet"?"🚀 رهان Crash":item.kind==="crash_win"?"🏆 مكسب Crash":item.kind==="lucky_wheel_spin"?"🎡 لفة Lucky Wheel":item.kind==="lucky_wheel_win"?"🏆 مكسب Lucky Wheel":item.kind==="red_envelope_send"?"🧧 رمي صندوق العملات":item.kind==="red_envelope_claim"?"🎉 فتح صندوق العملات":item.kind==="red_envelope_refund"?"↩️ استرداد صندوق العملات":"📤 تحويل كوينز";
   const date=item.created_at?new Date(item.created_at).toLocaleString("ar-EG"):"";
   p.textContent=label+" – "+amount+" كوين "+date;box.append(p);
  });
@@ -1726,6 +1744,32 @@ async function stopGamePresence(){
  if(channel){try{await channel.untrack();}catch{}try{await supabase.removeChannel(channel);}catch{}}
  renderGamePresence();
 }
+
+const luckyWheelOverlay=document.getElementById("luckyWheelOverlay"),luckyWheelDisc=document.getElementById("luckyWheelDisc");
+let luckyWheelBusy=false,luckyWheelRotation=0;
+function updateLuckyWheelBalance(){const el=document.getElementById("luckyWheelBalance");if(el)el.textContent=Number(balance||0).toLocaleString("en-US");}
+function openLuckyWheel(){updateLuckyWheelBalance();luckyWheelOverlay?.classList.add("show");luckyWheelOverlay?.setAttribute("aria-hidden","false");startGamePresence("luckywheel");}
+function closeLuckyWheel(){if(luckyWheelBusy)return;luckyWheelOverlay?.classList.remove("show");luckyWheelOverlay?.setAttribute("aria-hidden","true");stopGamePresence();notifyParentGameClosed();}
+document.getElementById("luckyWheelClose")?.addEventListener("click",closeLuckyWheel);
+luckyWheelOverlay?.addEventListener("click",event=>{if(event.target===luckyWheelOverlay)closeLuckyWheel();});
+async function playLuckyWheel(){
+ if(luckyWheelBusy)return;if(!currentUser){updateStatus("سجل الدخول الأول عشان تلعب");return;}
+ const button=document.getElementById("luckyWheelPlay"),resultBox=document.getElementById("luckyWheelResult");
+ luckyWheelBusy=true;button.disabled=true;button.textContent="🎡 العجلة بتلف...";resultBox.innerHTML="<b>بالتوفيق! 🍀</b>جاري تحديد جائزتك...";updateGamePresence("بيلف العجلة",1000);
+ try{
+  const roundId=crypto.randomUUID(),{data,error}=await supabase.rpc("play_lucky_wheel",{p_user_id:currentUser.id,p_round_id:roundId});if(error)throw error;
+  const segment=Math.max(0,Math.min(7,Number(data?.segment)||0)),currentMod=((luckyWheelRotation%360)+360)%360,targetMod=(360-((segment+.5)*45)+360)%360;
+  luckyWheelRotation+=1800+((targetMod-currentMod+360)%360);luckyWheelDisc.style.transform="rotate("+luckyWheelRotation+"deg)";
+  await new Promise(resolve=>setTimeout(resolve,3900));
+  const prize=Number(data?.prize)||0;balance=Number(data?.balance)||0;saveWallet();updateWallet();updateLuckyWheelBalance();
+  resultBox.innerHTML="";const title=document.createElement("b");title.textContent=prize>0?"🎉 مبروك! كسبت "+prize.toLocaleString("en-US")+" Xcoins":"😅 حظ أوفر في اللفة الجاية";
+  const detail=document.createElement("span");detail.textContent="تكلفة اللفة 1,000 Xcoins • "+(data?.label||"تمت اللفة");resultBox.append(title,detail);
+  await loadWalletHistory();updateStatus(prize>0?"🎉 كسبت في Lucky Wheel!":"انتهت اللفة — حظ أوفر 💜");
+ }catch(error){resultBox.innerHTML="<b>تعذر تدوير العجلة</b>"+String(error?.message||"حاول تاني");updateStatus("تعذر تشغيل Lucky Wheel: "+(error?.message||"حاول تاني"));await loadWallet().catch(()=>{});}
+ finally{luckyWheelBusy=false;button.disabled=false;button.textContent="🎡 لف العجلة — 1,000 Xcoins";if(luckyWheelOverlay?.classList.contains("show"))updateGamePresence("داخل اللعبة",0);}
+}
+document.getElementById("luckyWheelPlay")?.addEventListener("click",playLuckyWheel);
+
 function openRoulette(){updateRouletteBalance();rouletteOverlay.classList.add("show");startGamePresence("roulette");rouletteOverlay.setAttribute("aria-hidden","false");}
 function closeRoulette(){rouletteOverlay.classList.remove("show");stopGamePresence();rouletteOverlay.setAttribute("aria-hidden","true");notifyParentGameClosed();rouletteAuto=false;document.getElementById("rouletteAuto").classList.remove("active");document.getElementById("rouletteAuto").setAttribute("aria-pressed","false");if(rouletteAutoTimer)clearTimeout(rouletteAutoTimer);rouletteAutoBet=null;clearRouletteRoundBets();}
 document.getElementById("rouletteClose").addEventListener("click",closeRoulette);
@@ -1776,7 +1820,7 @@ function openGameCenter(){gamePickerOverlay.classList.add("show");gamePickerOver
 function closeGameCenter(){gamePickerOverlay.classList.remove("show");gamePickerOverlay.setAttribute("aria-hidden","true");}
 document.getElementById("gamePickerClose").addEventListener("click",closeGameCenter);
 gamePickerOverlay.addEventListener("click",e=>{if(e.target===gamePickerOverlay)closeGameCenter();});
-gamePickerOverlay.addEventListener("click",e=>{const btn=e.target.closest("[data-open-game]");if(!btn)return;const game=btn.dataset.openGame;closeGameCenter();if(game==="crash")openCrash();else openRoulette();});
+gamePickerOverlay.addEventListener("click",e=>{const btn=e.target.closest("[data-open-game]");if(!btn)return;const game=btn.dataset.openGame;closeGameCenter();if(game==="crash")openCrash();else if(game==="luckywheel")openLuckyWheel();else openRoulette();});
 function openCrash(){
  updateCrashBalance();crashOverlay.classList.add("show");startGamePresence("crash");crashOverlay.setAttribute("aria-hidden","false");
  if(crashActiveRound){document.getElementById("crashBet").disabled=true;setCrashActionMode(true);startCrashAnimation();}
@@ -3995,7 +4039,7 @@ drawSeats();
 const requestedGame=params.get("game");
 const standaloneGameMode=params.get("autojoin")==="0";
 async function launchGameFromParent(game){
- if(!["roulette","crash"].includes(game))return;
+ if(!["roulette","crash","luckywheel"].includes(game))return;
  gameOpenedFromParent=true;
  try{
   const {data:{session},error}=await supabase.auth.getSession();
@@ -4012,7 +4056,7 @@ window.addEventListener("message",event=>{
 });
 if(standaloneGameMode){
  updateStatus("جاري تجهيز اللعبة...");
- if(["roulette","crash"].includes(requestedGame)){gameOpenedFromParent=true;launchGameFromParent(requestedGame);}
+ if(["roulette","crash","luckywheel"].includes(requestedGame)){gameOpenedFromParent=true;launchGameFromParent(requestedGame);}
  else updateStatus("اختار لعبة من Game Center.");
 }else{
  updateStatus("جاري الاتصال بالغرفة...");
