@@ -1133,6 +1133,47 @@ html,body{width:100%;min-height:100%;margin:0}
  #seats .seat .seat-num{margin-top:11px!important}
 }
 </style>
+
+<style id="semsema-30-seat-fit-v3">
+/* Compact 30-seat mode so all six rows remain visible above the chat dock. */
+#seats[data-seat-count="30"]{
+ display:grid!important;
+ grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ grid-template-rows:repeat(6,minmax(0,1fr))!important;
+ gap:3px 2px!important;
+ padding:5px 2px 6px!important;
+ margin:3px 0 5px!important;
+ min-height:0!important;
+}
+#seats[data-seat-count="30"] .seat{
+ min-height:0!important;height:auto!important;
+ padding:0!important;align-self:stretch!important;
+ justify-content:flex-start!important;
+}
+#seats[data-seat-count="30"] .seat .avatar,
+#seats[data-seat-count="30"] .seat:not(.occupied) .avatar{
+ width:clamp(32px,9.4vw,38px)!important;
+ height:clamp(32px,9.4vw,38px)!important;
+ min-width:0!important;min-height:0!important;
+}
+#seats[data-seat-count="30"] .seat .seat-num{
+ margin:3px auto 0!important;
+ font-size:8px!important;line-height:9px!important;
+}
+#seats[data-seat-count="30"] .seat .seat-name{
+ margin:1px auto 0!important;
+ max-width:100%!important;
+ font-size:7px!important;line-height:8px!important;
+ padding:0 1px!important;
+}
+#seats[data-seat-count="30"] .seat[data-seat-number="1"]:not(.occupied) .seat-num{margin-top:2px!important}
+#seats[data-seat-count="30"] .seat[data-seat-number="1"]:not(.occupied) .seat-name{margin-top:2px!important;padding:2px 6px!important;font-size:8px!important;line-height:9px!important}
+@media(max-width:390px){
+ #seats[data-seat-count="30"]{gap:2px 1px!important;padding:4px 1px 5px!important}
+ #seats[data-seat-count="30"] .seat .avatar,
+ #seats[data-seat-count="30"] .seat:not(.occupied) .avatar{width:clamp(31px,9vw,35px)!important;height:clamp(31px,9vw,35px)!important}
+}
+</style>
 </head>
 <body>
 
@@ -3081,6 +3122,7 @@ function updateSpeakerVisuals(){
  });
 }
 function renderSeatsNow(){
+ seatsEl.dataset.seatCount=String(micSeatCount);
  const people=participantsOnMic();
  const renderSignature=buildSeatRenderSignature(people);
  if(renderSignature===lastSeatRenderSignature)return;
