@@ -1398,9 +1398,15 @@ function pauseFireGiftPreviews(){
  document.querySelectorAll("video.fire-gift-preview").forEach(video=>{try{video.pause();video.currentTime=0;}catch(error){}});
  activeFireGiftPreview=null;
 }
-/* Gift catalog uses lightweight generated image thumbnails; no preview videos are loaded here. */
-const SEMO_GIFT_VIDEO_URL="https://ik.imagekit.io/9wdidepmc/room-effects/semo.mp4";
-const GIRL_GIFT_VIDEO_URL="https://ik.imagekit.io/9wdidepmc/room-effects/girl.mp4";
+/* All room gift and entrance videos are served directly from Supabase Storage. */
+function roomEffectVideoUrl(fileName){
+ const clean=String(fileName||"").replace(/^\/+/, "");
+ const {data,error}=supabase.storage.from("room-effects").getPublicUrl(clean);
+ if(error||!data?.publicUrl)throw new Error("تعذر تجهيز رابط فيديو Supabase: "+clean);
+ return data.publicUrl;
+}
+const SEMO_GIFT_VIDEO_URL=roomEffectVideoUrl("semo.mp4");
+const GIRL_GIFT_VIDEO_URL=roomEffectVideoUrl("girl.mp4");
 let semoGiftAudioUnlocked=false,semoGiftActiveVideo=null;
 function unlockSemoGiftAudio(){
  if(semoGiftAudioUnlocked)return;
@@ -1414,10 +1420,8 @@ function showSemoGiftEffect(repeat=false,durationMs=0){showCatalogGiftVideoEffec
 function showGirlGiftEffect(repeat=false,durationMs=0){showCatalogGiftVideoEffect("girl",repeat,durationMs,"#ff69b4");}
 function showCatalogGiftVideoEffect(giftName,repeat=false,durationMs=0,glow="#b58cff"){
  const safeName=String(giftName||"").trim();if(!safeName||safeName.length>80)return;
- const encoded=encodeURIComponent(safeName);
- const supabaseUrl="https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/"+encoded+".mp4";
- const imageKitUrl="https://ik.imagekit.io/9wdidepmc/room-effects/"+encoded+".mp4";
- showFireVideoGiftEffect(supabaseUrl,safeName,glow,repeat,durationMs,imageKitUrl);
+ try{showFireVideoGiftEffect(roomEffectVideoUrl(safeName+".mp4"),safeName,glow,repeat,durationMs);}
+ catch(error){console.error("Supabase gift video URL error",safeName,error);}
 }
 function showFireVideoGiftEffect(videoUrl,giftName,glow,repeat=false,durationMs=0,fallbackUrl=""){
  stopActiveGiftVideo();const isHabyby=giftName==="Habyby";const isFullScreen=isHabyby||giftName==="AlbyMaT"||giftName==="Dancer";const wrap=document.createElement("div");
@@ -2037,7 +2041,7 @@ const nobleVideoUrls={
   4:"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/NOBLE4.mp4",
   5:"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/NOBLE5.mp4"
 };
-const nobleVideoFallbackUrls={1:"https://ik.imagekit.io/9wdidepmc/room-effects/NOBLE1.mp4",2:"https://ik.imagekit.io/9wdidepmc/room-effects/NOBLE2.mp4",3:"https://ik.imagekit.io/9wdidepmc/room-effects/NOBLE3.mp4",4:"https://ik.imagekit.io/9wdidepmc/room-effects/NOBLE4.mp4",5:"https://ik.imagekit.io/9wdidepmc/room-effects/NOBLE5.mp4"};
+const nobleVideoFallbackUrls={1:nobleVideoUrls[1],2:nobleVideoUrls[2],3:nobleVideoUrls[3],4:nobleVideoUrls[4],5:nobleVideoUrls[5]};
 let nobleVideoLoadPromise=null;
 async function loadNobleVideoUrls(){
  if(nobleVideoLoadPromise)return nobleVideoLoadPromise;
@@ -2112,9 +2116,7 @@ function showVipVideoEntrance(person,itemCode){
  };
  const vipLevel=itemCode==="entrance_vip1_tiger"?1:Number(itemCode.split("_").pop());
  const videoUrl=urls[itemCode];if(!videoUrl)return Promise.resolve();
- const fallbackUrl=vipLevel===1
-  ?"https://ik.imagekit.io/9wdidepmc/room-effects/Dewa_perang___Gambar_sayap__Binatang_buas__Harimau_animasi_1080P_.mp4"
-  :"https://ik.imagekit.io/9wdidepmc/room-effects/vip"+vipLevel+".mp4";
+ const fallbackUrl=videoUrl;
  const video=document.createElement("video");
  video.className="room-vip1-tiger-video";video.src=videoUrl;video.autoplay=true;video.muted=false;video.defaultMuted=false;video.volume=1;video.playsInline=true;video.preload="auto";
  video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
@@ -2138,7 +2140,7 @@ function showEntryVideoEntrance(person,itemCode){
  const match=itemCode.match(/^entrance_entry(10|[1-9])$/);if(!match)return Promise.resolve();
  const level=match[1];
  const videoUrl="https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/ENTRY"+level+".mp4";
- const fallbackUrl="https://ik.imagekit.io/9wdidepmc/room-effects/ENTRY"+level+".mp4";
+ const fallbackUrl=videoUrl;
  const video=document.createElement("video");
  video.className="room-entry-purchase-video";video.src=videoUrl;video.autoplay=true;video.muted=false;video.defaultMuted=false;video.volume=1;video.playsInline=true;video.preload="auto";
  video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
@@ -2502,7 +2504,7 @@ function renderRoomRelationshipBanners(people,reusableCpVideos=new Map(),usedCpV
   const makeAvatar=(identity)=>{const person=people.find(p=>p?.identity===identity);const profile=participantProfiles.get(identity)||{};const img=document.createElement("img");img.className="relationship-seat-avatar";img.alt="";img.src=profile.avatar_url||person?.avatarUrl||"";if(!img.src)img.style.visibility="hidden";return img;};
   if(relation.relationship_type==="cp"){
    const pairKey=[relation.user_one,relation.user_two].sort().join(":");let effect=reusableCpVideos.get(pairKey);if(!effect){effect=document.createElement("video");effect.className="relationship-cp-video";effect.dataset.pair=pairKey;
-   effect.src="https://ik.imagekit.io/9wdidepmc/room-effects/CP.mp4?v=20261223-032206";
+   effect.src=roomEffectVideoUrl("CP.mp4");
    effect.autoplay=true;effect.loop=true;effect.muted=true;effect.playsInline=true;effect.preload="none";}usedCpVideos.add(effect);
    effect.setAttribute("aria-hidden","true");effect.setAttribute("playsinline","");
    const a=firstAvatar.getBoundingClientRect(),b=secondAvatar.getBoundingClientRect(),grid=seatsEl.getBoundingClientRect();
