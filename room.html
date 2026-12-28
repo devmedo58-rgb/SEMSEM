@@ -1137,6 +1137,60 @@ body{background:#080411!important;background-image:radial-gradient(ellipse at 50
  }
 }
 </style>
+
+<style id="semsema-20-mic-and-playlist-polish-v1">
+@media screen and (max-width:600px) and (orientation:portrait){
+ /* Keep the 20-seat room visually balanced like the compact 30-seat layout. */
+ #seats[data-seat-count="20"]{
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-template-rows:repeat(4,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;align-content:stretch!important;
+  gap:5px 3px!important;margin:5px 0 7px!important;padding:5px 2px 6px!important;
+ }
+ #seats[data-seat-count="20"] .seat{
+  min-width:0!important;min-height:0!important;width:100%!important;
+  padding:0!important;margin:0!important;gap:0!important;
+ }
+ #seats[data-seat-count="20"] .seat .avatar,
+ #seats[data-seat-count="20"] .seat:not(.occupied) .avatar{
+  width:clamp(37px,10.5vw,43px)!important;height:clamp(37px,10.5vw,43px)!important;
+  min-width:37px!important;min-height:37px!important;max-width:43px!important;max-height:43px!important;
+  flex:0 0 auto!important;margin:0 auto!important;
+ }
+ #seats[data-seat-count="20"] .seat .seat-num{margin:2px auto 0!important;font-size:9px!important;line-height:10px!important}
+ #seats[data-seat-count="20"] .seat .seat-name{margin:1px auto 0!important;max-width:98%!important;font-size:7px!important;line-height:9px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+ #roomMusicMini{
+  position:fixed!important;left:8px!important;right:8px!important;top:auto!important;
+  bottom:calc(112px + env(safe-area-inset-bottom))!important;
+  width:auto!important;max-width:none!important;max-height:42vh!important;
+  overflow:auto!important;margin:0!important;padding:8px 9px!important;
+  border-radius:13px!important;z-index:120!important;
+ }
+ #roomMusicMini .room-music-now{gap:6px!important}
+ #roomMusicMini .room-music-now>span{font-size:19px!important}
+ #roomMusicMini .room-music-now b{font-size:11px!important}
+ #roomMusicMini .room-music-controls{
+  display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  gap:5px!important;align-items:center!important;margin-top:6px!important;
+ }
+ #roomMusicMini .room-music-controls button{
+  min-width:0!important;min-height:31px!important;padding:4px 3px!important;
+  font-size:11px!important;white-space:nowrap!important;
+ }
+ #roomMusicMini .room-music-controls #roomMusicSeek{grid-column:1/span 4;max-width:none!important;width:100%!important;min-width:0!important}
+ #roomMusicMini .room-music-controls #roomMusicTime{grid-column:5/span 2;font-size:9px!important;text-align:center}
+ #roomMusicMini .room-music-volume{gap:5px!important;margin-top:5px!important;padding-top:5px!important}
+ #roomMusicMini .room-music-volume button{min-width:35px!important;padding:4px 5px!important}
+ #roomMusicMini .room-music-volume input{min-width:0!important}
+ #roomMusicMini .room-music-list{max-height:125px!important;margin-top:5px!important;padding-top:4px!important}
+ #roomMusicMini .room-music-track{min-height:29px!important;margin:2px 0!important;padding:4px 6px!important;font-size:10px!important}
+}
+@media screen and (max-width:380px) and (orientation:portrait){
+ #roomMusicMini{left:5px!important;right:5px!important;padding:7px!important}
+ #roomMusicMini .room-music-controls{gap:3px!important}
+ #roomMusicMini .room-music-controls button{font-size:10px!important}
+}
+</style>
 </head>
 <body>
 
@@ -1285,7 +1339,7 @@ body{background:#080411!important;background-image:radial-gradient(ellipse at 50
 <div class="visual-effect-row"><div><b>🎬 مؤثرات الدخول</b><small>إخفاء فيديوهات الدخوليات والمؤثرات عند دخول الأعضاء</small></div><button type="button" class="visual-effect-toggle" id="toggleEntranceVisuals" aria-pressed="true">مفعّل</button></div>
 <div class="visual-effect-row"><div><b>🎁 مؤثرات الهدايا</b><small>إخفاء مؤثرات الهدايا المرئية والمدفع</small></div><button type="button" class="visual-effect-toggle" id="toggleGiftVisuals" aria-pressed="true">مفعّل</button></div>
 </section><section class="mic-mode-picker" id="micModePicker"><h4>🎙️ اختار عدد المايكات</h4><p id="micModeCurrent">العدد الحالي: 20 مايك</p><div class="mic-mode-options" id="micModeOptions"></div></section><section class="pk-panel" id="pkPanel" aria-hidden="true"><div class="pk-head"><span>⚔️ تحدي PK — 20 دقيقة</span><button type="button" class="pk-close" id="pkClose">إغلاق</button></div><div id="pkSetup"><p>اختار عضوين من الموجودين في الروم لبدء المواجهة.</p><div class="pk-selects"><select id="pkContestantOne"><option value="">المتسابق الأول</option></select><select id="pkContestantTwo"><option value="">المتسابق الثاني</option></select></div><div class="pk-actions"><button type="button" id="pkStartBtn">⚔️ بدء PK</button></div></div><div id="pkLive" hidden><div class="pk-versus"><div class="pk-player"><b id="pkNameOne">المتسابق الأول</b><div class="pk-score" id="pkScoreOne">0 💎</div></div><strong>VS</strong><div class="pk-player"><b id="pkNameTwo">المتسابق الثاني</b><div class="pk-score" id="pkScoreTwo">0 💎</div></div></div><div class="pk-timer" id="pkTimer">20:00</div><div class="pk-actions"><button type="button" class="pk-end" id="pkEndBtn">إنهاء PK وإرجاع المايكات</button></div></div><div class="pk-note">النقاط من قيمة الهدايا العادية المرسلة للمتسابقين. فتح المايك يظل بموافقة العضو.</div></section><p class="tool-hint">كل أدوات الروم مجمعة هنا.</p></section></div>
-<input id="roomMusicFile" type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav" multiple hidden><input id="roomBackgroundFile" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden><audio id="roomMusicAudio" preload="none"></audio>
+<input id="roomMusicFile" type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav" multiple hidden><input id="roomBackgroundFile" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden><audio id="roomMusicAudio" preload="metadata" playsinline></audio>
 
 <section id="roomMusicMini" class="room-music-mini" hidden><div class="room-music-now"><span>🎵</span><div><b id="roomMusicTitle">لا توجد موسيقى</b><small id="roomMusicPosition">Playlist</small></div></div><div class="room-music-controls"><button type="button" id="roomMusicPrev" aria-label="الأغنية السابقة">⏮</button><button type="button" id="roomMusicPlayPause" aria-label="تشغيل أو إيقاف مؤقت">▶️</button><button type="button" id="roomMusicNext" aria-label="الأغنية التالية">⏭</button><button type="button" id="roomMusicToggleList">☷ Playlist</button><button type="button" id="roomMusicAdd">➕ إضافة أغاني</button><button type="button" id="roomMusicBack10" aria-label="رجوع 10 ثواني">↶10</button><input id="roomMusicSeek" type="range" min="0" max="1000" value="0" aria-label="تقديم وتأخير الأغنية"><button type="button" id="roomMusicForward10" aria-label="تقديم 10 ثواني">10↷</button><span id="roomMusicTime">00:00 / 00:00</span></div><div class="room-music-volume"><button type="button" id="roomMusicVolDown" aria-label="خفض الصوت">🔉 −</button><input id="roomMusicVolume" type="range" min="0" max="100" value="70" aria-label="مستوى صوت الموسيقى"><button type="button" id="roomMusicVolUp" aria-label="رفع الصوت">🔊 +</button><small id="roomMusicVolumeLabel">70%</small></div><div id="roomMusicList" class="room-music-list" hidden></div></section>
 <div class="top-gift-total">🎁 إجمالي الهدايا <b id="hostGiftCoins">0</b> 💎</div>
@@ -4251,14 +4305,15 @@ document.getElementById("roomMusicVolDown")?.addEventListener("click",()=>setRoo
 document.getElementById("roomMusicVolUp")?.addEventListener("click",()=>setRoomMusicVolume(roomMusicVolume+0.1));
 document.getElementById("roomMusicPrev")?.addEventListener("click",()=>selectRoomMusicTrack(roomMusicIndex-1,false));
 document.getElementById("roomMusicNext")?.addEventListener("click",()=>selectRoomMusicTrack(roomMusicIndex+1,false));
-document.getElementById("roomMusicPlayPause")?.addEventListener("click",async()=>{if(!canControlRoomMusic())return;if(!roomMusicTracks.length)return;if(roomMusicPlayer.paused){try{await roomMusicPlayer.play();document.getElementById("roomMusicPlayPause").textContent="⏸️";await syncRoomMusicBroadcast();await sendRoomData({type:"ROOM_MUSIC_PLAY"});}catch(e){updateStatus("تعذر تشغيل الموسيقى");}}else{await stopRoomMusic(false);}});
+document.getElementById("roomMusicPlayPause")?.addEventListener("click",async()=>{if(!canControlRoomMusic())return;if(!roomMusicTracks.length)return;if(roomMusicPlayer.paused){try{if(!roomMusicPlayer.src&&roomMusicTracks[roomMusicIndex]?.url)roomMusicPlayer.src=roomMusicTracks[roomMusicIndex].url;await roomMusicPlayer.play();document.getElementById("roomMusicPlayPause").textContent="⏸️";await syncRoomMusicBroadcast();await sendRoomData({type:"ROOM_MUSIC_PLAY"});}catch(e){console.warn("Room music play failed",e);document.getElementById("roomMusicPlayPause").textContent="▶️";updateStatus("تعذر تشغيل الموسيقى: "+(e?.message||"تأكد من الملف والصوت"));}}else{await stopRoomMusic(false);}});
 let roomMusicSeekBroadcastAt=0;function formatRoomMusicTime(value){const n=Math.max(0,Math.floor(Number(value)||0));return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");}function seekRoomMusic(value,fromRemote=false){if(!fromRemote&&!canControlRoomMusic())return;if(!roomMusicPlayer||!Number.isFinite(roomMusicPlayer.duration)||roomMusicPlayer.duration<=0)return;const next=Math.max(0,Math.min(roomMusicPlayer.duration,Number(value)||0));roomMusicPlayer.currentTime=next;const slider=document.getElementById("roomMusicSeek");if(slider)slider.value=String(Math.round(next/roomMusicPlayer.duration*1000));}
 document.getElementById("roomMusicSeek")?.addEventListener("input",e=>{if(roomMusicPlayer&&Number.isFinite(roomMusicPlayer.duration)&&roomMusicPlayer.duration>0){const t=Number(e.target.value)/1000*roomMusicPlayer.duration;roomMusicPlayer.currentTime=t;document.getElementById("roomMusicTime").textContent=formatRoomMusicTime(t)+" / "+formatRoomMusicTime(roomMusicPlayer.duration);}});
 document.getElementById("roomMusicSeek")?.addEventListener("change",e=>{if(roomMusicPlayer&&Number.isFinite(roomMusicPlayer.duration)&&roomMusicPlayer.duration>0)seekRoomMusic(Number(e.target.value)/1000*roomMusicPlayer.duration);});
 document.getElementById("roomMusicBack10")?.addEventListener("click",()=>seekRoomMusic((roomMusicPlayer?.currentTime||0)-10));document.getElementById("roomMusicForward10")?.addEventListener("click",()=>seekRoomMusic((roomMusicPlayer?.currentTime||0)+10));
 roomMusicPlayer?.addEventListener("loadedmetadata",()=>{const slider=document.getElementById("roomMusicSeek");if(slider)slider.value=String(Math.round((roomMusicPlayer.currentTime/roomMusicPlayer.duration||0)*1000));document.getElementById("roomMusicTime").textContent=formatRoomMusicTime(roomMusicPlayer.currentTime)+" / "+formatRoomMusicTime(roomMusicPlayer.duration);});
 roomMusicPlayer?.addEventListener("timeupdate",()=>{const duration=roomMusicPlayer.duration||0,current=roomMusicPlayer.currentTime||0;const slider=document.getElementById("roomMusicSeek");if(slider&&duration>0)slider.value=String(Math.round(current/duration*1000));document.getElementById("roomMusicTime").textContent=formatRoomMusicTime(current)+" / "+formatRoomMusicTime(duration);});
- roomMusicPlayer?.addEventListener("play",()=>{drawSeats();if(isHost)syncRoomMusicBroadcast();});roomMusicPlayer?.addEventListener("pause",drawSeats);
+ roomMusicPlayer?.addEventListener("error",()=>{const mediaError=roomMusicPlayer.error;console.warn("Room music media error",mediaError);updateStatus("تعذر قراءة ملف الموسيقى؛ جرّب ملف MP3 صالح");});
+roomMusicPlayer?.addEventListener("play",()=>{drawSeats();if(isHost)syncRoomMusicBroadcast();});roomMusicPlayer?.addEventListener("pause",drawSeats);
 roomMusicPlayer?.addEventListener("ended",()=>{if(isHost)selectRoomMusicTrack(roomMusicIndex+1,false);});
 roomMusicFile?.addEventListener("change",async()=>{const files=Array.from(roomMusicFile.files||[]);roomMusicFile.value="";if(!files.length)return;if(!joined||!isHost){updateStatus("إضافة الموسيقى متاحة للمالك والأدمن فقط");return;}if(!canControlRoomMusic())return;if(files.length>60){updateStatus("اختار 60 أغنية أو أقل في المرة الواحدة");return;}try{const uploaded=[];for(let i=0;i<files.length;i++){const file=files[i];if(!file.type.startsWith("audio/")&&!/\.(mp3|m4a|aac|ogg|wav|webm)$/i.test(file.name))throw new Error("الملف "+file.name+" مش ملف صوتي");if(file.size>30*1024*1024)throw new Error("حجم "+file.name+" أكبر من 30 ميجا");updateStatus("جاري رفع الأغنية "+(i+1)+" من "+files.length+"...");const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-90)||"music.mp3";const path=roomName+"/"+myIdentity()+"/"+Date.now()+"-"+i+"-"+safeName;const {error}=await supabase.storage.from("room-music").upload(path,file,{contentType:file.type||"audio/mpeg",upsert:false});if(error)throw error;const {data}=supabase.storage.from("room-music").getPublicUrl(path);if(!data?.publicUrl)throw new Error("تعذر إنشاء رابط الأغنية");uploaded.push({title:file.name,url:data.publicUrl});}applyRoomMusicPlaylist([...roomMusicTracks,...uploaded],roomMusicTracks.length);updateStatus("🎵 تم حفظ الأغاني الجديدة في Playlist وتشغيلها");closeRoomTools();}catch(error){console.error("Room playlist upload error",error);updateStatus("تعذر تجهيز Playlist: "+(error?.message||"حاول مرة تانية"));}});
 
