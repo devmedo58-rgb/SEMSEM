@@ -1820,7 +1820,7 @@ const vip19RedGreenRingsByIdentity=new Set();
 const entranceCosmeticsByIdentity=new Map();
 const chatBubbleCosmeticsByIdentity=new Map();
 const vipFramesByIdentity=new Map();const vipCardBackgroundByIdentity=new Set();
-function vipFrameAsset(level){const n=Number(level);return Number.isInteger(n)&&n>=1&&n<=15?"https://ik.imagekit.io/9wdidepmc/room-effects/VIP/VIP"+String(n).padStart(2,"0")+".webp":"";}
+function vipFrameAsset(level){const n=Number(level);return Number.isInteger(n)&&n>=1&&n<=15?"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/VIP/VIP"+String(n).padStart(2,"0")+".webp":"";}
 const vipBadgesByIdentity=new Map();
 const vipNameGlowByIdentity=new Map();
 const vipHostSignHiddenByIdentity=new Set();
@@ -1834,7 +1834,7 @@ async function refreshRoomCosmeticEffects(){
    if(!effect.user_id)return;
    if(effect.category==="mic_effect"&&(["vip16_mic_effect","mic_ring1"].includes(effect.item_code)||/^mic_ring[2-5]$/.test(effect.item_code)))micCosmeticsByIdentity.set(effect.user_id,effect.item_code);
    if(effect.category==="vip19_mic_ring"&&effect.item_code==="vip19_redgreen_ring")vip19RedGreenRingsByIdentity.add(effect.user_id);
-   if(effect.category==="vip_entrance"&&(effect.item_code==="entrance_vip1_tiger"||/^vip_entrance_(?:[2-9]|1[0-9]|20)$/.test(effect.item_code)))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);else if(effect.category==="entrance"&&(/^noble_entrance_[1-5]$/.test(effect.item_code)||/^entrance_entry(?:[1-9]|10)$/.test(effect.item_code)||/^vip_entrance_(?:[2-9]|1[0-9]|20)$/.test(effect.item_code)||effect.item_code==="entrance_vip1_tiger"))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);
+   if(effect.category==="vip_entrance"&&(effect.item_code==="entrance_vip1_tiger"||/^vip_entrance_(?:[2-9]|1[0-9]|20)$/.test(effect.item_code)))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);else if(effect.category==="entrance"&&(/^noble_entrance_[1-5]$/.test(effect.item_code)||/^entrance_entry(?:[1-9]|10)$/.test(effect.item_code)))entranceCosmeticsByIdentity.set(effect.user_id,effect.item_code);
    if(effect.category==="chat_bubble"&&["bubble_gold","bubble_rainbow","bubble_royal","vip_bubble_2"].includes(effect.item_code)&&!chatBubbleCosmeticsByIdentity.has(effect.user_id))chatBubbleCosmeticsByIdentity.set(effect.user_id,effect.item_code);
     
    if(effect.category==="frame"&&/^vip_frame_(?:[1-9]|1[0-5])$/.test(effect.item_code))vipFramesByIdentity.set(effect.user_id,Number(effect.item_code.slice(10)));
@@ -2077,12 +2077,7 @@ async function getNobleProfile(identity){
  if(error)throw error;if(data)participantProfiles.set(identity,data);return data;
 }
 let entrancePlaybackQueue=Promise.resolve();
-const entranceLastPlayedAt=new Map();
-function playMemberEntrance(person,force=false){
- if(!person?.identity)return Promise.resolve();
- const now=Date.now(),last=entranceLastPlayedAt.get(person.identity)||0;
- if(!force&&now-last<12000)return entrancePlaybackQueue;
- entranceLastPlayedAt.set(person.identity,now);
+function playMemberEntrance(person){
  entrancePlaybackQueue=entrancePlaybackQueue.then(()=>playMemberEntranceNow(person)).catch(error=>console.warn("Entrance queue error",error));
  return entrancePlaybackQueue;
 }
@@ -2121,7 +2116,7 @@ function showBasicMemberEntrance(person){
 function showVipVideoEntrance(person,itemCode){
  const urls={
   entrance_vip1_tiger:"https://ik.imagekit.io/9wdidepmc/room-effects/Dewa_perang___Gambar_sayap__Binatang_buas__Harimau_animasi_1080P_.mp4",
-  ...Object.fromEntries(Array.from({length:19},(_,index)=>{const level=index+2;return ["vip_entrance_"+level,"https://ik.imagekit.io/9wdidepmc/room-effects/vip"+level+".mp4"];}))
+  ...Object.fromEntries(Array.from({length:19},(_,index)=>{const level=index+2;return ["vip_entrance_"+level,"https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/vip"+level+".mp4"];}))
  };
  const vipLevel=itemCode==="entrance_vip1_tiger"?1:Number(itemCode.split("_").pop());
  const videoUrl=urls[itemCode];if(!videoUrl)return Promise.resolve();
@@ -2139,12 +2134,12 @@ function showVipVideoEntrance(person,itemCode){
  const cleanup=()=>{if(finished)return;finished=true;clearTimeout(displayTimer);video.pause();video.removeAttribute("src");video.load();video.remove();label.remove();resolve();};
  const displayTimer=setTimeout(cleanup,9000);
  video.addEventListener("error",()=>{console.warn("VIP entrance video failed to load",itemCode);cleanup();},{once:true});
- video.play().catch(error=>{console.warn("VIP entrance autoplay with sound was blocked; retrying muted",error);video.muted=true;video.defaultMuted=true;video.dataset.soundPending="true";video.play().catch(cleanup);});
+ video.play().catch(error=>{console.warn("VIP entrance sound playback waiting for a screen tap",error);video.dataset.soundPending="true";});
  });
 }
 function showEntryVideoEntrance(person,itemCode){
  const match=itemCode.match(/^entrance_entry(10|[1-9])$/);if(!match)return Promise.resolve();
- const videoUrl="https://ik.imagekit.io/9wdidepmc/room-effects/ENTRY"+match[1]+".mp4";
+ const videoUrl="https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/ENTRY"+match[1]+".mp4";
  const video=document.createElement("video");
  video.className="room-entry-purchase-video";video.src=videoUrl;video.autoplay=true;video.muted=false;video.defaultMuted=false;video.volume=1;video.playsInline=true;video.preload="metadata";
  video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
@@ -2158,7 +2153,7 @@ function showEntryVideoEntrance(person,itemCode){
  const cleanup=()=>{if(finished)return;finished=true;clearTimeout(displayTimer);video.pause();video.removeAttribute("src");video.load();video.remove();label.remove();resolve();};
  const displayTimer=setTimeout(cleanup,9000);
  video.addEventListener("error",()=>{console.warn("ENTRY entrance video failed to load",itemCode);cleanup();},{once:true});
- video.play().catch(error=>{console.warn("ENTRY entrance autoplay with sound was blocked; retrying muted",error);video.muted=true;video.defaultMuted=true;video.dataset.soundPending="true";video.play().catch(cleanup);});
+ video.play().catch(error=>{console.warn("ENTRY entrance sound playback waiting for a screen tap",error);video.dataset.soundPending="true";});
  });
 }
 async function showNobleEntrance(person,profile){
@@ -2170,7 +2165,7 @@ async function showNobleEntrance(person,profile){
   const battle=buildNobleForest(level,true);battle.classList.add("noble-entry-battle-scene");wrap.append(battle);
   const tag=document.createElement("div");tag.className="noble-entry-tag";tag.textContent="♛ NOBLE N"+level;
   const label=document.createElement("div");label.className="noble-entry-label";label.textContent=(profile?.display_name||participantLabel(person))+" دخل الغرفة";
-  wrap.append(tag,label);entry.append(wrap);document.body.append(entry);battle.querySelectorAll("video").forEach(v=>{v.muted=false;v.defaultMuted=false;v.volume=1;v.play().catch(error=>{console.warn("NOBLE entrance autoplay with sound was blocked; retrying muted",error);v.muted=true;v.defaultMuted=true;v.dataset.soundPending="true";v.play().catch(()=>{});});});
+  wrap.append(tag,label);entry.append(wrap);document.body.append(entry);battle.querySelectorAll("video").forEach(v=>{v.muted=false;v.defaultMuted=false;v.volume=1;v.play().catch(error=>{console.warn("NOBLE entrance sound playback waiting for a screen tap",error);v.dataset.soundPending="true";});});
   const videos=Array.from(battle.querySelectorAll("video"));
   if(!videos.length){entry.remove();return;}
   videos.forEach(v=>{v.loop=true;});
@@ -2581,7 +2576,7 @@ function renderSeatsNow(){
    else avatar.textContent=person?(vip20AnonymousByIdentity.has(person.identity)?"👤":(person.isLocal?"👑":"👤")):(seatMuted?"🔇":(seatLocked?"🔒🪑":(openMicSeats.has(i+1)?"🔓🎙️":"🪑")));
    const seatVipFrame=person?vipFrameAsset(vipFramesByIdentity.get(person.identity)||0):"";if(seatVipFrame){const frame=document.createElement("img");frame.className="vip-animated-avatar-frame";frame.src=seatVipFrame;frame.alt="";frame.setAttribute("aria-hidden","true");frame.onerror=()=>frame.remove();seat.append(frame);}
    if(micEffect&&/^mic_ring[1-5]$/.test(micEffect)){
-    const ringNumber=micEffect.replace("mic_ring","");let video=reusableRingVideos.get(person.identity);if(!video||video.dataset.effect!==micEffect){video=document.createElement("video");video.className="mic-ring-video";video.dataset.owner=person.identity;video.dataset.effect=micEffect;video.src="https://ik.imagekit.io/9wdidepmc/room-effects/RING"+ringNumber+".mp4";video.autoplay=true;video.loop=true;video.muted=true;video.playsInline=true;video.preload="none";video.setAttribute("aria-hidden","true");video.style.cssText="position:absolute;left:50%;top:-12px;transform:translateX(-50%);width:clamp(70px,22vw,88px);height:clamp(70px,22vw,88px);object-fit:contain;pointer-events:none;z-index:8;mix-blend-mode:screen";video.addEventListener("error",()=>video.remove(),{once:true});}usedRingVideos.add(video);if(video.paused)video.play().catch(()=>{});seat.append(video);
+    const ringNumber=micEffect.replace("mic_ring","");let video=reusableRingVideos.get(person.identity);if(!video||video.dataset.effect!==micEffect){video=document.createElement("video");video.className="mic-ring-video";video.dataset.owner=person.identity;video.dataset.effect=micEffect;video.src="https://phjqluxvybldyfeqekaw.supabase.co/storage/v1/object/public/room-effects/RING"+ringNumber+".mp4";video.autoplay=true;video.loop=true;video.muted=true;video.playsInline=true;video.preload="none";video.setAttribute("aria-hidden","true");video.style.cssText="position:absolute;left:50%;top:-12px;transform:translateX(-50%);width:clamp(70px,22vw,88px);height:clamp(70px,22vw,88px);object-fit:contain;pointer-events:none;z-index:8;mix-blend-mode:screen";video.addEventListener("error",()=>video.remove(),{once:true});}usedRingVideos.add(video);if(video.paused)video.play().catch(()=>{});seat.append(video);
    }
    if(micEffect&&micEffect!=="mic_ring1"){avatar.style.overflow="visible";const ring=avatar.querySelector(".mic-effect-ring");if(ring)avatar.append(ring);}
   const vip19RingActive=!!person&&person.isMicrophoneEnabled&&activeSpeakerIdentities.has(person.identity)&&vip19RedGreenRingsByIdentity.has(person.identity);
@@ -2867,8 +2862,8 @@ async function joinRoom(){
    track.detach().forEach(element=>element.remove());
   });
   room.on(RoomEvent.DataReceived,(payload,participant)=>handleRoomData(payload,participant));
-  room.on(RoomEvent.ParticipantConnected,p=>{refreshParticipantDisplayNames().then(async()=>{await refreshRoomCosmeticEffects();if(!invisibleEntryByIdentity.has(p.identity))addJoinFeed(p);renderGiftRecipients();renderTransferRecipients();if(!invisibleEntryByIdentity.has(p.identity))await playMemberEntrance(p);}).catch(()=>{if(!invisibleEntryByIdentity.has(p.identity))addJoinFeed(p);});drawSeats();if(room?.localParticipant?.isMicrophoneEnabled&&micSeatPreferences.has(myIdentity()))sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber:micSeatPreferences.get(myIdentity())}).catch(()=>{});sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[p.identity]).catch(()=>{});if(isRoomOwner)announceHost();publishMyBalance();});
-  room.on(RoomEvent.ParticipantDisconnected,p=>{const leavingName=participantLabel(p),wasInvisible=invisibleEntryByIdentity.has(p.identity);if(!wasInvisible){callWallet("room_chat_log",{eventType:"leave",actorId:p.identity,actorName:leavingName,participantSid:p.sid,eventKey:"leave:"+roomName+":"+p.sid}).then(()=>renderRoomHistoryEvent({event_type:"leave",actor_name:leavingName,actor_id:p.identity,created_at:new Date().toISOString()})).catch(error=>{console.warn("Remote leave history save failed",error);addFeed("🚪 "+leavingName+" غادر الروم");});}invisibleEntryByIdentity.delete(p.identity);entranceLastPlayedAt.delete(p.identity);participantDisplayNames.delete(p.identity);participantProfiles.delete(p.identity);familyAgencyByIdentity.delete(p.identity);micCosmeticsByIdentity.delete(p.identity);entranceCosmeticsByIdentity.delete(p.identity);chatBubbleCosmeticsByIdentity.delete(p.identity);vipFramesByIdentity.delete(p.identity);vipBadgesByIdentity.delete(p.identity);micSeatPreferences.delete(p.identity);clearSeatStartedAt(p.identity);drawSeats();});
+  room.on(RoomEvent.ParticipantConnected,p=>{refreshParticipantDisplayNames().then(async()=>{if(!invisibleEntryByIdentity.has(p.identity))addJoinFeed(p);renderGiftRecipients();renderTransferRecipients();if(!invisibleEntryByIdentity.has(p.identity))await playMemberEntrance(p);}).catch(()=>{if(!invisibleEntryByIdentity.has(p.identity))addJoinFeed(p);});drawSeats();if(room?.localParticipant?.isMicrophoneEnabled&&micSeatPreferences.has(myIdentity()))sendRoomData({type:"MIC_SEAT_POSITION",identity:myIdentity(),seatNumber:micSeatPreferences.get(myIdentity())}).catch(()=>{});sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[p.identity]).catch(()=>{});if(isRoomOwner)announceHost();publishMyBalance();});
+  room.on(RoomEvent.ParticipantDisconnected,p=>{const leavingName=participantLabel(p),wasInvisible=invisibleEntryByIdentity.has(p.identity);if(!wasInvisible){callWallet("room_chat_log",{eventType:"leave",actorId:p.identity,actorName:leavingName,participantSid:p.sid,eventKey:"leave:"+roomName+":"+p.sid}).then(()=>renderRoomHistoryEvent({event_type:"leave",actor_name:leavingName,actor_id:p.identity,created_at:new Date().toISOString()})).catch(error=>{console.warn("Remote leave history save failed",error);addFeed("🚪 "+leavingName+" غادر الروم");});}invisibleEntryByIdentity.delete(p.identity);participantDisplayNames.delete(p.identity);participantProfiles.delete(p.identity);familyAgencyByIdentity.delete(p.identity);micCosmeticsByIdentity.delete(p.identity);entranceCosmeticsByIdentity.delete(p.identity);chatBubbleCosmeticsByIdentity.delete(p.identity);vipFramesByIdentity.delete(p.identity);vipBadgesByIdentity.delete(p.identity);micSeatPreferences.delete(p.identity);clearSeatStartedAt(p.identity);drawSeats();});
   room.on(RoomEvent.TrackMuted,drawSeats);room.on(RoomEvent.TrackUnmuted,drawSeats);room.on(RoomEvent.LocalTrackPublished,drawSeats);room.on(RoomEvent.LocalTrackUnpublished,()=>{clearSeatStartedAt(myIdentity());drawSeats();});
   room.on(RoomEvent.ActiveSpeakersChanged,speakers=>{activeSpeakerIdentities.clear();(speakers||[]).forEach(speaker=>{if(speaker?.identity)activeSpeakerIdentities.add(speaker.identity);});seatsEl.querySelectorAll(".seat.occupied[data-identity]").forEach(seat=>{const identity=seat.dataset.identity;const avatar=seat.querySelector(".avatar");if(!avatar)return;const musicActive=identity===myIdentity()&&roomMusicBroadcastTrack&&!roomMusicPlayer?.paused;avatar.classList.toggle("sound-active",activeSpeakerIdentities.has(identity)||!!musicActive);});});
   room.on(RoomEvent.Disconnected,()=>{if(familyAgencyRoomChannel){supabase.removeChannel(familyAgencyRoomChannel);familyAgencyRoomChannel=null;}setNativeRoomAudio(false);if(joined&&room?.localParticipant?.sid&&!invisibleEntryByIdentity.has(myIdentity()))recordRoomPresence("leave",room.localParticipant).catch(error=>console.warn("Own room leave history failed",error));joined=false;micOn=false;if(micRefreshTimer){clearInterval(micRefreshTimer);micRefreshTimer=null;}micBtn.disabled=true;micBtn.textContent="🎙️ فتح المايك";joinBtn.disabled=false;joinBtn.textContent="🚪 دخول الغرفة";updateStatus("انقطع الاتصال بالغرفة");drawSeats();});
@@ -2887,7 +2882,7 @@ async function joinRoom(){
    loadWallet(),loadActiveRedEnvelope(),loadCannonState(),
    callMicControl("sync_permissions").catch(syncError=>{console.warn("Initial microphone permission sync failed",syncError);}),
    refreshMicStatus(),refreshRoomLock(),...(isHost?[refreshMicRequests()]:[]),
-   (async()=>{if(!invisibleEntryByIdentity.has(myIdentity())){await refreshRoomCosmeticEffects();for(const person of room.remoteParticipants.values()){if(!invisibleEntryByIdentity.has(person.identity))await playMemberEntrance(person);}await recordRoomPresence("join",room.localParticipant);await playMemberEntrance(room.localParticipant);}})()
+   (async()=>{if(!invisibleEntryByIdentity.has(myIdentity())){await recordRoomPresence("join",room.localParticipant);await playMemberEntrance(room.localParticipant);}})()
   ];
   for(const person of room.remoteParticipants.values())sendRoomData({type:"MIC_SEAT_POSITION_REQUEST"},[person.identity]).catch(()=>{});
   // Limit startup work to small batches so Android WebView can render the room smoothly.
@@ -3648,7 +3643,7 @@ document.getElementById("toggleEntranceVisuals")?.addEventListener("click",async
  try{
   await refreshRoomCosmeticEffects();
   const equipped=visibleParticipants().filter(person=>person?.identity&&entranceCosmeticsByIdentity.has(person.identity));
-  equipped.forEach(person=>playMemberEntrance(person,true));
+  equipped.forEach(person=>playMemberEntrance(person));
   updateStatus(equipped.length?"تم تفعيل الدخوليات وتشغيل المؤثرات المجهزة للأعضاء":"تم تفعيل مؤثرات الدخول عندك");
  }catch(error){console.warn("Entrance effects refresh after enabling failed",error);updateStatus("تم تفعيل الدخوليات، لكن تعذر تحديث بعضها. حاول مرة أخرى.");}
 });
