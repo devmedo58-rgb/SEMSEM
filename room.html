@@ -1022,6 +1022,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
    <button type="button" class="game-picker-option" data-open-game="crash"><span>🚀</span>Crash<small>اسحب قبل الانفجار</small></button>
    <button type="button" class="game-picker-option" data-open-game="luckywheel"><span>🎡</span>Lucky Wheel<small>لف العجلة واكسب Xcoins</small></button>
    <button type="button" class="game-picker-option" data-open-game="xo"><span>⭕</span>XO<small>تحدي بين لاعبين</small></button>
+   <button type="button" class="game-picker-option" data-open-game="fishing"><span>🐠</span>Fishing Battle<small>صيد السمك واربح Xcoins</small></button>
   </div>
  </section>
 </div>
@@ -4167,7 +4168,7 @@ drawSeats();
 const requestedGame=params.get("game");
 const standaloneGameMode=params.get("autojoin")==="0";
 async function launchGameFromParent(game){
- if(!["roulette","crash","luckywheel","xo"].includes(game))return;
+ if(!["roulette","crash","luckywheel","xo","fishing"].includes(game))return;
  gameOpenedFromParent=true;
  try{
   const {data:{session},error}=await supabase.auth.getSession();
@@ -4175,7 +4176,7 @@ async function launchGameFromParent(game){
   if(!session?.user){updateStatus("سجل الدخول من الصفحة الرئيسية الأول عشان تلعب");window.parent.postMessage({type:"semsema-game-auth-required"},"*");return;}
   currentUser=session.user;
   await loadWallet();
-  if(game==="crash")openCrash();else if(game==="luckywheel")openLuckyWheel();else if(game==="xo")openXO();else if(game==="roulette")openRoulette();
+  if(game==="crash")openCrash();else if(game==="luckywheel")openLuckyWheel();else if(game==="xo")openXO();else if(game==="roulette")openRoulette();else if(game==="fishing"&&typeof openFishingBattle==="function")openFishingBattle();
  }catch(error){updateStatus("تعذر فتح اللعبة: "+(error?.message||"حاول تاني"));}
 }
 window.addEventListener("message",event=>{
@@ -4184,7 +4185,7 @@ window.addEventListener("message",event=>{
 });
 if(standaloneGameMode){
  updateStatus("جاري تجهيز اللعبة...");
- if(["roulette","crash","luckywheel","xo"].includes(requestedGame)){gameOpenedFromParent=true;launchGameFromParent(requestedGame);}
+ if(["roulette","crash","luckywheel","xo","fishing"].includes(requestedGame)){gameOpenedFromParent=true;launchGameFromParent(requestedGame);}
  else updateStatus("اختار لعبة من Game Center.");
 }else{
  updateStatus("جاري الاتصال بالغرفة...");
