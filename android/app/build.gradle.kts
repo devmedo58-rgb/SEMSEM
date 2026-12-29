@@ -9,8 +9,8 @@ android {
         applicationId = "com.semsema.chat"
         minSdk = 23
         targetSdk = 35
-        versionCode = 36
-        versionName = "1.2.13"
+        versionCode = 37
+        versionName = "1.2.14"
         buildConfigField("String", "UPDATE_MANIFEST_URL", "\"${System.getenv("UPDATE_MANIFEST_URL") ?: "https://devmedo58-rgb.github.io/SEMSEM/update.json"}\"")
     }
     buildFeatures { buildConfig = true }
