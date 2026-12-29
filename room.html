@@ -3203,6 +3203,13 @@ async function showFullSeatProfile(person){
     if(profile?.id)profileIdentity=profile.id;
    }
   }catch(profileError){console.warn("Could not load member public profile:",profileError);}
+  if(!profile?.public_id&&isUuid(profileIdentity)){
+   try{
+    const {data:fallbackProfile,error:fallbackError}=await supabase.from("profiles").select("id,public_id,special_id,has_special_id,display_name,avatar_url,bio,gender,level,charm_level,noble_level").eq("id",profileIdentity).maybeSingle();
+    if(fallbackError)throw fallbackError;
+    if(fallbackProfile?.public_id)profile=fallbackProfile;
+   }catch(fallbackError){console.warn("Could not load fallback member ID:",fallbackError);}
+  }
   if(!backdrop.isConnected)return;
   try{
    let familyName=familyAgencyByIdentity.get(profileIdentity)?.name||familyAgencyByIdentity.get(person.identity)?.name||"";
@@ -3213,7 +3220,7 @@ async function showFullSeatProfile(person){
    }
    if(familyName){familyLine.textContent="✍️ "+familyName;familyLine.style.display="inline-flex";}
   }catch(familyError){console.warn("Could not load member family badge:",familyError);}
-  name.textContent=profile?.display_name||person.name||"عضو";const publicId=profile?.public_id||profile?.id||person.identity;const visibleId=profile?.special_id?("Special ID: "+profile.special_id+" · Original ID: "+publicId):(profile?.has_special_id?("Special ID: "+publicId):("ID "+publicId));idLine.textContent=visibleId;if(vipUniqueIdByIdentity.has(person.identity)){idLine.classList.add("vip-unique-id");const uniqueMark=document.createElement("span");uniqueMark.className="vip-unique-id-mark";uniqueMark.textContent="✦ UNIQUE ID · VIP 15";idLine.append(uniqueMark);}
+  name.textContent=profile?.display_name||person.name||"عضو";const publicId=String(profile?.public_id||"").trim()||"غير متاح";const visibleId=profile?.special_id?("Special ID: "+profile.special_id+" · Original ID: "+publicId):(profile?.has_special_id?("Special ID: "+publicId):("ID "+publicId));idLine.textContent=visibleId;if(vipUniqueIdByIdentity.has(person.identity)){idLine.classList.add("vip-unique-id");const uniqueMark=document.createElement("span");uniqueMark.className="vip-unique-id-mark";uniqueMark.textContent="✦ UNIQUE ID · VIP 15";idLine.append(uniqueMark);}
   const copyValue=profile?.special_id||publicId;const copy=document.createElement("button");copy.type="button";copy.className="seat-profile-copy";copy.textContent=profile?.special_id?"نسخ Special ID":"نسخ";copy.onclick=async()=>{try{await navigator.clipboard.writeText(String(copyValue));updateStatus("تم نسخ رقم العضوية");}catch{updateStatus("رقم العضوية: "+copyValue);}};idLine.append(copy);
   if(profile?.avatar_url){cover.src=profile.avatar_url;cover.style.display="block";avatar.src=profile.avatar_url;avatar.style.display="block";cover.onerror=()=>cover.style.display="none";avatar.onerror=()=>avatar.style.display="none";}
   const chip=t=>{const el=document.createElement("span");el.className="seat-profile-chip";el.textContent=t;chips.append(el);};
