@@ -81,7 +81,7 @@ class MainActivity : Activity() {
     private var backPressCount = 0
     private val backPressHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val resetBackPress = Runnable { backPressCount = 0 }
-    private val appUrl = "https://devmedo58-rgb.github.io/SEMSEM/?app_build=1.2.13-36"
+    private val appUrl = "https://devmedo58-rgb.github.io/SEMSEM/?app_build=1.2.14-37"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
