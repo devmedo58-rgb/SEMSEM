@@ -2162,5 +2162,15 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
 })();
 </script>
 <script src="./ludo.js?v=5"></script>
+<script>
+(() => {
+  if (!("serviceWorker" in navigator)) return;
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/SEMSEM/sw.js", { scope: "/SEMSEM/" })
+      .then((registration) => registration.update())
+      .catch((error) => console.warn("SemsemA offline cache registration failed:", error));
+  }, { once: true });
+})();
+</script>
 </body>
 </html>
