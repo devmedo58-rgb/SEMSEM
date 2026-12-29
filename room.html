@@ -4740,10 +4740,35 @@ if(standaloneGameMode){
 (function(){
   const dock=document.getElementById("chatInputDock");
   const composer=document.getElementById("chatInputBar");
+  const controls=dock?.querySelector(".controls");
   const nav=document.querySelector("nav.bottom");
   if(!dock||!composer||!nav)return;
   /* .app has overflow:hidden; a fixed descendant is clipped there on Android Chrome. */
   if(dock.parentElement!==document.body)document.body.appendChild(dock);
+  dock.style.setProperty("display","flex","important");
+  dock.style.setProperty("flex-direction","column","important");
+  dock.style.setProperty("align-items","stretch","important");
+  dock.style.setProperty("gap","8px","important");
+  if(controls){
+    controls.style.setProperty("position","relative","important");
+    controls.style.setProperty("inset","auto","important");
+    controls.style.setProperty("top","auto","important");
+    controls.style.setProperty("left","auto","important");
+    controls.style.setProperty("right","auto","important");
+    controls.style.setProperty("bottom","auto","important");
+    controls.style.setProperty("transform","none","important");
+    controls.style.setProperty("width","100%","important");
+    controls.style.setProperty("max-width","none","important");
+    controls.style.setProperty("height","auto","important");
+    controls.style.setProperty("margin","0","important");
+    controls.style.setProperty("order","0","important");
+    controls.style.setProperty("display","grid","important");
+    controls.style.setProperty("grid-template-columns","minmax(0,1fr) 38px minmax(0,1fr)","important");
+    controls.style.setProperty("gap","5px","important");
+    controls.style.setProperty("align-items","center","important");
+    controls.style.setProperty("padding","5px","important");
+  }
+  composer.style.setProperty("order","1","important");
   dock.style.setProperty("position","fixed","important");
   dock.style.setProperty("left","50%","important");
   dock.style.setProperty("right","auto","important");
