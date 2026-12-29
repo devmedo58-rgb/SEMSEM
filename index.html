@@ -253,12 +253,15 @@ button{cursor:pointer}
 @keyframes splashLoad{0%{transform:translateX(-135%)}100%{transform:translateX(330%)}}
 @media(prefers-reduced-motion:reduce){#semsemaSplash:before,#semsemaSplash:after,.splash-emblem,.splash-emblem:before,.splash-loader:after{animation:none!important}}
 
-/* Homepage room cards: restore natural width; set height to 155px only. */
+/* Homepage room cards: reduce the 155px height by 20%; keep all contents readable. */
 .room{
-  height:155px!important;
-  min-height:155px!important;
+  height:124px!important;
+  min-height:124px!important;
   box-sizing:border-box!important;
+  overflow:visible!important;
 }
+.room-info,.room-actions{min-width:0!important}
+.room-info h4,.room-info p,.room-owner span,.presence-count{overflow:visible}
 </style>
 </head>
 <body>
