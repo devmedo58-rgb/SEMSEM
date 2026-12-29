@@ -2048,40 +2048,7 @@ async function connectSemsemaLevelNotifications(userId){
 
 if(supabaseClient){
   supabaseClient.auth.onAuthStateChange((_event,session)=>{showSessionStatus(session);setSemsemaOnlinePresence(session);syncCreateRoomButton(session);if(session?.access_token)supabaseClient.realtime.setAuth(session.access_token);loadPublicRooms();if(session){familyAgencyUser=session.user;subscribeFamilyAgencyRequests();connectGlobalCannonFeed();connectSemsemaLevelNotifications(session.user.id);}else{if(familyAgencyChannel)supabaseClient.removeChannel(familyAgencyChannel);familyAgencyChannel=null;familyAgencyUser=null;if(semsemaLevelChannel)supabaseClient.removeChannel(semsemaLevelChannel);semsemaLevelChannel=null;semsemaLevelUserId=null;semsemaLevelBaseline=null;}});
-  function applyPublicRoomRealtimeChange(payload){
-    const type=payload?.eventType;
-    const row=payload?.new||null,oldRow=payload?.old||null;
-    const id=String(row?.room_id||oldRow?.room_id||"");
-    if(!id)return;
-    if(type==="DELETE"){
-      homeRoomsCache=homeRoomsCache.filter(room=>room.room_id!==id);
-      delete homePresenceCache[id];
-      renderHomeRooms();
-    }else if(row?.room_id){
-      const index=homeRoomsCache.findIndex(room=>room.room_id===row.room_id);
-      const previous=index>=0?homeRoomsCache[index]:{};
-      const next={...previous,...row,ownerName:previous.ownerName||"عضو SemsemA",ownerAvatar:previous.ownerAvatar||""};
-      if(index>=0)homeRoomsCache[index]=next;else homeRoomsCache.unshift(next);
-      homeRoomsCache.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
-      renderHomeRooms();
-    }
-    loadPublicRooms();
-  }
-  publicRoomsChannel=supabaseClient
-    .channel('public-rooms-list')
-    .on('postgres_changes',{event:'*',schema:'public',table:'rooms'},applyPublicRoomRealtimeChange)
-    .subscribe((status,error)=>{
-      console.info("Public rooms realtime:",status,error||"");
-      if(status==='SUBSCRIBED')loadPublicRooms();
-      if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')loadPublicRooms();
-    });
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadPublicRooms();});
-  window.addEventListener("pageshow",()=>loadPublicRooms());
-  window.addEventListener("focus",()=>loadPublicRooms());
-  setInterval(()=>{
-    const homeTab=document.querySelector('[data-tab="home"]');
-    if(!document.hidden&&(!homeTab||homeTab.classList.contains("active")))loadPublicRooms();
-  },15000);
+  // Homepage room list refreshes only on first load, explicit user actions, or pull-to-refresh.
   updateAuthStatus();
   syncCreateRoomButton();
   loadPublicRooms();
@@ -2229,6 +2196,15 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
 #semsemaPullRefresh .spinner{width:17px;height:17px;border:2px solid #ffffff45;border-top-color:#ffd36a;border-radius:50%}
 #semsemaPullRefresh.loading .spinner{animation:semsemaPullSpin .7s linear infinite}
 @keyframes semsemaPullSpin{to{transform:rotate(360deg)}}
+</style>
+
+<style id="semsema-home-header-and-room-bubble-tweak-v1">
+/* Slightly lower the homepage brand mark and its title/subtitle. */
+.brand .logo{transform:translateY(3px)}
+.brand>div:not(.logo){transform:translateY(3px)}
+/* Smaller minimized-room shortcut bubble. */
+#semsemaRoomBubble{width:58px;height:58px}
+#semsemaRoomBubble .room-bubble-fallback{font-size:22px}
 </style>
 <div id="semsemaPullRefresh" aria-live="polite"><span class="spinner"></span><span>اسحب للتحديث</span></div>
 <script id="semsema-pull-refresh-script-v1">
