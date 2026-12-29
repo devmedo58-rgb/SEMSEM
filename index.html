@@ -380,10 +380,11 @@ button{cursor:pointer}
 </div></section>
 <div class="noble-detail" id="nobleDetail" onclick="if(event.target===this)closeNobleDetail()"><div class="noble-detail-card"><button class="noble-detail-close" onclick="closeNobleDetail()">×</button><div class="noble-detail-art" id="nobleDetailArt">♛</div><h3 id="nobleDetailTitle"></h3><p id="nobleDetailText"></p></div></div>
 <div class="me-panel-overlay" id="mePanelOverlay" onclick="if(event.target===this)closeMePanel()"><div class="me-panel-card"><div class="me-panel-head"><b id="mePanelTitle">SemsemA</b><button type="button" onclick="closeMePanel()">×</button></div><div id="mePanelBody" class="me-panel-body"></div></div></div>
-<div class="auth-box" id="authBox" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+<div class="auth-box" id="authBox" role="dialog" aria-modal="true" aria-labelledby="authTitle" style="display:flex">
   <div class="auth-card">
     <h3 id="authTitle">💜 حساب سمسم</h3>
     <p class="auth-status" id="authStatus">سجل دخولك أو أنشئ حساب جديد</p>
+    <button id="googleSignInButton" type="button" onclick="signInWithGoogle()" style="background:#fff;color:#241039">الدخول باستخدام Google</button>
     <input id="authEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
     <input id="authPassword" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="current-password">
     <button id="signupButton" onclick="signUp()">إنشاء حساب</button>
@@ -1677,7 +1678,7 @@ function openAuth(){
   document.getElementById('authBox').style.display='flex';
   updateAuthStatus();
 }
-function closeAuth(){ document.getElementById('authBox').style.display='none'; }
+async function closeAuth(){ const {data:{session}}=await supabaseClient.auth.getSession(); if(!session){showMessage('سجل الدخول أولاً لمتابعة استخدام SeMo Chat ❤️');return;} document.getElementById('authBox').style.display='none'; }
 function closeProfile(){ document.getElementById('profileBox').style.display='none'; }
 function showMessage(message){ document.getElementById('authStatus').textContent=message; }
 
@@ -1691,6 +1692,7 @@ async function updateAuthStatus(){
 }
 function showSessionStatus(session){
   const signedIn=!!session;
+  const googleButton=document.getElementById('googleSignInButton');if(googleButton)googleButton.style.display=signedIn?'none':'block';
   document.getElementById('signupButton').style.display=signedIn?'none':'block';
   document.getElementById('signinButton').style.display=signedIn?'none':'block';
   document.getElementById('signoutButton').style.display=signedIn?'block':'none';
@@ -1708,6 +1710,14 @@ async function signUp(){
   if(error){showMessage(error.message);return;}
   if(data.session){showMessage('تم إنشاء الحساب وتسجيل الدخول بنجاح ❤️');}
   else{showMessage('تم إنشاء الحساب. افتح بريدك واضغط رابط التأكيد، ثم ارجع وسجل الدخول.');}
+}
+async function signInWithGoogle(){
+  if(!supabaseClient){showMessage('خدمة الحسابات غير متاحة حالياً.');return;}
+  const button=document.getElementById('googleSignInButton');if(button)button.disabled=true;
+  showMessage('جاري تحويلك إلى Google لتسجيل الدخول...');
+  const redirectTo=window.location.origin+window.location.pathname;
+  const {error}=await supabaseClient.auth.signInWithOAuth({provider:'google',options:{redirectTo}});
+  if(error){if(button)button.disabled=false;showMessage('تعذر تسجيل الدخول باستخدام Google: '+error.message);}
 }
 async function signIn(){
   if(!supabaseClient){showMessage('خدمة الحسابات غير متاحة حالياً.');return;}
@@ -2057,7 +2067,7 @@ async function connectSemsemaLevelNotifications(userId){
 }
 
 if(supabaseClient){
-  supabaseClient.auth.onAuthStateChange((event,session)=>{showSessionStatus(session);setSemsemaOnlinePresence(session);syncCreateRoomButton(session);if(session?.access_token)supabaseClient.realtime.setAuth(session.access_token);/* Room list refresh is reserved for the user pull gesture. */if(session){familyAgencyUser=session.user;subscribeFamilyAgencyRequests();connectGlobalCannonFeed();connectSemsemaLevelNotifications(session.user.id);}else{if(familyAgencyChannel)supabaseClient.removeChannel(familyAgencyChannel);familyAgencyChannel=null;familyAgencyUser=null;if(semsemaLevelChannel)supabaseClient.removeChannel(semsemaLevelChannel);semsemaLevelChannel=null;semsemaLevelUserId=null;semsemaLevelBaseline=null;}});
+  supabaseClient.auth.onAuthStateChange((event,session)=>{showSessionStatus(session);document.getElementById('authBox').style.display=session?'none':'flex';setSemsemaOnlinePresence(session);syncCreateRoomButton(session);if(session?.access_token)supabaseClient.realtime.setAuth(session.access_token);/* Room list refresh is reserved for the user pull gesture. */if(session){familyAgencyUser=session.user;subscribeFamilyAgencyRequests();connectGlobalCannonFeed();connectSemsemaLevelNotifications(session.user.id);}else{if(familyAgencyChannel)supabaseClient.removeChannel(familyAgencyChannel);familyAgencyChannel=null;familyAgencyUser=null;if(semsemaLevelChannel)supabaseClient.removeChannel(semsemaLevelChannel);semsemaLevelChannel=null;semsemaLevelUserId=null;semsemaLevelBaseline=null;}});
   // Homepage room list refreshes only on first load, explicit user actions, or pull-to-refresh.
   updateAuthStatus();
   syncCreateRoomButton();
