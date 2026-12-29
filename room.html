@@ -1459,6 +1459,23 @@ body{background:#080411!important;background-image:radial-gradient(ellipse at 50
 .room-title-editor-actions button.cancel{background:#493052}
 </style>
 
+
+<style id="semo-controls-above-chat-final">
+@media screen and (orientation:portrait) and (max-width:600px){
+  html body .app > .controls{
+    position:fixed!important;
+    inset:auto auto calc(6px + 36px + env(safe-area-inset-bottom) + 42px + 10px) 50%!important;
+    top:auto!important;
+    left:50%!important;
+    right:auto!important;
+    transform:translateX(-50%)!important;
+    width:min(506px,calc(100% - 14px))!important;
+    height:auto!important;
+    margin:0!important;
+    z-index:30!important;
+  }
+}
+</style>
 </head>
 <body>
 
