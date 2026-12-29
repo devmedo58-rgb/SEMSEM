@@ -2552,7 +2552,8 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
    if(/(موظف|بشري|انسان|إنسان|شخص حقيقي)/i.test(body)){var handoff=await supabaseClient.rpc('support_request_human',{p_conversation_id:currentConversation.id});if(handoff.error)throw handoff.error;currentConversation.status='waiting_staff';say('تم تحويل طلبك إلى فريق خدمة العملاء.');csNotifyStaff();await csLoadMessages();return;}
    if(currentConversation.status==='bot'){
     var reply=botAnswer(body);
-    await supabaseClient.rpc('support_add_bot_message',{p_conversation_id:currentConversation.id,p_body:reply});
+    var botResult=await supabaseClient.rpc('support_add_bot_message',{p_conversation_id:currentConversation.id,p_body:reply});
+    if(botResult.error)throw botResult.error;
    }
    await csLoadMessages();
   }catch(e){say('تعذر إرسال الرسالة: '+(e.message||''));}
