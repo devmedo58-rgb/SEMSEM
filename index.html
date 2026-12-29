@@ -2476,7 +2476,7 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
  function closeChannels(){try{if(supportChannel)supabaseClient.removeChannel(supportChannel);if(inboxChannel)supabaseClient.removeChannel(inboxChannel);}catch(e){}supportChannel=null;inboxChannel=null;}
  function supportBase(){return '<div class="cs-wrap"><div class="cs-top"><span class="cs-pill">SeMo Customer Service ❤️</span><span id="csStatus" class="cs-muted">جاري التحميل...</span></div><div id="csContent"></div></div>';}
  window.openCustomerSupport=async function(){
-  if(!window.supabaseClient){showMeNotice('خدمة العملاء غير متاحة حاليًا');return;}
+  if(!supabaseClient){showMeNotice('خدمة العملاء غير متاحة حاليًا');return;}
   var auth=await supabaseClient.auth.getUser();currentUser=auth.data&&auth.data.user;
   if(!currentUser){openAuth();return;}
   closeChannels();currentConversation=null;currentSupportMode='chat';
