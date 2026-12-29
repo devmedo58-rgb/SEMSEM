@@ -2559,7 +2559,7 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
  };
  function subscribeSupportInbox(){
   if(inboxChannel)try{supabaseClient.removeChannel(inboxChannel);}catch(e){}
-  inboxChannel=supabaseClient.channel('cs-inbox-'+currentUser.id).on('postgres_changes',{event:'*',schema:'public',table:'customer_support_conversations'},function(){if(currentSupportMode==='inbox')csLoadInbox();}).subscribe();
+  inboxChannel=supabaseClient.channel('cs-inbox-'+currentUser.id).on('postgres_changes',{event:'*',schema:'public',table:'customer_support_conversations'},function(){if(currentSupportMode==='inbox')csLoadInbox();}).on('postgres_changes',{event:'INSERT',schema:'public',table:'customer_support_messages'},function(){if(currentSupportMode==='inbox')csLoadInbox();}).subscribe();
  }
  window.csOpenInbox=async function(){
   if(!isSupportStaff){say('غير مصرح لك بدخول لوحة الموظفين');return;}
@@ -2571,9 +2571,9 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
   var box=byId('csInbox');if(!box)return;
   var r=await supabaseClient.from('customer_support_conversations').select('id,user_id,status,subject,assigned_staff_id,created_at,updated_at').in('status',['waiting_staff','open']).order('updated_at',{ascending:false}).limit(100);
   if(r.error){box.innerHTML='<div class="cs-empty">'+escapeMeText(r.error.message)+'</div>';return;}
-  var ids=[...new Set((r.data||[]).map(x=>x.user_id))];var names={};
+  var inboxRows=(r.data||[]).filter(function(x){return x.status==='waiting_staff'||x.assigned_staff_id===currentUser.id||(isSupportOwner&&x.status==='open');});var ids=[...new Set(inboxRows.map(x=>x.user_id))];var names={};
   if(ids.length){var p=await supabaseClient.from('semsema_public_profiles').select('id,display_name,public_id').in('id',ids);(p.data||[]).forEach(x=>names[x.id]=x);}
-  box.innerHTML=(r.data||[]).map(function(c){var p=names[c.user_id]||{};var title=escapeMeText(p.display_name||'عضو SeMo');var canClaim=c.status==='waiting_staff';var mine=c.assigned_staff_id===currentUser.id;return '<div class="cs-item"><div class="cs-item-head"><b>'+title+'</b><span class="cs-pill">'+statusLabel(c.status)+'</span></div><div class="cs-muted">ID: '+escapeMeText(p.public_id||'—')+' · '+new Date(c.created_at).toLocaleString('ar-EG')+'</div><div class="cs-top" style="margin-top:9px">'+(canClaim?'<button class="cs-btn" onclick="csClaim(\''+c.id+'\')">استلام الطلب</button>':'<button class="cs-btn '+(mine?'':'secondary')+'" onclick="csOpenStaffChat(\''+c.id+'\')">'+(mine?'فتح المحادثة':'عرض الطلب')+'</button>')+'</div></div>';}).join('')||'<div class="cs-empty">لا توجد طلبات مفتوحة حاليًا ❤️</div>';
+  box.innerHTML=inboxRows.map(function(c){var p=names[c.user_id]||{};var title=escapeMeText(p.display_name||'عضو SeMo');var canClaim=c.status==='waiting_staff';var mine=c.assigned_staff_id===currentUser.id;var action=canClaim?'<button class="cs-btn" onclick="csClaim(\''+c.id+'\')">استلام الطلب</button>':mine?'<button class="cs-btn" onclick="csOpenStaffChat(\''+c.id+'\')">فتح المحادثة</button>':'<span class="cs-muted">مستلم بواسطة موظف آخر</span>';return '<div class="cs-item"><div class="cs-item-head"><b>'+title+'</b><span class="cs-pill">'+statusLabel(c.status)+'</span></div><div class="cs-muted">ID: '+escapeMeText(p.public_id||'—')+' · '+new Date(c.created_at).toLocaleString('ar-EG')+'</div><div class="cs-top" style="margin-top:9px">'+action+'</div></div>';}).join('')||'<div class="cs-empty">لا توجد طلبات مفتوحة حاليًا ❤️</div>';
  }
  window.csClaim=async function(id){
   try{var r=await supabaseClient.rpc('support_claim_conversation',{p_conversation_id:id});if(r.error)throw r.error;await csOpenStaffChat(id);}catch(e){say(e.message||'تعذر استلام الطلب');await csLoadInbox();}
@@ -2602,7 +2602,7 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
  window.csToggleStaff=async function(id,enable){
   try{
    if(enable){var r=await supabaseClient.from('customer_support_staff').insert({user_id:id,assigned_by:currentUser.id});if(r.error)throw r.error;}
-   else{var r=await supabaseClient.from('customer_support_staff').delete().eq('user_id',id);if(r.error)throw r.error;}
+   else{var moved=await supabaseClient.from('customer_support_conversations').update({status:'waiting_staff',assigned_staff_id:null}).eq('assigned_staff_id',id).eq('status','open');if(moved.error)throw moved.error;var r=await supabaseClient.from('customer_support_staff').delete().eq('user_id',id);if(r.error)throw r.error;}
    await csManageStaff();
   }catch(e){say(e.message||'تعذر تحديث موظف الدعم');}
  };
