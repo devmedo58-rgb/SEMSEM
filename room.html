@@ -4936,3 +4936,19 @@ html body .app > .feed#feed{
    z-index:9!important;
  }
 }
+
+
+<style id="semo-controls-above-chat-trial">
+@media screen and (orientation:portrait) and (max-width:600px){
+  html body .app > .controls{
+    position:fixed!important;
+    left:50%!important;
+    right:auto!important;
+    bottom:calc(43px + 5vh + env(safe-area-inset-bottom) + 58px)!important;
+    transform:translateX(-50%)!important;
+    width:min(506px,calc(100% - 14px))!important;
+    margin:0!important;
+    z-index:20!important;
+  }
+}
+</style>
