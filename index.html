@@ -2525,6 +2525,14 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
   supportChannel=supabaseClient.channel('cs-chat-'+currentConversation.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'customer_support_messages',filter:'conversation_id=eq.'+currentConversation.id},function(){csLoadMessages().catch(function(){});}).on('postgres_changes',{event:'UPDATE',schema:'public',table:'customer_support_conversations',filter:'id=eq.'+currentConversation.id},function(payload){if(payload.new){currentConversation=payload.new;say(statusLabel(currentConversation.status));}}).subscribe();
  }
  window.csQuick=function(text){var input=byId('csInput');if(input){input.value=text;csSendMessage();}};
+ async function csNotifyStaff(){
+  try{
+   var sessionResult=await supabaseClient.auth.getSession();var token=sessionResult.data&&sessionResult.data.session&&sessionResult.data.session.access_token;
+   if(!token)return;
+   var pushed=await supabaseClient.functions.invoke('send-push',{body:{support_conversation_id:currentConversation.id},headers:{Authorization:'Bearer '+token}});
+   if(pushed.error)console.warn('Customer support push notification failed:',pushed.error);
+  }catch(error){console.warn('Customer support push notification failed:',error);}
+ }
  function botAnswer(text){
   var t=String(text||'').toLowerCase();
   if(/تسجيل|دخول|google|جوجل|حساب|باسورد|كلمة السر/.test(t))return 'لو عندك مشكلة في تسجيل الدخول، تأكد إن الإنترنت شغال وإنك بتختار حساب Google المسجل على جهازك. لو ظهر كود خطأ ابعتهولي نصًا عشان نحدد السبب. ما تبعتش كلمة السر أو رمز التحقق لأي حد.';
@@ -2541,7 +2549,7 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
    var ins=await supabaseClient.from('customer_support_messages').insert({conversation_id:currentConversation.id,sender_id:currentUser.id,sender_type:currentSupportMode==='staffchat'?'staff':'user',body:body});
    if(ins.error)throw ins.error;
    if(currentSupportMode==='staffchat'){await csLoadMessages();return;}
-   if(/(موظف|بشري|انسان|إنسان|شخص حقيقي)/i.test(body)){await supabaseClient.rpc('support_request_human',{p_conversation_id:currentConversation.id});currentConversation.status='waiting_staff';say('تم تحويل طلبك إلى فريق خدمة العملاء.');await csLoadMessages();return;}
+   if(/(موظف|بشري|انسان|إنسان|شخص حقيقي)/i.test(body)){var handoff=await supabaseClient.rpc('support_request_human',{p_conversation_id:currentConversation.id});if(handoff.error)throw handoff.error;currentConversation.status='waiting_staff';say('تم تحويل طلبك إلى فريق خدمة العملاء.');csNotifyStaff();await csLoadMessages();return;}
    if(currentConversation.status==='bot'){
     var reply=botAnswer(body);
     await supabaseClient.rpc('support_add_bot_message',{p_conversation_id:currentConversation.id,p_body:reply});
@@ -2554,7 +2562,7 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
   try{
    await supabaseClient.from('customer_support_messages').insert({conversation_id:currentConversation.id,sender_id:currentUser.id,sender_type:'user',body:'أريد التحدث مع موظف'});
    var r=await supabaseClient.rpc('support_request_human',{p_conversation_id:currentConversation.id});if(r.error)throw r.error;
-   currentConversation.status='waiting_staff';say('تم تحويل طلبك، انتظر أحد موظفي خدمة العملاء.');await csLoadMessages();
+   currentConversation.status='waiting_staff';say('تم تحويل طلبك، انتظر أحد موظفي خدمة العملاء.');csNotifyStaff();await csLoadMessages();
   }catch(e){say('تعذر تحويل الطلب: '+(e.message||''));}
  };
  function subscribeSupportInbox(){
