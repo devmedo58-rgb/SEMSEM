@@ -253,14 +253,11 @@ button{cursor:pointer}
 @keyframes splashLoad{0%{transform:translateX(-135%)}100%{transform:translateX(330%)}}
 @media(prefers-reduced-motion:reduce){#semsemaSplash:before,#semsemaSplash:after,.splash-emblem,.splash-emblem:before,.splash-loader:after{animation:none!important}}
 
-/* Homepage room card target size: 720 x 178 CSS px, responsive on narrow phones. */
+/* Homepage room cards: restore natural width; set height to 155px only. */
 .room{
-  width:720px!important;
-  max-width:calc(100% - 24px)!important;
-  height:178px!important;
-  min-height:178px!important;
+  height:155px!important;
+  min-height:155px!important;
   box-sizing:border-box!important;
-  margin-inline:auto!important;
 }
 </style>
 </head>
