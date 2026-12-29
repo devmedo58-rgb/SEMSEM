@@ -2047,10 +2047,40 @@ async function connectSemsemaLevelNotifications(userId){
 
 if(supabaseClient){
   supabaseClient.auth.onAuthStateChange((_event,session)=>{showSessionStatus(session);setSemsemaOnlinePresence(session);syncCreateRoomButton(session);if(session?.access_token)supabaseClient.realtime.setAuth(session.access_token);loadPublicRooms();if(session){familyAgencyUser=session.user;subscribeFamilyAgencyRequests();connectGlobalCannonFeed();connectSemsemaLevelNotifications(session.user.id);}else{if(familyAgencyChannel)supabaseClient.removeChannel(familyAgencyChannel);familyAgencyChannel=null;familyAgencyUser=null;if(semsemaLevelChannel)supabaseClient.removeChannel(semsemaLevelChannel);semsemaLevelChannel=null;semsemaLevelUserId=null;semsemaLevelBaseline=null;}});
+  function applyPublicRoomRealtimeChange(payload){
+    const type=payload?.eventType||payload?.eventType;
+    const row=payload?.new||null,oldRow=payload?.old||null;
+    const id=String(row?.room_id||oldRow?.room_id||"");
+    if(!id)return;
+    if(type==="DELETE"){
+      homeRoomsCache=homeRoomsCache.filter(room=>room.room_id!==id);
+      delete homePresenceCache[id];
+      renderHomeRooms();
+    }else if(row?.room_id){
+      const index=homeRoomsCache.findIndex(room=>room.room_id===row.room_id);
+      const previous=index>=0?homeRoomsCache[index]:{};
+      const next={...previous,...row,ownerName:previous.ownerName||"عضو SemsemA",ownerAvatar:previous.ownerAvatar||""};
+      if(index>=0)homeRoomsCache[index]=next;else homeRoomsCache.unshift(next);
+      homeRoomsCache.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
+      renderHomeRooms();
+    }
+    loadPublicRooms();
+  }
   publicRoomsChannel=supabaseClient
     .channel('public-rooms-list')
-    .on('postgres_changes',{event:'*',schema:'public',table:'rooms'},()=>loadPublicRooms())
-    .subscribe((status)=>{if(status==='SUBSCRIBED')loadPublicRooms();});
+    .on('postgres_changes',{event:'*',schema:'public',table:'rooms'},applyPublicRoomRealtimeChange)
+    .subscribe((status,error)=>{
+      console.info("Public rooms realtime:",status,error||"");
+      if(status==='SUBSCRIBED')loadPublicRooms();
+      if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')loadPublicRooms();
+    });
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadPublicRooms();});
+  window.addEventListener("pageshow",()=>loadPublicRooms());
+  window.addEventListener("focus",()=>loadPublicRooms());
+  setInterval(()=>{
+    const homeTab=document.querySelector('[data-tab="home"]');
+    if(!document.hidden&&(!homeTab||homeTab.classList.contains("active")))loadPublicRooms();
+  },15000);
   updateAuthStatus();
   syncCreateRoomButton();
   loadPublicRooms();
