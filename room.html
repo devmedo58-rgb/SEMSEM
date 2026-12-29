@@ -3864,7 +3864,7 @@ function showGlobalGiftAnnouncement(event){
 }
 if(!document.getElementById("globalGiftAnnouncementQueueStyle")){
  const style=document.createElement("style");style.id="globalGiftAnnouncementQueueStyle";
- style.textContent="@keyframes giftThrowTravel{0%{opacity:0;transform:translate(125vw,0) scale(.88)}12%{opacity:1;transform:translate(0,0) scale(1)}82%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(-125vw,0) scale(.94)}}";
+ style.textContent="@keyframes giftThrowTravel{0%{opacity:0;transform:translate(calc(-50% + 125vw),0) scale(.88)}12%{opacity:1;transform:translate(-50%,0) scale(1)}82%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(calc(-50% - 125vw),0) scale(.94)}}";
  document.head.append(style);
 }
 function showGiftThrowBanner(msg){queueGiftAnnouncement(msg,roomName,"",false);}
