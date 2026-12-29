@@ -554,7 +554,7 @@ async function addHomeMomentComment(momentId,input,button){
  catch(error){alert('تعذر إرسال التعليق: '+(error.message||''));button.disabled=false;}
 }
 async function deleteHomeMoment(momentId,path,card){
- if(!confirm('متأكد إنك عايز تحذف اللحظة؟'))return;
+ if(!await semoConfirm('متأكد إنك عايز تحذف اللحظة؟'))return;
  try{const {error}=await supabaseClient.from('profile_moments').delete().eq('id',momentId).eq('user_id',homeMomentUser.id);if(error)throw error;await supabaseClient.storage.from('profile-moments').remove([path]);card.remove();const feed=document.getElementById('homeMomentFeed');if(!feed.children.length)feed.innerHTML='<div class="home-moment-empty">مفيش لحظات منشورة حاليًا 💜</div>';}
  catch(error){alert('تعذر حذف اللحظة: '+(error.message||''));}
 }
@@ -738,7 +738,7 @@ async function respondFamilyAgencyRequest(requestId,accept){
  catch(error){familyAgencyToast(error.message||"تعذر الرد على الطلب");}
 }
 async function requestFamilyAgencyLeave(){
- if(!confirm("تبعت طلب مغادرة لصاحب العائلة؟ مش هتخرج إلا بعد موافقته."))return;
+ if(!await semoConfirm("تبعت طلب مغادرة لصاحب العائلة؟ مش هتخرج إلا بعد موافقته."))return;
  try{const data=await callFamilyAgency("leave_request");familyAgencyToast(data.message||"تم إرسال طلب المغادرة");await loadFamilyAgencyPanel();}
  catch(error){familyAgencyToast(error.message||"تعذر إرسال طلب المغادرة");}
 }
@@ -787,7 +787,7 @@ async function sendRelationshipRequest(){
  if(!relationshipSearchTarget)return;
  const relationshipType=document.getElementById("relationshipTypeSelect")?.value||"best_friend";
  const relationshipLabel=relationshipTypeLabels[relationshipType]||"Relationship";
- if(!confirm("إرسال "+relationshipLabel+" مقابل 5000 Xcoins؟ سيتم خصم المبلغ عند الإرسال، وتفعيل العلاقة بعد موافقة الطرف الآخر."))return;
+ if(!await semoConfirm("إرسال "+relationshipLabel+" مقابل 5000 Xcoins؟ سيتم خصم المبلغ عند الإرسال، وتفعيل العلاقة بعد موافقة الطرف الآخر."))return;
  const result=document.getElementById("relationshipSearchResult");
  if(result)result.textContent="جاري إرسال الطلب...";
  try{
@@ -969,7 +969,7 @@ async function openMePublicProfile(userId){
 }
 
 async function endMeRelationship(partnerId,profileUserId){
- if(!confirm('متأكد إنك عايز تنهي العلاقة؟ هتختفي من بروفايلكم ومن تأثير المايكات، ومش هتقدروا ترجعوها إلا بطلب علاقة جديد.'))return;
+ if(!await semoConfirm('متأكد إنك عايز تنهي العلاقة؟ هتختفي من بروفايلكم ومن تأثير المايكات، ومش هتقدروا ترجعوها إلا بطلب علاقة جديد.'))return;
  try{
   const {data,error}=await supabaseClient.rpc('end_semsema_relationship',{p_partner_id:partnerId});
   if(error)throw error;
@@ -993,12 +993,12 @@ async function openVipVisitors(){
  }catch(error){showMePanel('👀 زوار ملفي الشخصي','<div class="me-panel-empty">'+escapeMeText(error.message)+'</div>');}
 }
 async function removeMeFriend(userId){
- if(!confirm('متأكد إنك عايز تلغي الصداقة؟'))return;
+ if(!await semoConfirm('متأكد إنك عايز تلغي الصداقة؟'))return;
  try{const {error}=await supabaseClient.rpc('remove_friend',{p_friend_id:userId});if(error)throw error;await openMeSocialList('friends');loadMeDashboard();}
  catch(error){alert('تعذر إلغاء الصداقة: '+error.message);}
 }
 async function blockMeUser(userId){
- if(!confirm('متأكد إنك عايز تحظر العضو؟ هيتم إلغاء الصداقة وإيقاف المتابعة بينكم.'))return;
+ if(!await semoConfirm('متأكد إنك عايز تحظر العضو؟ هيتم إلغاء الصداقة وإيقاف المتابعة بينكم.'))return;
  try{const {error}=await supabaseClient.rpc('block_user',{p_blocked_id:userId});if(error)throw error;await openMeSocialList('friends');loadMeDashboard();alert('تمت إضافة العضو إلى قائمة الحظر 🚫');}
  catch(error){alert('تعذر حظر العضو: '+error.message);}
 }
@@ -1120,7 +1120,7 @@ async function sendDiamondsToFriend(){
  const amount=Number(document.getElementById('diamondFriendAmount')?.value);
  if(!selectedDiamondRecipient?.id){alert('ابحث عن صديقك الأول.');return;}
  if(!Number.isSafeInteger(amount)||amount<1){alert('اكتب عدد ماسات صحيح.');return;}
- if(!confirm('تأكيد تحويل '+amount.toLocaleString('en-US')+' ألماسة إلى '+(selectedDiamondRecipient.display_name||'صديقك')+'؟ الماسات هتوصله كاملة.'))return;
+ if(!await semoConfirm('تأكيد تحويل '+amount.toLocaleString('en-US')+' ألماسة إلى '+(selectedDiamondRecipient.display_name||'صديقك')+'؟ الماسات هتوصله كاملة.'))return;
  try{
   const result=await callMeWallet('transfer_diamonds',{recipientId:selectedDiamondRecipient.id,amount});
   await loadMeDashboard();
@@ -1132,7 +1132,7 @@ async function convertMeDiamonds(){
  const input=document.getElementById('diamondConvertAmount');
  const amount=Number(input?.value);
  if(!Number.isSafeInteger(amount)||amount<100){alert('أقل تحويل 100 ألماسة.');return;}
- if(!confirm('تحويل '+amount.toLocaleString('en-US')+' ألماسة إلى '+Math.floor(amount*70/100).toLocaleString('en-US')+' Xcoins؟'))return;
+ if(!await semoConfirm('تحويل '+amount.toLocaleString('en-US')+' ألماسة إلى '+Math.floor(amount*70/100).toLocaleString('en-US')+' Xcoins؟'))return;
  try{
   const result=await callMeWallet('convert_diamonds',{amount});
   await loadMeDashboard();
@@ -1179,7 +1179,7 @@ function renderMeStore(balance=0){
  showMePanel("▣ Store",'<div class="cosmetic-balance"><span>رصيدك</span><b>🪙 '+Number(balance||0).toLocaleString("en-US")+' Xcoins</b></div><div class="me-store-tabs">'+tabs+'</div><div class="me-store-grid">'+(cards||'<div class="me-store-empty"><span>'+active.icon+'</span><b>مفيش منتجات في القسم ده حالياً</b></div>')+'</div>');
 }
 async function chooseMeSpecialId(){
- const value=prompt("اكتب Special ID من 4 أرقام أو 4 حروف إنجليزية فقط:");
+ const value=await semoPrompt("اكتب Special ID من 4 أرقام أو 4 حروف إنجليزية فقط:");
  if(value===null)return;
  const specialId=String(value).trim().toUpperCase();
  if(!/^(\d{4}|[A-Z]{4})$/.test(specialId)){alert("لازم يكون 4 أرقام أو 4 حروف إنجليزية فقط.");return;}
@@ -1192,7 +1192,7 @@ async function chooseMeSpecialId(){
 }
 async function buyMeStoreProduct(code){
  const item=meStoreCatalog.find(x=>x.code===code);if(!item)return;
- if(!confirm("تأكيد شراء "+item.name+" مقابل "+Number(item.price||0).toLocaleString("en-US")+" Xcoins؟"))return;
+ if(!await semoConfirm("تأكيد شراء "+item.name+" مقابل "+Number(item.price||0).toLocaleString("en-US")+" Xcoins؟"))return;
  try{
   if(code==="special_id_card"){
    await callMeWallet("purchase_special_id_card");
@@ -1251,7 +1251,7 @@ async function openMeCosmeticCategory(category){
  }catch(error){showMePanel(cat.title,'<div class="me-panel-empty">'+escapeMeText(error.message)+'</div>');}
 }
 async function buyMeCosmetic(itemCode,price){
- if(!confirm('تأكيد شراء العنصر مقابل '+Number(price).toLocaleString('en-US')+' Xcoins؟'))return;
+ if(!await semoConfirm('تأكيد شراء العنصر مقابل '+Number(price).toLocaleString('en-US')+' Xcoins؟'))return;
  try{
   await callMeWallet("purchase_cosmetic",{itemCode});
   alert("تم الشراء بنجاح! العنصر بقى في مخزونك 💜");
@@ -2329,6 +2329,42 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
   };
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});
   else start();
+})();
+</script>
+<style id="semo-branded-dialog-style">
+#semoBrandedDialog{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(5,2,13,.72);backdrop-filter:blur(7px);font-family:inherit}
+#semoBrandedDialog.show{display:flex}
+#semoBrandedDialog .semo-dialog-card{width:min(100%,360px);padding:20px;border:1px solid #9b69c9;border-radius:19px;background:linear-gradient(145deg,#241035,#10091b);box-shadow:0 18px 55px #000a;color:#fff;text-align:center}
+#semoBrandedDialog .semo-dialog-title{font-size:18px;font-weight:900;color:#e6c1ff;margin:0 0 13px}
+#semoBrandedDialog .semo-dialog-message{font-size:15px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 17px}
+#semoBrandedDialog .semo-dialog-input{box-sizing:border-box;width:100%;padding:12px;margin:0 0 16px;border:1px solid #8155a3;border-radius:11px;background:#160d22;color:#fff;font:inherit;text-align:center}
+#semoBrandedDialog .semo-dialog-actions{display:flex;gap:9px}
+#semoBrandedDialog button{flex:1;min-height:42px;border:0;border-radius:11px;font:800 14px inherit;cursor:pointer}
+#semoBrandedDialog .semo-dialog-ok{background:linear-gradient(110deg,#a85ce0,#7136a5);color:white}
+#semoBrandedDialog .semo-dialog-cancel{background:#382846;color:#eee}
+</style>
+<div id="semoBrandedDialog" role="presentation"><div class="semo-dialog-card" role="dialog" aria-modal="true" aria-labelledby="semoBrandedDialogTitle"><div class="semo-dialog-title" id="semoBrandedDialogTitle">SeMo Chat</div><div class="semo-dialog-message" id="semoBrandedDialogMessage"></div><input class="semo-dialog-input" id="semoBrandedDialogInput" hidden><div class="semo-dialog-actions"><button type="button" class="semo-dialog-cancel" id="semoBrandedDialogCancel">إلغاء</button><button type="button" class="semo-dialog-ok" id="semoBrandedDialogOk">حسناً</button></div></div></div>
+<script id="semo-branded-dialog-script">
+(()=>{
+ if(window.semoBrandedDialogsReady)return;window.semoBrandedDialogsReady=true;
+ const root=document.getElementById('semoBrandedDialog'),message=document.getElementById('semoBrandedDialogMessage'),input=document.getElementById('semoBrandedDialogInput'),ok=document.getElementById('semoBrandedDialogOk'),cancel=document.getElementById('semoBrandedDialogCancel');
+ if(!root||!message||!input||!ok||!cancel)return;
+ let queue=Promise.resolve();
+ function show(type,text,defaultValue=''){
+  const run=()=>new Promise(resolve=>{
+   message.textContent=String(text??'');input.hidden=type!=='prompt';input.value=defaultValue||'';
+   cancel.hidden=type==='alert';ok.textContent=type==='confirm'?'تأكيد':'حسناً';cancel.textContent='إلغاء';
+   root.classList.add('show');if(type==='prompt')setTimeout(()=>input.focus(),30);else ok.focus();
+   let done=false;const finish=value=>{if(done)return;done=true;root.classList.remove('show');ok.removeEventListener('click',onOk);cancel.removeEventListener('click',onCancel);root.removeEventListener('keydown',onKey);resolve(value);};
+   const onOk=()=>finish(type==='prompt'?input.value:type==='confirm'?true:undefined),onCancel=()=>finish(type==='prompt'?null:false);
+   const onKey=e=>{if(e.key==='Escape'){e.preventDefault();finish(type==='prompt'?null:false);}else if(e.key==='Enter'&&type!=='alert'){e.preventDefault();onOk();}};
+   ok.addEventListener('click',onOk);cancel.addEventListener('click',onCancel);root.addEventListener('keydown',onKey);
+  });
+  const result=queue.then(run,run);queue=result.then(()=>undefined,()=>undefined);return result;
+ }
+ window.semoConfirm=text=>show('confirm',text);
+ window.semoPrompt=(text,value='')=>show('prompt',text,value);
+ window.alert=text=>{show('alert',text);};
 })();
 </script>
 </body>
