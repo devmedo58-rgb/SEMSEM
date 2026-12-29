@@ -4697,8 +4697,8 @@ if(standaloneGameMode){
 <script id="semsema-hide-internal-pages-url-v1">
 (()=> {
   const clean = value => String(value||"")
-    .replace(/https?:\\/\\/devmedo58-rgb\\.github\\.io(?:\\/[^\\s<>"']*)?/gi,"")
-    .replace(/\\bdevmedo58-rgb\\.github\\.io(?:\\/[^\\s<>"']*)?/gi,"")
+    .replace(/https?:\/\/devmedo58-rgb\.github\.io(?:\/[^\s<>"']*)?/gi,"")
+    .replace(/\bdevmedo58-rgb\.github\.io(?:\/[^\s<>"']*)?/gi,"")
     .trim();
   const skip = node => !node || node.nodeType!==1 || /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA)$/i.test(node.tagName);
   const cleanTree = root => {
