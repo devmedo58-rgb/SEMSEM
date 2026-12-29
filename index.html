@@ -2210,35 +2210,14 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
 #semsemaRoomBubble small{font-size:8px!important;bottom:-16px!important}
 </style>
 
-<style id="semsema-home-room-card-30-v1">
-/* Homepage room cards: reduce the actual room tiles, not the minimized-room bubble. */
+<style id="semsema-home-room-card-width-only-v3">
+/* Homepage room cards: narrow the cards only; preserve their original height and contents. */
 #roomsList .room,
 .rooms .room{
   width:42%!important;
   max-width:42%!important;
   margin-inline:auto!important;
-  padding:5px!important;
-  gap:5px!important;
-  border-radius:11px!important;
 }
-#roomsList .room .room-icon,
-.rooms .room .room-icon{
-  width:28px!important;height:28px!important;flex:0 0 28px!important;
-  border-radius:12px!important;font-size:14px!important;
-}
-#roomsList .room .room-info h4,
-.rooms .room .room-info h4{font-size:8px!important;margin-bottom:3px!important}
-#roomsList .room .room-info p,
-.rooms .room .room-info p{font-size:7px!important}
-#roomsList .room .room-owner{font-size:6px!important;margin-top:3px!important}
-#roomsList .room .room-owner img{width:10px!important;height:10px!important}
-#roomsList .room .room-presence{gap:3px!important;margin-top:3px!important;min-height:11px!important}
-#roomsList .room .presence-face{width:10px!important;height:10px!important;font-size:5px!important}
-#roomsList .room .presence-count{font-size:8px!important}
-#roomsList .room .live{font-size:8px!important;margin-top:4px!important}
-#roomsList .room .room-actions{gap:4px!important}
-#roomsList .room .follow-btn{font-size:6px!important;padding:4px 3px!important}
-#roomsList .room .enter{font-size:7px!important;padding:5px 5px!important}
 </style>
 <div id="semsemaPullRefresh" aria-live="polite"><span class="spinner"></span><span>اسحب للتحديث</span></div>
 <script id="semsema-pull-refresh-script-v1">
