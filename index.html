@@ -352,7 +352,7 @@ button{cursor:pointer}
   <button type="button" class="me-feature" onclick="openLudoCenter()"><span class="me-feature-icon ludo">🎲</span><b>LUDO</b></button>
  </div>
  <button type="button" class="me-promo" onclick="showMeNotice('المفاجآت الإضافية')"><span>🎁</span><b>مفاجآت SemsemA الإضافية</b><span>✨</span></button>
- <div class="me-menu-list"><button type="button" onclick="openRoom('semsema-lobby')"><span>⌂</span><b>My Room</b><i>›</i></button><button type="button" onclick="openProfileFromMe()"><span>▣</span><b>My Xena Card</b><i>›</i></button><button type="button" onclick="showMeNotice('خدمة العملاء')"><span>☏</span><b>خدمة العملاء</b><i>›</i></button><button type="button" onclick="openAuth()"><span>⚙</span><b>Settings</b><i>›</i></button></div>
+ <div class="me-menu-list"><button type="button" onclick="openRoom('semsema-lobby')"><span>⌂</span><b>My Room</b><i>›</i></button><button type="button" onclick="openProfileFromMe()"><span>▣</span><b>My Xena Card</b><i>›</i></button><button type="button" onclick="openCustomerSupport()"><span>☏</span><b>خدمة العملاء</b><i>›</i></button><button type="button" onclick="openAuth()"><span>⚙</span><b>Settings</b><i>›</i></button></div>
 </section>
 </div>
 
@@ -2441,5 +2441,174 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
 })();
 </script>
 <script type="module" src="./firebase-init.js?v=1"></script>
+
+<style id="semo-customer-support-style-v1">
+#mePanelBody .cs-wrap{display:flex;flex-direction:column;gap:12px;min-height:56vh;color:#f7efff}
+#mePanelBody .cs-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#mePanelBody .cs-pill{border:1px solid #8658aa;background:#28153b;color:#e8caff;border-radius:20px;padding:6px 10px;font-size:11px}
+#mePanelBody .cs-btn{border:1px solid #8658aa;border-radius:11px;padding:9px 12px;background:linear-gradient(120deg,#7136a5,#a85ce0);color:#fff;font-weight:800;font-family:inherit}
+#mePanelBody .cs-btn.secondary{background:#29183b}
+#mePanelBody .cs-btn.danger{background:#5b203d;border-color:#a64d78}
+#mePanelBody .cs-list{display:flex;flex-direction:column;gap:8px}
+#mePanelBody .cs-item{padding:11px;border:1px solid #53396b;border-radius:13px;background:#1b1028}
+#mePanelBody .cs-item-head{display:flex;justify-content:space-between;gap:8px;align-items:center}
+#mePanelBody .cs-muted{color:#bba9cc;font-size:12px}
+#mePanelBody .cs-chat{height:min(48vh,430px);min-height:240px;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:10px;border:1px solid #52396b;border-radius:14px;background:linear-gradient(160deg,#120b1d,#21112e)}
+#mePanelBody .cs-msg{max-width:88%;padding:9px 11px;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.6}
+#mePanelBody .cs-msg.bot{align-self:flex-start;background:#38214e;border:1px solid #69478a}
+#mePanelBody .cs-msg.user{align-self:flex-end;background:#65349a}
+#mePanelBody .cs-msg.staff{align-self:flex-start;background:#17443f;border:1px solid #287c70}
+#mePanelBody .cs-msg small{display:block;color:#d0bddf;font-size:10px;margin-bottom:3px}
+#mePanelBody .cs-compose{display:flex;gap:7px}
+#mePanelBody .cs-compose input{min-width:0;flex:1;border:1px solid #76518f;border-radius:12px;background:#160d22;color:#fff;padding:11px;font:inherit}
+#mePanelBody .cs-quick{display:flex;gap:7px;flex-wrap:wrap}
+#mePanelBody .cs-quick button{border:1px solid #6f4a8c;background:#241333;color:#ead8ff;border-radius:18px;padding:7px 10px;font:inherit;font-size:11px}
+#mePanelBody .cs-admin-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#mePanelBody .cs-empty{text-align:center;padding:22px 12px;color:#c5b3d4}
+</style>
+<script id="semo-customer-support-script-v1">
+(function(){
+ if(window.semoCustomerSupportReady)return;window.semoCustomerSupportReady=true;
+ var currentUser=null,currentConversation=null,currentSupportMode='chat',supportChannel=null,inboxChannel=null,isSupportStaff=false,isSupportOwner=false;
+ function byId(id){return document.getElementById(id);}
+ function say(text){var el=byId('csStatus');if(el)el.textContent=text||'';}
+ function statusLabel(s){return s==='waiting_staff'?'بانتظار موظف':s==='open'?'مع موظف':'مع المساعد';}
+ function closeChannels(){try{if(supportChannel)supabaseClient.removeChannel(supportChannel);if(inboxChannel)supabaseClient.removeChannel(inboxChannel);}catch(e){}supportChannel=null;inboxChannel=null;}
+ function supportBase(){return '<div class="cs-wrap"><div class="cs-top"><span class="cs-pill">SeMo Customer Service ❤️</span><span id="csStatus" class="cs-muted">جاري التحميل...</span></div><div id="csContent"></div></div>';}
+ window.openCustomerSupport=async function(){
+  if(!window.supabaseClient){showMeNotice('خدمة العملاء غير متاحة حاليًا');return;}
+  var auth=await supabaseClient.auth.getUser();currentUser=auth.data&&auth.data.user;
+  if(!currentUser){openAuth();return;}
+  closeChannels();currentConversation=null;currentSupportMode='chat';
+  showMePanel('SeMo Customer Service',supportBase());
+  await initCustomerSupport();
+ };
+ async function initCustomerSupport(){
+  try{
+   var owner=await supabaseClient.from('rooms').select('owner_id').eq('room_id','semsema-lobby').maybeSingle();
+   isSupportOwner=!!(owner.data&&owner.data.owner_id===currentUser.id);
+   var staff=await supabaseClient.from('customer_support_staff').select('user_id').eq('user_id',currentUser.id).maybeSingle();
+   isSupportStaff=!!staff.data||isSupportOwner;
+   renderSupportHome();
+   if(isSupportStaff)subscribeSupportInbox();
+  }catch(e){say('تعذر فتح خدمة العملاء');var box=byId('csContent');if(box)box.innerHTML='<div class="cs-empty">حصلت مشكلة في تحميل خدمة العملاء: '+escapeMeText(e.message||'')+'</div>';}
+ }
+ function renderSupportHome(){
+  var box=byId('csContent');if(!box)return;
+  box.innerHTML='<div class="cs-top"><b>أهلًا بيك في خدمة عملاء SeMo Chat</b><span class="cs-muted">متاحون لمساعدتك</span></div><div class="cs-item"><div style="font-size:24px">🤖</div><b>SeMo Assistant</b><p class="cs-muted">اسألني عن تسجيل الدخول والحساب والمحفظة والهدايا والعضويات. ولو محتاج موظف بشري اكتب: أريد التحدث مع موظف.</p></div><div class="cs-top"><button class="cs-btn" onclick="csOpenMyChat()">ابدأ المحادثة</button>'+(isSupportStaff?'<button class="cs-btn secondary" onclick="csOpenInbox()">لوحة الموظفين</button>':'')+(isSupportOwner?'<button class="cs-btn secondary" onclick="csManageStaff()">تعيين موظفي الدعم</button>':'')+'</div><div id="csHomeExtra"></div>';
+  say(isSupportOwner?'مالك النظام':isSupportStaff?'موظف دعم':'متصل');
+ }
+ window.csOpenMyChat=async function(){
+  currentSupportMode='chat';var box=byId('csContent');if(!box)return;
+  box.innerHTML='<div class="cs-top"><b>المحادثة</b><button class="cs-btn secondary" onclick="renderSupportHome()">رجوع</button></div><div id="csMessages" class="cs-chat"></div><div id="csStatus" class="cs-muted"></div><div class="cs-quick"><button onclick="csQuick(\'تسجيل الدخول\')">تسجيل الدخول</button><button onclick="csQuick(\'المحفظة و Xcoins\')">المحفظة</button><button onclick="csQuick(\'الهدايا\')">الهدايا</button><button onclick="csQuick(\'VIP و Noble\')">VIP / Noble</button><button onclick="csRequestHuman()">التحدث مع موظف</button></div><div class="cs-compose"><input id="csInput" maxlength="1000" placeholder="اكتب رسالتك هنا..." onkeydown="if(event.key===\'Enter\')csSendMessage()"><button class="cs-btn" onclick="csSendMessage()">إرسال</button></div>';
+  try{
+   var found=await supabaseClient.from('customer_support_conversations').select('*').eq('user_id',currentUser.id).neq('status','closed').order('created_at',{ascending:false}).limit(1).maybeSingle();
+   if(found.error)throw found.error;
+   currentConversation=found.data;
+   if(!currentConversation){
+    var made=await supabaseClient.from('customer_support_conversations').insert({user_id:currentUser.id,subject:'خدمة العملاء',status:'bot'}).select('*').single();
+    if(made.error)throw made.error;currentConversation=made.data;
+    await supabaseClient.rpc('support_add_bot_message',{p_conversation_id:currentConversation.id,p_body:'أهلًا بيك في SeMo Chat ❤️ أنا المساعد الذكي. أقدر أساعدك في تسجيل الدخول والحساب والمحفظة والهدايا وVIP وNoble. ولو محتاج موظف بشري اكتب «أريد التحدث مع موظف».'});
+   }
+   await csLoadMessages();subscribeSupportChat();say(statusLabel(currentConversation.status));
+  }catch(e){say('تعذر تحميل المحادثة: '+(e.message||''));}
+ };
+ async function csLoadMessages(){
+  if(!currentConversation)return;var box=byId('csMessages');if(!box)return;
+  var result=await supabaseClient.from('customer_support_messages').select('id,sender_id,sender_type,body,created_at').eq('conversation_id',currentConversation.id).order('id',{ascending:true});
+  if(result.error)throw result.error;
+  box.innerHTML=(result.data||[]).map(function(m){var who=m.sender_type==='bot'?'SeMo Assistant':m.sender_type==='staff'?'موظف خدمة العملاء':'أنت';return '<div class="cs-msg '+m.sender_type+'"><small>'+who+'</small>'+escapeMeText(m.body)+'</div>';}).join('')||'<div class="cs-empty">ابدأ بكتابة سؤالك.</div>';
+  box.scrollTop=box.scrollHeight;
+ }
+ function subscribeSupportChat(){
+  if(supportChannel)try{supabaseClient.removeChannel(supportChannel);}catch(e){}
+  supportChannel=supabaseClient.channel('cs-chat-'+currentConversation.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'customer_support_messages',filter:'conversation_id=eq.'+currentConversation.id},function(){csLoadMessages().catch(function(){});}).on('postgres_changes',{event:'UPDATE',schema:'public',table:'customer_support_conversations',filter:'id=eq.'+currentConversation.id},function(payload){if(payload.new){currentConversation=payload.new;say(statusLabel(currentConversation.status));}}).subscribe();
+ }
+ window.csQuick=function(text){var input=byId('csInput');if(input){input.value=text;csSendMessage();}};
+ function botAnswer(text){
+  var t=String(text||'').toLowerCase();
+  if(/تسجيل|دخول|google|جوجل|حساب|باسورد|كلمة السر/.test(t))return 'لو عندك مشكلة في تسجيل الدخول، تأكد إن الإنترنت شغال وإنك بتختار حساب Google المسجل على جهازك. لو ظهر كود خطأ ابعتهولي نصًا عشان نحدد السبب. ما تبعتش كلمة السر أو رمز التحقق لأي حد.';
+  if(/محفظ|xcoin|كوين|ماسات|diamond|رصيد|تحويل/.test(t))return 'لمراجعة رصيدك افتح My Space ثم المحفظة. لو فيه خصم أو تحويل مش ظاهر، ابعت تفاصيل العملية ووقتها التقريبي، وماتشاركش بيانات دخولك.';
+  if(/هدي|gift|هدية|جفت/.test(t))return 'لإرسال هدية ادخل الغرفة واختار العضو على المايك، ثم افتح صندوق الهدايا. لو الهدية أو التأثير مش ظاهر، اكتب اسم الهدية والجهاز اللي بتستخدمه.';
+  if(/vip|نوبل|noble|عضوي/.test(t))return 'تقدر تراجع مستوى VIP وNoble من My Space. اكتب اسم العضوية والمشكلة اللي ظهرت لك لو محتاج مساعدة أدق.';
+  if(/غرف|مايك|صوت|ميكروفون|روم/.test(t))return 'لو المشكلة في الغرفة أو المايك، جرّب السماح بإذن الميكروفون وإعادة فتح الغرفة. لو المشكلة مستمرة اكتب اسم الغرفة ونوع المشكلة.';
+  return 'وصلني سؤالك ❤️ أقدر أساعدك في تسجيل الدخول، المحفظة، الهدايا، الغرف وVIP/Noble. لو محتاج مساعدة من شخص، اضغط «التحدث مع موظف» أو اكتب «أريد التحدث مع موظف».';
+ }
+ window.csSendMessage=async function(){
+  var input=byId('csInput');if(!input||!currentConversation)return;
+  var body=input.value.trim();if(!body)return;input.value='';
+  try{
+   var ins=await supabaseClient.from('customer_support_messages').insert({conversation_id:currentConversation.id,sender_id:currentUser.id,sender_type:currentSupportMode==='staffchat'?'staff':'user',body:body});
+   if(ins.error)throw ins.error;
+   if(currentSupportMode==='staffchat'){await csLoadMessages();return;}
+   if(/(موظف|بشري|انسان|إنسان|شخص حقيقي)/i.test(body)){await supabaseClient.rpc('support_request_human',{p_conversation_id:currentConversation.id});currentConversation.status='waiting_staff';say('تم تحويل طلبك إلى فريق خدمة العملاء.');await csLoadMessages();return;}
+   if(currentConversation.status==='bot'){
+    var reply=botAnswer(body);
+    await supabaseClient.rpc('support_add_bot_message',{p_conversation_id:currentConversation.id,p_body:reply});
+   }
+   await csLoadMessages();
+  }catch(e){say('تعذر إرسال الرسالة: '+(e.message||''));}
+ };
+ window.csRequestHuman=async function(){
+  if(!currentConversation)return;
+  try{
+   await supabaseClient.from('customer_support_messages').insert({conversation_id:currentConversation.id,sender_id:currentUser.id,sender_type:'user',body:'أريد التحدث مع موظف'});
+   var r=await supabaseClient.rpc('support_request_human',{p_conversation_id:currentConversation.id});if(r.error)throw r.error;
+   currentConversation.status='waiting_staff';say('تم تحويل طلبك، انتظر أحد موظفي خدمة العملاء.');await csLoadMessages();
+  }catch(e){say('تعذر تحويل الطلب: '+(e.message||''));}
+ };
+ function subscribeSupportInbox(){
+  if(inboxChannel)try{supabaseClient.removeChannel(inboxChannel);}catch(e){}
+  inboxChannel=supabaseClient.channel('cs-inbox-'+currentUser.id).on('postgres_changes',{event:'*',schema:'public',table:'customer_support_conversations'},function(){if(currentSupportMode==='inbox')csLoadInbox();}).subscribe();
+ }
+ window.csOpenInbox=async function(){
+  if(!isSupportStaff){say('غير مصرح لك بدخول لوحة الموظفين');return;}
+  currentSupportMode='inbox';var box=byId('csContent');if(!box)return;
+  box.innerHTML='<div class="cs-top"><b>طلبات خدمة العملاء</b><button class="cs-btn secondary" onclick="renderSupportHome()">رجوع</button></div><div id="csInbox" class="cs-list"><div class="cs-empty">جاري تحميل الطلبات...</div></div>';
+  await csLoadInbox();
+ };
+ async function csLoadInbox(){
+  var box=byId('csInbox');if(!box)return;
+  var r=await supabaseClient.from('customer_support_conversations').select('id,user_id,status,subject,assigned_staff_id,created_at,updated_at').in('status',['waiting_staff','open']).order('updated_at',{ascending:false}).limit(100);
+  if(r.error){box.innerHTML='<div class="cs-empty">'+escapeMeText(r.error.message)+'</div>';return;}
+  var ids=[...new Set((r.data||[]).map(x=>x.user_id))];var names={};
+  if(ids.length){var p=await supabaseClient.from('semsema_public_profiles').select('id,display_name,public_id').in('id',ids);(p.data||[]).forEach(x=>names[x.id]=x);}
+  box.innerHTML=(r.data||[]).map(function(c){var p=names[c.user_id]||{};var title=escapeMeText(p.display_name||'عضو SeMo');var canClaim=c.status==='waiting_staff';var mine=c.assigned_staff_id===currentUser.id;return '<div class="cs-item"><div class="cs-item-head"><b>'+title+'</b><span class="cs-pill">'+statusLabel(c.status)+'</span></div><div class="cs-muted">ID: '+escapeMeText(p.public_id||'—')+' · '+new Date(c.created_at).toLocaleString('ar-EG')+'</div><div class="cs-top" style="margin-top:9px">'+(canClaim?'<button class="cs-btn" onclick="csClaim(\''+c.id+'\')">استلام الطلب</button>':'<button class="cs-btn '+(mine?'':'secondary')+'" onclick="csOpenStaffChat(\''+c.id+'\')">'+(mine?'فتح المحادثة':'عرض الطلب')+'</button>')+'</div></div>';}).join('')||'<div class="cs-empty">لا توجد طلبات مفتوحة حاليًا ❤️</div>';
+ }
+ window.csClaim=async function(id){
+  try{var r=await supabaseClient.rpc('support_claim_conversation',{p_conversation_id:id});if(r.error)throw r.error;await csOpenStaffChat(id);}catch(e){say(e.message||'تعذر استلام الطلب');await csLoadInbox();}
+ };
+ window.csOpenStaffChat=async function(id){
+  var c=await supabaseClient.from('customer_support_conversations').select('*').eq('id',id).single();if(c.error){say(c.error.message);return;}currentConversation=c.data;currentSupportMode='staffchat';
+  var box=byId('csContent');box.innerHTML='<div class="cs-top"><b>محادثة العضو</b><button class="cs-btn secondary" onclick="csOpenInbox()">رجوع للطلبات</button></div><div id="csMessages" class="cs-chat"></div><div id="csStatus" class="cs-muted">'+statusLabel(c.data.status)+'</div><div class="cs-compose"><input id="csInput" maxlength="1000" placeholder="اكتب ردك للعضو..." onkeydown="if(event.key===\'Enter\')csSendMessage()"><button class="cs-btn" onclick="csSendMessage()">إرسال</button></div><button class="cs-btn danger" onclick="csCloseConversation()">إغلاق الطلب</button>';
+  await csLoadMessages();subscribeSupportChat();
+ };
+ window.csCloseConversation=async function(){
+  if(!currentConversation)return;try{var r=await supabaseClient.rpc('support_close_conversation',{p_conversation_id:currentConversation.id});if(r.error)throw r.error;say('تم إغلاق الطلب');currentConversation=null;await csOpenInbox();}catch(e){say(e.message||'تعذر إغلاق الطلب');}
+ };
+ window.csManageStaff=async function(){
+  if(!isSupportOwner){say('إدارة موظفي الدعم متاحة لمالك التطبيق فقط');return;}
+  currentSupportMode='manage';var box=byId('csContent');box.innerHTML='<div class="cs-top"><b>تعيين موظفي خدمة العملاء</b><button class="cs-btn secondary" onclick="renderSupportHome()">رجوع</button></div><p class="cs-muted">اختر من الإداريين المعيّنين في غرفة SeMo Management فقط. الصلاحية هنا للدعم ولا تمنح صلاحيات إدارة التطبيق.</p><div id="csStaffList" class="cs-list">جاري تحميل الإداريين...</div>';
+  try{
+   var a=await supabaseClient.from('room_admins').select('user_id').eq('room_id','semsema-lobby');if(a.error)throw a.error;
+   var ids=(a.data||[]).map(x=>x.user_id);
+   if(!ids.length){byId('csStaffList').innerHTML='<div class="cs-empty">مفيش إداريين متعيّنين في الغرفة حاليًا.</div>';return;}
+   var both=await Promise.all([supabaseClient.from('semsema_public_profiles').select('id,display_name,public_id').in('id',ids),supabaseClient.from('customer_support_staff').select('user_id')]);
+   if(both[0].error)throw both[0].error;if(both[1].error)throw both[1].error;
+   var prof={};(both[0].data||[]).forEach(x=>prof[x.id]=x);var active=new Set((both[1].data||[]).map(x=>x.user_id));
+   byId('csStaffList').innerHTML=ids.map(function(id){var p=prof[id]||{};var name=escapeMeText(p.display_name||'إداري');return '<div class="cs-item cs-admin-row"><div><b>'+name+'</b><div class="cs-muted">ID: '+escapeMeText(p.public_id||'—')+'</div></div>'+(active.has(id)?'<button class="cs-btn danger" onclick="csToggleStaff(\''+id+'\',false)">إزالة</button>':'<button class="cs-btn" onclick="csToggleStaff(\''+id+'\',true)">تعيين</button>')+'</div>';}).join('');
+  }catch(e){byId('csStaffList').innerHTML='<div class="cs-empty">تعذر تحميل الإداريين: '+escapeMeText(e.message||'')+'</div>';}
+ };
+ window.csToggleStaff=async function(id,enable){
+  try{
+   if(enable){var r=await supabaseClient.from('customer_support_staff').insert({user_id:id,assigned_by:currentUser.id});if(r.error)throw r.error;}
+   else{var r=await supabaseClient.from('customer_support_staff').delete().eq('user_id',id);if(r.error)throw r.error;}
+   await csManageStaff();
+  }catch(e){say(e.message||'تعذر تحديث موظف الدعم');}
+ };
+ window.renderSupportHome=renderSupportHome;
+})();
+</script>
+
 </body>
 </html>
