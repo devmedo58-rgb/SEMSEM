@@ -2174,7 +2174,7 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
  window.setSemsemaRoomBubbleImage=setSemsemaRoomBubbleImage;
  async function setSemsemaRoomBubbleImage(roomId){
   bubble.dataset.roomId=String(roomId||"");
-  const cached=(window.homeRoomsCache||[]).find(room=>room.room_id===roomId);
+  const cached=(typeof homeRoomsCache!=="undefined"?homeRoomsCache:[]).find(room=>room.room_id===roomId);
   let url=cached?.ownerAvatar||"";
   if(!url&&window.supabaseClient){
    try{const {data:room}=await window.supabaseClient.from("rooms").select("owner_id").eq("room_id",roomId).maybeSingle();if(room?.owner_id){const {data:profile}=await window.supabaseClient.from("semsema_public_profiles").select("avatar_url,vip20_anonymous_everywhere").eq("id",room.owner_id).maybeSingle();if(!profile?.vip20_anonymous_everywhere||room.owner_id===(await window.supabaseClient.auth.getUser()).data?.user?.id)url=profile?.avatar_url||"";}}catch(error){console.warn("Room bubble owner photo unavailable:",error);}
