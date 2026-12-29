@@ -28,7 +28,9 @@ import android.webkit.URLUtil
 import android.content.MutableContextWrapper
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -230,10 +232,26 @@ class MainActivity : Activity() {
                         .build()
 
                     val credentialManager = CredentialManager.create(this@MainActivity)
-                    val result = credentialManager.getCredential(
-                        request = request,
-                        context = MutableContextWrapper(this@MainActivity)
-                    )
+                    val result = try {
+                        credentialManager.getCredential(
+                            request = request,
+                            context = MutableContextWrapper(this@MainActivity)
+                        )
+                    } catch (_: NoCredentialException) {
+                        // The account-picker bottom sheet can return no credentials when
+                        // accounts need reauthentication or sign-in prompts are unavailable.
+                        // Retry with Google's explicit Sign in with Google button flow.
+                        val buttonOption = GetSignInWithGoogleOption.Builder(WEB_GOOGLE_CLIENT_ID)
+                            .setNonce(hashedNonce)
+                            .build()
+                        val buttonRequest = GetCredentialRequest.Builder()
+                            .addCredentialOption(buttonOption)
+                            .build()
+                        credentialManager.getCredential(
+                            request = buttonRequest,
+                            context = MutableContextWrapper(this@MainActivity)
+                        )
+                    }
                     val googleCredential = GoogleIdTokenCredential.createFrom(result.credential.data)
                     sendNativeGoogleResult(
                         JSONObject()
