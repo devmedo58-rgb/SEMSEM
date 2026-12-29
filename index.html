@@ -1567,7 +1567,7 @@ function withRoomLoadTimeout(promise,label,ms=15000){
   new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" استغرق وقت طويل. تحقق من الإنترنت واضغط إعادة المحاولة.")),ms);})
  ]).finally(()=>clearTimeout(timer));
 }
-async function loadPublicRoomsNow(){
+async function loadPublicRoomsNow({forcePresence=false}={}){
  const list=document.getElementById("roomList");
  if(!list)return;
  if(!supabaseClient){
@@ -1613,7 +1613,7 @@ async function loadPublicRoomsNow(){
   const presenceRoomIds=(rooms||[]).map(r=>r.room_id).filter(Boolean);
   const now=Date.now();
   const newPresenceRoomIds=presenceRoomIds.filter(id=>!homePresenceFetchedRoomIds.has(id));
-  const presenceTargets=(now-homePresenceLastFetchAt>=120000)?presenceRoomIds:newPresenceRoomIds;
+  const presenceTargets=forcePresence?presenceRoomIds:((now-homePresenceLastFetchAt>=120000)?presenceRoomIds:newPresenceRoomIds);
   if(presenceTargets.length&&!homePresenceRequest){
    homePresenceLastFetchAt=now;
    homePresenceRequest=supabaseClient.functions.invoke("room-presence",{body:{roomIds:presenceTargets}})
@@ -2199,12 +2199,14 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
 </style>
 
 <style id="semsema-home-header-and-room-bubble-tweak-v1">
-/* Slightly lower the homepage brand mark and its title/subtitle. */
+/* Move the whole homepage header down a little more. */
+.page > header{transform:scale(.93) translateY(5%)}
+/* Keep the brand mark and title aligned slightly lower within the header. */
 .brand .logo{transform:translateY(3px)}
 .brand>div:not(.logo){transform:translateY(3px)}
-/* Smaller minimized-room shortcut bubble. */
-#semsemaRoomBubble{width:58px;height:58px}
-#semsemaRoomBubble .room-bubble-fallback{font-size:22px}
+/* Reduce the minimized-room shortcut bubble again. */
+#semsemaRoomBubble{width:52px;height:52px}
+#semsemaRoomBubble .room-bubble-fallback{font-size:20px}
 </style>
 <div id="semsemaPullRefresh" aria-live="polite"><span class="spinner"></span><span>اسحب للتحديث</span></div>
 <script id="semsema-pull-refresh-script-v1">
@@ -2222,7 +2224,7 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
   try{
    if(typeof supabaseClient!=="undefined"&&supabaseClient){
     const jobs=[];
-    if(typeof loadPublicRoomsNow==="function")jobs.push(loadPublicRoomsNow());
+    if(typeof loadPublicRoomsNow==="function")jobs.push(loadPublicRoomsNow({forcePresence:true}));
     if(typeof updateAuthStatus==="function")jobs.push(updateAuthStatus());
     const tab=window.semsemaCurrentTab||"home";
     if(tab==="moment"&&typeof loadHomeMoments==="function")jobs.push(loadHomeMoments());
