@@ -4,14 +4,16 @@ on:
   push:
     paths:
       - "android/**"
+      - "update.json"
       - ".github/workflows/android-apk.yml"
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   build:
     runs-on: ubuntu-latest
     env:
+      UPDATE_MANIFEST_URL: ${{ github.ref_name == 'main' && 'https://devmedo58-rgb.github.io/SEMSEM/update.json' || format('https://raw.githubusercontent.com/devmedo58-rgb/SEMSEM/{0}/update.json', github.ref_name) }}
       SEMSEMA_KEYSTORE_BASE64: ${{ secrets.SEMSEMA_KEYSTORE_BASE64 }}
       SEMSEMA_KEYSTORE_PASSWORD: ${{ secrets.SEMSEMA_KEYSTORE_PASSWORD }}
       SEMSEMA_KEY_ALIAS: ${{ secrets.SEMSEMA_KEY_ALIAS }}
@@ -85,3 +87,19 @@ jobs:
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 90
+
+      - name: Read release version
+        if: ${{ env.SEMSEMA_KEYSTORE_BASE64 != '' && env.SEMSEMA_KEYSTORE_PASSWORD != '' && env.SEMSEMA_KEY_ALIAS != '' && env.SEMSEMA_KEY_PASSWORD != '' }}
+        id: release_meta
+        run: |
+          VERSION_CODE=$(grep -E 'versionCode = ' android/app/build.gradle.kts | head -1 | sed 's/[^0-9]//g')
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+      - name: Publish signed APK release asset
+        if: ${{ env.SEMSEMA_KEYSTORE_BASE64 != '' && env.SEMSEMA_KEYSTORE_PASSWORD != '' && env.SEMSEMA_KEY_ALIAS != '' && env.SEMSEMA_KEY_PASSWORD != '' }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name == 'main' && format('v{0}', steps.release_meta.outputs.version_code) || format('auto-update-test-v{0}', steps.release_meta.outputs.version_code) }}
+          name: ${{ github.ref_name == 'main' && format('SeMo Chat v{0}', steps.release_meta.outputs.version_code) || format('SeMo Chat updater test v{0}', steps.release_meta.outputs.version_code) }}
+          prerelease: ${{ github.ref_name != 'main' }}
+          files: android/app/build/outputs/apk/release/app-release.apk
+          fail_on_unmatched_files: true

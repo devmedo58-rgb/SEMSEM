@@ -106,7 +106,7 @@ class AppUpdateController(
     private fun checkForUpdate() {
         Thread {
             try {
-                val connection = (URL("https://devmedo58-rgb.github.io/SEMSEM/update.json?check=" + System.currentTimeMillis()).openConnection() as HttpURLConnection)
+                val connection = (URL(BuildConfig.UPDATE_MANIFEST_URL + "?check=" + System.currentTimeMillis()).openConnection() as HttpURLConnection)
                 connection.connectTimeout = 10000
                 connection.readTimeout = 10000
                 connection.setRequestProperty("Cache-Control", "no-cache")
@@ -193,8 +193,16 @@ class AppUpdateController(
         val localUri = cursor?.use {
             if (it.moveToFirst()) it.getString(it.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI)) else null
         }
-        val path = try { Uri.parse(localUri ?: "").path } catch (_: Exception) { null }
-        val file = path?.let { File(it) }
+        val downloadedUri = try { Uri.parse(localUri ?: "") } catch (_: Exception) { null }
+        val file = try {
+            if (downloadedUri == null) null else {
+                val target = File(activity.cacheDir, "SemsemA-Chat-update.apk")
+                activity.contentResolver.openInputStream(downloadedUri)?.use { input ->
+                    target.outputStream().use { output -> input.copyTo(output) }
+                }
+                target
+            }
+        } catch (_: Exception) { null }
         if (file == null || !file.exists() || file.length() < 100_000L) {
             message?.text = "ملف التحديث لم يكتمل بشكل صحيح."
             updateButton?.isEnabled = true

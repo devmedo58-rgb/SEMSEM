@@ -1,6 +1,6 @@
 {
-  "versionCode": 34,
-  "versionName": "1.2.11",
-  "apkUrl": "",
-  "releaseNotes": "توحيد تشغيل فيديوهات الهدايا والدخوليات من Supabase Storage فقط، وإصلاح ربط أسماء الفيديوهات."
+  "versionCode": 37,
+  "versionName": "1.2.14",
+  "apkUrl": "https://github.com/devmedo58-rgb/SEMSEM/releases/download/auto-update-test-v37/app-release.apk",
+  "releaseNotes": "اختبار ظهور إشعار التحديث داخل التطبيق من الإصدار 1.2.13 إلى 1.2.14."
 }
