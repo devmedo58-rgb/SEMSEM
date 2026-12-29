@@ -29,6 +29,7 @@ import android.content.MutableContextWrapper
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.NoCredentialException
+import androidx.credentials.ClearCredentialStateRequest
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -58,6 +59,10 @@ class NativeGoogleSignInBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun start() {
         activity.startNativeGoogleSignIn()
+    }
+    @JavascriptInterface
+    fun clearState() {
+        activity.clearNativeGoogleCredentialState()
     }
 }
 
@@ -237,9 +242,11 @@ class MainActivity : Activity() {
                             request = request,
                             context = MutableContextWrapper(this@MainActivity)
                         )
-                    } catch (_: NoCredentialException) {
-                        // The account-picker bottom sheet can return no credentials when
-                        // accounts need reauthentication or sign-in prompts are unavailable.
+                    } catch (error: Exception) {
+                        // Retry only when no credential exists or Google reports its known
+                        // account reauthentication failure; do not retry a normal user cancel.
+                        if (error !is NoCredentialException &&
+                            error.message?.contains("[16] Account reauth failed") != true) throw error
                         // Retry with Google's explicit Sign in with Google button flow.
                         val buttonOption = GetSignInWithGoogleOption.Builder(WEB_GOOGLE_CLIENT_ID)
                             .setNonce(hashedNonce)
@@ -263,6 +270,17 @@ class MainActivity : Activity() {
                     val message = error.message?.take(240) ?: "لم نتمكن من اختيار حساب Google. حاول مرة أخرى."
                     sendNativeGoogleResult(JSONObject().put("status", "error").put("message", message))
                 }
+            }
+        }
+    }
+
+    fun clearNativeGoogleCredentialState() {
+        googleSignInScope.launch {
+            try {
+                CredentialManager.create(this@MainActivity)
+                    .clearCredentialState(ClearCredentialStateRequest())
+            } catch (_: Exception) {
+                // Supabase sign-out should still complete if Google state cannot be cleared.
             }
         }
     }
