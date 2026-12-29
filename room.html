@@ -4939,16 +4939,19 @@ html body .app > .feed#feed{
 
 
 <style id="semo-controls-above-chat-trial">
+/* Anchor controls to the actual fixed chat bar position on portrait phones. */
 @media screen and (orientation:portrait) and (max-width:600px){
   html body .app > .controls{
     position:fixed!important;
+    top:auto!important;
     left:50%!important;
     right:auto!important;
-    bottom:calc(43px + 5vh + env(safe-area-inset-bottom) + 58px)!important;
+    bottom:calc(6px + 36px + env(safe-area-inset-bottom) + 48px + 8px)!important;
     transform:translateX(-50%)!important;
     width:min(506px,calc(100% - 14px))!important;
+    height:auto!important;
     margin:0!important;
-    z-index:20!important;
+    z-index:21!important;
   }
 }
 </style>
