@@ -8,7 +8,8 @@ const CORE_FILES = [
   "/SEMSEM/friends.js",
   "/SEMSEM/ludo.js",
   "/SEMSEM/messages.js",
-  "/SEMSEM/push.js"
+  "/SEMSEM/push.js",
+  "/SEMSEM/firebase-init.js"
 ];
 
 self.addEventListener("install", (event) => {
