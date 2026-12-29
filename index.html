@@ -380,19 +380,55 @@ button{cursor:pointer}
 </div></section>
 <div class="noble-detail" id="nobleDetail" onclick="if(event.target===this)closeNobleDetail()"><div class="noble-detail-card"><button class="noble-detail-close" onclick="closeNobleDetail()">×</button><div class="noble-detail-art" id="nobleDetailArt">♛</div><h3 id="nobleDetailTitle"></h3><p id="nobleDetailText"></p></div></div>
 <div class="me-panel-overlay" id="mePanelOverlay" onclick="if(event.target===this)closeMePanel()"><div class="me-panel-card"><div class="me-panel-head"><b id="mePanelTitle">SemsemA</b><button type="button" onclick="closeMePanel()">×</button></div><div id="mePanelBody" class="me-panel-body"></div></div></div>
-<div class="auth-box" id="authBox" role="dialog" aria-modal="true" aria-labelledby="authTitle" style="display:flex">
-  <div class="auth-card">
-    <h3 id="authTitle">💜 حساب سمسم</h3>
-    <p class="auth-status" id="authStatus">سجل دخولك أو أنشئ حساب جديد</p>
-    <button id="googleSignInButton" type="button" onclick="signInWithGoogle()" style="background:#fff;color:#241039">الدخول باستخدام Google</button>
-    <input id="authEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
-    <input id="authPassword" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="current-password">
-    <button id="signupButton" onclick="signUp()">إنشاء حساب</button>
-    <button id="signinButton" onclick="signIn()">تسجيل الدخول</button>
-    <button id="openProfileButton" onclick="openProfile()" style="display:none;background:#d99a35;color:#29133a">فتح ملفي الشخصي</button>
-    <button id="signoutButton" onclick="signOutUser()">تسجيل الخروج</button>
-    <button class="close" onclick="closeAuth()">إغلاق</button>
+<style id="semo-google-welcome-screen-v1">
+#authBox.semo-welcome{display:flex!important;position:fixed;inset:0;z-index:99998;align-items:stretch;justify-content:center;overflow-y:auto;padding:0;background:#05030b}
+#authBox.semo-welcome .auth-card{position:relative;display:flex;flex-direction:column;justify-content:flex-end;width:100%;max-width:560px;min-height:100dvh;margin:0;padding:22px 22px max(28px,env(safe-area-inset-bottom));border:0;border-radius:0;background:radial-gradient(ellipse at 50% 38%,#210b3b 0%,#10051e 52%,#05030b 88%);box-shadow:none;overflow:hidden}
+#authBox.semo-welcome .welcome-art{position:absolute;top:5%;left:0;right:0;height:59%;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#authBox.semo-welcome .welcome-orbit{position:absolute;width:min(78vw,390px);aspect-ratio:1;border:1px dotted #c45bff99;border-radius:50%;box-shadow:0 0 34px #9e37ff22,inset 0 0 34px #9e37ff18;animation:welcomeRotate 34s linear infinite}
+#authBox.semo-welcome .welcome-wave{position:absolute;left:0;right:0;top:54%;height:70px;opacity:.9;background:repeating-linear-gradient(90deg,transparent 0 7px,#a83dff 8px 10px,transparent 11px 16px);mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent);clip-path:polygon(0 48%,4% 43%,7% 55%,10% 20%,13% 75%,16% 40%,20% 50%,24% 12%,28% 85%,32% 38%,36% 50%,40% 25%,44% 70%,48% 45%,52% 55%,56% 15%,60% 82%,64% 40%,68% 50%,72% 20%,76% 76%,80% 38%,84% 55%,88% 10%,92% 80%,96% 42%,100% 50%,100% 58%,96% 50%,92% 88%,88% 18%,84% 62%,80% 45%,76% 84%,72% 28%,68% 58%,64% 48%,60% 90%,56% 24%,52% 64%,48% 54%,44% 78%,40% 34%,36% 58%,32% 46%,28% 92%,24% 20%,20% 58%,16% 48%,13% 82%,10% 28%,7% 63%,4% 51%,0 56%)}
+#authBox.semo-welcome .welcome-person{position:absolute;display:grid;place-items:center;border:1px solid #c86bff;border-radius:48% 48% 35% 35%;background:linear-gradient(145deg,#63258b,#180925 75%);box-shadow:0 0 30px #a53cff77,inset 0 0 20px #e8a2ff33;color:#f4d7ff}
+#authBox.semo-welcome .welcome-person.main{width:clamp(155px,48vw,230px);height:clamp(230px,48vh,330px);top:16%;left:50%;transform:translateX(-50%);font-size:94px;border-radius:48% 48% 24% 24%;z-index:2}
+#authBox.semo-welcome .welcome-person.side{width:clamp(82px,24vw,115px);height:clamp(135px,29vh,190px);top:29%;left:7%;font-size:45px;opacity:.72}
+#authBox.semo-welcome .welcome-person.back{width:clamp(88px,25vw,125px);height:clamp(145px,31vh,205px);top:8%;right:6%;font-size:48px;opacity:.82}
+#authBox.semo-welcome .welcome-person span{filter:drop-shadow(0 0 12px #d48aff)}
+#authBox.semo-welcome .welcome-orbit-icon{position:absolute;z-index:3;width:54px;height:54px;border:1px solid #d28aff;border-radius:50%;display:grid;place-items:center;background:#10051f;color:#f3d6ff;font-size:25px;box-shadow:0 0 18px #a83cff66}
+#authBox.semo-welcome .welcome-orbit-icon.one{top:5%;left:calc(50% - 27px)}#authBox.semo-welcome .welcome-orbit-icon.two{top:48%;left:5%}#authBox.semo-welcome .welcome-orbit-icon.three{top:56%;right:5%}
+#authBox.semo-welcome .welcome-copy{position:relative;z-index:4;margin-top:auto;text-align:center;padding:0 0 24px}
+#authBox.semo-welcome .welcome-title{font-size:clamp(29px,8vw,42px);line-height:1.15;font-weight:900;letter-spacing:-1px;margin:0 0 12px;color:#fff}
+#authBox.semo-welcome .welcome-title span{color:#c16bff}
+#authBox.semo-welcome .welcome-description{font-size:16px;line-height:1.65;color:#c7b6d5;margin:0 auto;max-width:360px}
+#authBox.semo-welcome #authStatus{min-height:18px;margin:8px 0 0;font-size:11px;text-align:center;color:#e0c9f1}
+#authBox.semo-welcome #googleSignInButton{display:flex!important;align-items:center;justify-content:center;gap:14px;width:100%;min-height:64px;margin:0;border:0;border-radius:17px;background:#fff!important;color:#111!important;font-size:18px;font-weight:900;box-shadow:0 8px 26px #0007}
+#authBox.semo-welcome #googleSignInButton:before{content:"G";font-family:Arial,sans-serif;font-size:27px;font-weight:900;color:#4285f4}
+#authBox.semo-welcome #googleSignInButton:disabled{opacity:.65}
+#authBox.semo-welcome .welcome-legal{position:relative;z-index:4;text-align:center;color:#93869e;font-size:11px;line-height:1.8;margin:22px 0 0}
+#authBox.semo-welcome .welcome-legal strong{color:#c9a6e6}
+#authBox.semo-welcome #authEmail,#authBox.semo-welcome #authPassword,#authBox.semo-welcome #signupButton,#authBox.semo-welcome #signinButton,#authBox.semo-welcome #openProfileButton,#authBox.semo-welcome #signoutButton{display:none!important}
+@keyframes welcomeRotate{to{transform:rotate(360deg)}}
+@media(min-height:760px){#authBox.semo-welcome .welcome-art{top:6%;height:62%}#authBox.semo-welcome .welcome-copy{padding-bottom:32px}}
+@media(prefers-reduced-motion:reduce){#authBox.semo-welcome .welcome-orbit{animation:none}}
+</style>
+<div class="auth-box semo-welcome" id="authBox" role="dialog" aria-modal="true" aria-labelledby="authTitle" style="display:flex">
+ <div class="auth-card">
+  <div class="welcome-art" aria-hidden="true">
+   <div class="welcome-orbit"></div><div class="welcome-wave"></div>
+   <div class="welcome-person side"><span>🎧</span></div><div class="welcome-person back"><span>🎧</span></div><div class="welcome-person main"><span>🎙️</span></div>
+   <div class="welcome-orbit-icon one">♩</div><div class="welcome-orbit-icon two">♧</div><div class="welcome-orbit-icon three">♫</div>
   </div>
+  <div class="welcome-copy">
+   <h1 class="welcome-title" id="authTitle"><span>Voice Matters</span> Every</h1>
+   <p class="welcome-description">Join voice rooms, meet new friends<br>and be yourself.</p>
+  </div>
+  <button id="googleSignInButton" type="button" onclick="signInWithGoogle()">Continue with Google</button>
+  <p class="auth-status" id="authStatus" aria-live="polite">سجّل الدخول باستخدام حساب Google</p>
+  <div class="welcome-legal">By signing up you agree to our<br><strong>Privacy Policy</strong> and <strong>Terms &amp; Conditions</strong></div>
+  <input id="authEmail" type="email" autocomplete="email" aria-hidden="true">
+  <input id="authPassword" type="password" autocomplete="current-password" aria-hidden="true">
+  <button id="signupButton" type="button" onclick="signUp()">إنشاء حساب</button>
+  <button id="signinButton" type="button" onclick="signIn()">تسجيل الدخول</button>
+  <button id="openProfileButton" type="button" onclick="openProfile()">فتح ملفي الشخصي</button>
+  <button id="signoutButton" type="button" onclick="signOutUser()">تسجيل الخروج</button>
+ </div>
 </div>
 
 <div class="profile-box profile-fullscreen" id="profileBox" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
@@ -1716,7 +1752,7 @@ async function signInWithGoogle(){
   const button=document.getElementById('googleSignInButton');if(button)button.disabled=true;
   showMessage('جاري تحويلك إلى Google لتسجيل الدخول...');
   const redirectTo=window.location.origin+window.location.pathname;
-  const {error}=await supabaseClient.auth.signInWithOAuth({provider:'google',options:{redirectTo}});
+  const {error}=await supabaseClient.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});
   if(error){if(button)button.disabled=false;showMessage('تعذر تسجيل الدخول باستخدام Google: '+error.message);}
 }
 async function signIn(){
