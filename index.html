@@ -2048,7 +2048,7 @@ async function connectSemsemaLevelNotifications(userId){
 if(supabaseClient){
   supabaseClient.auth.onAuthStateChange((_event,session)=>{showSessionStatus(session);setSemsemaOnlinePresence(session);syncCreateRoomButton(session);if(session?.access_token)supabaseClient.realtime.setAuth(session.access_token);loadPublicRooms();if(session){familyAgencyUser=session.user;subscribeFamilyAgencyRequests();connectGlobalCannonFeed();connectSemsemaLevelNotifications(session.user.id);}else{if(familyAgencyChannel)supabaseClient.removeChannel(familyAgencyChannel);familyAgencyChannel=null;familyAgencyUser=null;if(semsemaLevelChannel)supabaseClient.removeChannel(semsemaLevelChannel);semsemaLevelChannel=null;semsemaLevelUserId=null;semsemaLevelBaseline=null;}});
   function applyPublicRoomRealtimeChange(payload){
-    const type=payload?.eventType||payload?.eventType;
+    const type=payload?.eventType;
     const row=payload?.new||null,oldRow=payload?.old||null;
     const id=String(row?.room_id||oldRow?.room_id||"");
     if(!id)return;
