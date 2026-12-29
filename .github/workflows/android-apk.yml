@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "android/**"
+      - "update.json"
       - ".github/workflows/android-apk.yml"
 permissions:
   contents: write
