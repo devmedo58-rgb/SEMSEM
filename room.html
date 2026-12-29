@@ -1443,6 +1443,22 @@ body{background:#080411!important;background-image:radial-gradient(ellipse at 50
   }
 }
 </style>
+
+<style id="semo-room-title-edit-style-v1">
+.room-title-line{display:flex;align-items:center;gap:5px;min-width:0}
+.room-title-line>b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room-title-edit{width:21px;height:21px;flex:0 0 21px;padding:0;border:1px solid #a875cb;border-radius:7px;background:#2b1740;color:#f2d6ff;font-size:12px;line-height:1;display:inline-grid;place-items:center}
+.room-title-edit[hidden]{display:none!important}
+.room-title-edit:disabled{opacity:.55}
+.room-title-editor{position:fixed;inset:0;z-index:65000;background:#080414eF;display:flex;align-items:center;justify-content:center;padding:18px}
+.room-title-editor-card{width:100%;max-width:360px;padding:18px;border:1px solid #9950c8;border-radius:18px;background:linear-gradient(145deg,#28113f,#13091f);box-shadow:0 16px 45px #000a}
+.room-title-editor-card h3{margin:0 0 12px;color:#f7cb69;font-size:16px}
+.room-title-editor-card input{width:100%;padding:13px;border:1px solid #75419b;border-radius:11px;background:#10051f;color:#fff;font:16px Arial,Tahoma,sans-serif;outline:none}
+.room-title-editor-actions{display:flex;gap:8px;margin-top:12px}
+.room-title-editor-actions button{flex:1;padding:11px;border:0;border-radius:10px;background:#9638d6;color:#fff;font-weight:bold}
+.room-title-editor-actions button.cancel{background:#493052}
+</style>
+
 </head>
 <body>
 
@@ -1567,7 +1583,7 @@ body{background:#080411!important;background-image:radial-gradient(ellipse at 50
 
 <div class="room-exit-overlay" id="roomExitOverlay" aria-hidden="true"><section class="room-exit-card" role="dialog" aria-modal="true" aria-labelledby="roomExitTitle"><h3 id="roomExitTitle">إيه تحب تعمل؟</h3><button type="button" id="minimizeRoomAction">تصغير الغرفة ⤵</button><button type="button" class="leave-room-action" id="leaveRoomAction">مغادرة الغرفة 🚪</button><button type="button" class="cancel-room-action" id="cancelRoomExitAction">إلغاء</button></section></div>
 <div class="app">
-<header class="top"><div class="brand"><button type="button" class="logo owner-profile-trigger" id="openRoomOwnerProfile" aria-label="عرض بروفايل صاحب الغرفة" title="عرض بروفايل صاحب الغرفة">DS</button><div class="brand-title"><b>SemsemA Chat – DS</b><small>غرفة صوتية عالميه 🌐</small><small class="host-meta">مضيف الغرفة • DS</small></div></div><button type="button" class="round" id="topRoomRankButton" aria-label="كأس الروم والترتيب" title="كأس الروم والترتيب">🏆</button><div class="top-actions"><button type="button" class="round" id="roomExitMenuButton" aria-label="تصغير أو مغادرة الغرفة" title="تصغير أو مغادرة الغرفة">✕</button><button type="button" class="round" id="openRoomTools" aria-label="إعدادات الغرفة" title="إعدادات الغرفة">⚙</button><button type="button" class="round" id="openAdminMenu" aria-label="الإدارة" title="الإدارة">⋮</button></div></header>
+<header class="top"><div class="brand"><button type="button" class="logo owner-profile-trigger" id="openRoomOwnerProfile" aria-label="عرض بروفايل صاحب الغرفة" title="عرض بروفايل صاحب الغرفة">DS</button><div class="brand-title"><div class="room-title-line"><b id="roomDisplayTitle">SemsemA Chat – DS</b><button type="button" id="editRoomTitleButton" class="room-title-edit" aria-label="تغيير اسم الغرفة" title="تغيير اسم الغرفة" hidden>✎</button></div><small>غرفة صوتية عالميه 🌐</small><small class="host-meta">مضيف الغرفة • DS</small></div></div><button type="button" class="round" id="topRoomRankButton" aria-label="كأس الروم والترتيب" title="كأس الروم والترتيب">🏆</button><div class="top-actions"><button type="button" class="round" id="roomExitMenuButton" aria-label="تصغير أو مغادرة الغرفة" title="تصغير أو مغادرة الغرفة">✕</button><button type="button" class="round" id="openRoomTools" aria-label="إعدادات الغرفة" title="إعدادات الغرفة">⚙</button><button type="button" class="round" id="openAdminMenu" aria-label="الإدارة" title="الإدارة">⋮</button></div></header>
 
 <div class="tools-overlay" id="roomToolsOverlay" aria-hidden="true"><section class="tools-sheet"><div class="tools-head"><span>🧰 أدوات الغرفة</span><button type="button" class="nav-close" id="closeRoomTools" aria-label="إغلاق">×</button></div><div class="tools-grid" id="roomToolsGrid">
 <button type="button" class="tool-tile manager-only" data-room-tool="pk"><b>⚔️</b>PK</button>
@@ -1688,6 +1704,59 @@ const semsemaPerfStyle=document.createElement("style");semsemaPerfStyle.textCont
  document.addEventListener("visibilitychange",()=>{document.documentElement.classList.toggle("semsema-page-hidden",document.hidden);if(!document.hidden)touchSemsemaOnlinePresence();});
 const params=new URLSearchParams(location.search);
 const roomName=params.get("room")||"semsema-lobby";
+
+let roomTitleChannel=null;
+let currentRoomTitle="SemsemA Chat – DS";
+function applyRoomTitle(title,notifyParent=true){
+ const clean=String(title||"").trim();
+ if(!clean)return;
+ currentRoomTitle=clean;
+ const label=document.getElementById("roomDisplayTitle");
+ if(label)label.textContent=clean;
+ if(notifyParent&&window.parent!==window){
+  try{window.parent.postMessage({type:"semsema-room-title-updated",roomId:roomName,title:clean},"*");}catch(error){console.warn("Room title parent update failed",error);}
+ }
+}
+function openRoomTitleEditor(){
+ if(!isRoomOwner||!currentUser){updateStatus("تغيير اسم الغرفة متاح لصاحب الغرفة فقط.");return;}
+ document.getElementById("roomTitleEditor")?.remove();
+ const overlay=document.createElement("div");overlay.id="roomTitleEditor";overlay.className="room-title-editor";
+ const card=document.createElement("section");card.className="room-title-editor-card";
+ const heading=document.createElement("h3");heading.textContent="✏️ تغيير اسم الغرفة";
+ const input=document.createElement("input");input.type="text";input.maxLength=40;input.value=currentRoomTitle;input.placeholder="اكتب اسم الغرفة الجديد";input.autocomplete="off";
+ const actions=document.createElement("div");actions.className="room-title-editor-actions";
+ const save=document.createElement("button");save.type="button";save.textContent="حفظ الاسم";
+ const cancel=document.createElement("button");cancel.type="button";cancel.className="cancel";cancel.textContent="إلغاء";
+ const close=()=>overlay.remove();
+ cancel.addEventListener("click",close);
+ overlay.addEventListener("click",event=>{if(event.target===overlay)close();});
+ const commit=async()=>{
+  const next=input.value.trim();
+  if(!next){updateStatus("اكتب اسم الغرفة الأول.");input.focus();return;}
+  if(next.length>40){updateStatus("اسم الغرفة لازم يكون 40 حرف أو أقل.");return;}
+  save.disabled=true;cancel.disabled=true;save.textContent="جاري الحفظ...";
+  try{
+   const result=await supabase.from("rooms").update({title:next}).eq("room_id",roomName).eq("owner_id",currentUser.id).select("room_id,title").maybeSingle();
+   if(result.error)throw result.error;
+   if(!result.data)throw new Error("لم يتم حفظ الاسم. تأكد أنك صاحب الغرفة.");
+   applyRoomTitle(result.data.title||next,true);
+   close();updateStatus("تم تغيير اسم الغرفة بنجاح ❤️");
+  }catch(error){updateStatus("تعذر تغيير اسم الغرفة: "+(error?.message||"حاول مرة أخرى"));save.disabled=false;cancel.disabled=false;save.textContent="حفظ الاسم";}
+ };
+ save.addEventListener("click",commit);
+ input.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();commit();}if(event.key==="Escape")close();});
+ actions.append(save,cancel);card.append(heading,input,actions);overlay.append(card);document.body.append(overlay);
+ setTimeout(()=>{input.focus();input.select();},30);
+}
+function subscribeRoomTitle(){
+ if(roomTitleChannel||!supabase)return;
+ roomTitleChannel=supabase.channel("room-title-"+roomName)
+  .on("postgres_changes",{event:"UPDATE",schema:"public",table:"rooms",filter:"room_id=eq."+roomName},payload=>{
+   if(payload.new?.title)applyRoomTitle(payload.new.title,true);
+  }).subscribe();
+}
+document.getElementById("editRoomTitleButton")?.addEventListener("click",openRoomTitleEditor);
+
 
 function showIncomingRelationshipNotice(request){
  document.getElementById("incomingRelationshipNotice")?.remove();
@@ -3650,10 +3719,13 @@ async function joinRoom(){
   connectGlobalCannonFeed();
 
   const {data:roomRow,error:roomError}=await supabase.from("rooms")
-    .select("room_id,owner_id,is_locked").eq("room_id",roomName).maybeSingle();
+    .select("room_id,title,owner_id,is_locked").eq("room_id",roomName).maybeSingle();
   if(roomError)throw roomError;
   if(!roomRow)throw new Error("الغرفة غير مسجلة في قاعدة البيانات.");
   isRoomOwner=roomRow.owner_id===currentUser.id;
+  applyRoomTitle(roomRow.title||"SemsemA Chat – DS",false);
+  const editTitleButton=document.getElementById("editRoomTitleButton");if(editTitleButton)editTitleButton.hidden=!isRoomOwner;
+  subscribeRoomTitle();
   roomIsLocked=!!roomRow.is_locked;
   let roomPassword=null;
   if(roomIsLocked&&!isRoomOwner){const entered=await semoPrompt("🔒 الغرفة مقفولة\nاكتب كلمة المرور المكونة من 3 أرقام:");if(entered===null)throw new Error("تم إلغاء دخول الغرفة.");if(!/^\d{3}$/.test(entered))throw new Error("كلمة المرور لازم تكون 3 أرقام بالظبط.");roomPassword=entered;}
