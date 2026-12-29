@@ -14,7 +14,8 @@
     <application
         android:allowBackup="false"
         android:label="SeMo Chat"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/ic_launcher_art"
+        android:roundIcon="@drawable/ic_launcher_art"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:supportsRtl="true">
@@ -36,7 +37,8 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="true"
-            android:enableOnBackInvokedCallback="true">
+            android:enableOnBackInvokedCallback="true"
+            android:icon="@drawable/ic_launcher_art">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
