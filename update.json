@@ -1,6 +1,6 @@
 {
   "versionCode": 37,
   "versionName": "1.2.14",
-  "apkUrl": "https://github.com/devmedo58-rgb/SEMSEM/releases/download/auto-update-test-v37/app-release.apk",
-  "releaseNotes": "اختبار ظهور إشعار التحديث داخل التطبيق من الإصدار 1.2.13 إلى 1.2.14."
+  "apkUrl": "https://github.com/devmedo58-rgb/SEMSEM/releases/download/v37/app-release.apk",
+  "releaseNotes": "إصدار رسمي جديد: تفعيل نظام التحديث داخل التطبيق وتحسين تنزيل وتثبيت التحديثات."
 }
