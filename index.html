@@ -2222,5 +2222,74 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
   }, { once: true });
 })();
 </script>
+
+<style id="semsema-pull-refresh-v1">
+#semsemaPullRefresh{position:fixed;z-index:49990;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-150%);opacity:0;display:flex;align-items:center;gap:9px;padding:9px 15px;border:1px solid #b66bea;border-radius:30px;background:#211039f2;color:#f6dcff;box-shadow:0 5px 22px #0008;font-size:12px;font-weight:800;transition:transform .18s ease,opacity .18s ease;pointer-events:none}
+#semsemaPullRefresh.show{transform:translate(-50%,0);opacity:1}
+#semsemaPullRefresh .spinner{width:17px;height:17px;border:2px solid #ffffff45;border-top-color:#ffd36a;border-radius:50%}
+#semsemaPullRefresh.loading .spinner{animation:semsemaPullSpin .7s linear infinite}
+@keyframes semsemaPullSpin{to{transform:rotate(360deg)}}
+</style>
+<div id="semsemaPullRefresh" aria-live="polite"><span class="spinner"></span><span>اسحب للتحديث</span></div>
+<script id="semsema-pull-refresh-script-v1">
+(()=>{
+ const indicator=document.getElementById("semsemaPullRefresh");
+ if(!indicator||window.__semsemaPullRefreshInstalled)return;
+ window.__semsemaPullRefreshInstalled=true;
+ let startY=0,lastY=0,armed=false,refreshing=false;
+ const label=indicator.querySelector("span:last-child");
+ const atTop=()=>Math.max(window.scrollY||0,document.documentElement.scrollTop||0,document.body.scrollTop||0)<=2;
+ const hide=()=>{indicator.classList.remove("show","loading");indicator.style.transform="";label.textContent="اسحب للتحديث";};
+ async function refreshCurrent(){
+  if(refreshing)return;
+  refreshing=true;indicator.classList.add("loading","show");label.textContent="جاري تحديث التطبيق...";
+  try{
+   if(typeof supabaseClient!=="undefined"&&supabaseClient){
+    const jobs=[];
+    if(typeof loadPublicRoomsNow==="function")jobs.push(loadPublicRoomsNow());
+    if(typeof updateAuthStatus==="function")jobs.push(updateAuthStatus());
+    const tab=window.semsemaCurrentTab||"home";
+    if(tab==="moment"&&typeof loadHomeMoments==="function")jobs.push(loadHomeMoments());
+    if(tab==="me"&&typeof loadMeDashboard==="function")jobs.push(loadMeDashboard());
+    if(tab==="message"){
+     if(typeof loadDirectFriends==="function")jobs.push(loadDirectFriends());
+     if(typeof connectDirectMessages==="function")jobs.push(Promise.resolve(connectDirectMessages()));
+    }
+    if(typeof touchSemsemaOnlinePresence==="function")jobs.push(touchSemsemaOnlinePresence());
+    await Promise.allSettled(jobs);
+   }else{
+    location.reload();
+    return;
+   }
+   label.textContent="تم التحديث ✓";
+  }catch(error){console.warn("Pull to refresh failed:",error);label.textContent="تعذر التحديث — اسحب مرة أخرى";}
+  finally{
+   indicator.classList.remove("loading");
+   setTimeout(()=>{hide();refreshing=false;},850);
+  }
+ }
+ document.addEventListener("touchstart",event=>{
+  if(refreshing||document.getElementById("semsemaRoomOverlay")?.classList.contains("show")||!atTop()||!event.touches?.length)return;
+  startY=lastY=event.touches[0].clientY;armed=true;
+ },{passive:true});
+ document.addEventListener("touchmove",event=>{
+  if(!armed||refreshing||!event.touches?.length)return;
+  lastY=event.touches[0].clientY;
+  const distance=lastY-startY;
+  if(distance<=0){indicator.classList.remove("show");return;}
+  if(distance>8){indicator.classList.add("show");indicator.style.transform="translate(-50%,"+Math.min(0,(Math.min(distance,105)-105)*0.72)+"px)";}
+  if(distance>12&&event.cancelable)event.preventDefault();
+  label.textContent=distance>88?"اترك للتحديث":"اسحب للتحديث";
+ },{passive:false});
+ const finish=()=>{
+  if(!armed)return;
+  const distance=lastY-startY;armed=false;
+  if(distance>88){indicator.style.transform="";refreshCurrent();}
+  else hide();
+ };
+ document.addEventListener("touchend",finish,{passive:true});
+ document.addEventListener("touchcancel",()=>{armed=false;hide();},{passive:true});
+})();
+</script>
 </body>
 </html>
