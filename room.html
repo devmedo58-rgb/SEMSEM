@@ -4694,5 +4694,54 @@ if(standaloneGameMode){
 <!-- Private messages are handled by the room's authenticated Message panel. -->
 <script type="module" src="./push.js"></script>
 <script src="./fishing.js?v=9"></script>
+<script id="semsema-hide-internal-pages-url-v1">
+(()=> {
+  const clean = value => String(value||"")
+    .replace(/https?:\\/\\/devmedo58-rgb\\.github\\.io(?:\\/[^\\s<>"']*)?/gi,"")
+    .replace(/\\bdevmedo58-rgb\\.github\\.io(?:\\/[^\\s<>"']*)?/gi,"")
+    .trim();
+  const skip = node => !node || node.nodeType!==1 || /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA)$/i.test(node.tagName);
+  const cleanTree = root => {
+    if(!root)return;
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    for(const node of nodes) {
+      if(skip(node.parentElement))continue;
+      const next=clean(node.nodeValue);
+      if(next!==node.nodeValue)node.nodeValue=next;
+    }
+    const attrs=["title","aria-label","placeholder","alt","value"];
+    const elements=root.querySelectorAll?root.querySelectorAll("*"):[];
+    for(const el of elements) {
+      if(/^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA)$/i.test(el.tagName))continue;
+      for(const attr of attrs) if(el.hasAttribute(attr)) {
+        const old=el.getAttribute(attr), next=clean(old);
+        if(next!==old)el.setAttribute(attr,next);
+      }
+    }
+  };
+  const start=()=> {
+    cleanTree(document.body);
+    new MutationObserver(records=>{
+      for(const record of records) {
+        if(record.type==="characterData") {
+          if(!skip(record.target.parentElement)) {
+            const next=clean(record.target.nodeValue);
+            if(next!==record.target.nodeValue)record.target.nodeValue=next;
+          }
+        } else {
+          for(const node of record.addedNodes) {
+            if(node.nodeType===3) {
+              if(!skip(node.parentElement))node.nodeValue=clean(node.nodeValue);
+            } else if(node.nodeType===1)cleanTree(node);
+          }
+        }
+      }
+    }).observe(document.body,{subtree:true,childList:true,characterData:true});
+  };
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});
+  else start();
+})();
+</script>
 </body>
 </html>
