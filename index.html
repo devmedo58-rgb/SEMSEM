@@ -2546,8 +2546,13 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
   var input=byId('csInput');if(!input||!currentConversation)return;
   var body=input.value.trim();if(!body)return;input.value='';
   try{
-   var ins=await supabaseClient.from('customer_support_messages').insert({conversation_id:currentConversation.id,sender_id:currentUser.id,sender_type:currentSupportMode==='staffchat'?'staff':'user',body:body});
-   if(ins.error)throw ins.error;
+   if(currentSupportMode==='staffchat'){
+    var ins=await supabaseClient.from('customer_support_messages').insert({conversation_id:currentConversation.id,sender_id:currentUser.id,sender_type:'staff',body:body});
+    if(ins.error)throw ins.error;
+   }else{
+    var userMessage=await supabaseClient.rpc('support_add_user_message',{p_conversation_id:currentConversation.id,p_body:body});
+    if(userMessage.error)throw userMessage.error;
+   }
    if(currentSupportMode==='staffchat'){await csLoadMessages();return;}
    if(/(موظف|بشري|انسان|إنسان|شخص حقيقي)/i.test(body)){var handoff=await supabaseClient.rpc('support_request_human',{p_conversation_id:currentConversation.id});if(handoff.error)throw handoff.error;currentConversation.status='waiting_staff';say('تم تحويل طلبك إلى فريق خدمة العملاء.');csNotifyStaff();await csLoadMessages();return;}
    if(currentConversation.status==='bot'){
@@ -2561,7 +2566,7 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
  window.csRequestHuman=async function(){
   if(!currentConversation)return;
   try{
-   await supabaseClient.from('customer_support_messages').insert({conversation_id:currentConversation.id,sender_id:currentUser.id,sender_type:'user',body:'أريد التحدث مع موظف'});
+   var userMessage=await supabaseClient.rpc('support_add_user_message',{p_conversation_id:currentConversation.id,p_body:'أريد التحدث مع موظف'});if(userMessage.error)throw userMessage.error;
    var r=await supabaseClient.rpc('support_request_human',{p_conversation_id:currentConversation.id});if(r.error)throw r.error;
    currentConversation.status='waiting_staff';say('تم تحويل طلبك، انتظر أحد موظفي خدمة العملاء.');csNotifyStaff();await csLoadMessages();
   }catch(e){say('تعذر تحويل الطلب: '+(e.message||''));}
