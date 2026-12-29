@@ -4921,3 +4921,18 @@ html body .app > .feed#feed{
   -webkit-backdrop-filter:none!important;
 }
 </style>
+
+
+/* Trial: place the mic, gift-box and wallet controls directly above the chat input. */
+@media screen and (orientation:portrait) and (max-width:600px){
+ .app > .controls{
+   position:fixed!important;
+   left:50%!important;
+   right:auto!important;
+   bottom:calc(43px + 5vh + env(safe-area-inset-bottom) + 48px + 5px)!important;
+   transform:translateX(-50%)!important;
+   width:min(506px,calc(100% - 14px))!important;
+   margin:0!important;
+   z-index:9!important;
+ }
+}
