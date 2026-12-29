@@ -2047,7 +2047,7 @@ async function connectSemsemaLevelNotifications(userId){
 }
 
 if(supabaseClient){
-  supabaseClient.auth.onAuthStateChange((event,session)=>{showSessionStatus(session);setSemsemaOnlinePresence(session);syncCreateRoomButton(session);if(session?.access_token)supabaseClient.realtime.setAuth(session.access_token);if(event==="SIGNED_IN"||event==="SIGNED_OUT")loadPublicRooms();if(session){familyAgencyUser=session.user;subscribeFamilyAgencyRequests();connectGlobalCannonFeed();connectSemsemaLevelNotifications(session.user.id);}else{if(familyAgencyChannel)supabaseClient.removeChannel(familyAgencyChannel);familyAgencyChannel=null;familyAgencyUser=null;if(semsemaLevelChannel)supabaseClient.removeChannel(semsemaLevelChannel);semsemaLevelChannel=null;semsemaLevelUserId=null;semsemaLevelBaseline=null;}});
+  supabaseClient.auth.onAuthStateChange((event,session)=>{showSessionStatus(session);setSemsemaOnlinePresence(session);syncCreateRoomButton(session);if(session?.access_token)supabaseClient.realtime.setAuth(session.access_token);/* Room list refresh is reserved for the user pull gesture. */if(session){familyAgencyUser=session.user;subscribeFamilyAgencyRequests();connectGlobalCannonFeed();connectSemsemaLevelNotifications(session.user.id);}else{if(familyAgencyChannel)supabaseClient.removeChannel(familyAgencyChannel);familyAgencyChannel=null;familyAgencyUser=null;if(semsemaLevelChannel)supabaseClient.removeChannel(semsemaLevelChannel);semsemaLevelChannel=null;semsemaLevelUserId=null;semsemaLevelBaseline=null;}});
   // Homepage room list refreshes only on first load, explicit user actions, or pull-to-refresh.
   updateAuthStatus();
   syncCreateRoomButton();
@@ -2199,14 +2199,15 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
 </style>
 
 <style id="semsema-home-header-and-room-bubble-tweak-v1">
-/* Move the whole homepage header down a little more. */
-.page > header{transform:scale(.93) translateY(5%)}
-/* Keep the brand mark and title aligned slightly lower within the header. */
-.brand .logo{transform:translateY(3px)}
-.brand>div:not(.logo){transform:translateY(3px)}
-/* Reduce the minimized-room shortcut bubble again. */
-#semsemaRoomBubble{width:52px;height:52px}
-#semsemaRoomBubble .room-bubble-fallback{font-size:20px}
+/* Clearly move the complete homepage header down. */
+.page > header{transform:scale(.93) translateY(9px)!important}
+/* Keep the brand mark and title aligned with the moved header. */
+.brand .logo,.brand>div:not(.logo){transform:translateY(0)!important}
+/* Make the minimized-room bubble visibly smaller, overriding earlier sizing. */
+#semsemaRoomBubble{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;padding:2px!important}
+#semsemaRoomBubble img{width:100%!important;height:100%!important}
+#semsemaRoomBubble .room-bubble-fallback{font-size:18px!important}
+#semsemaRoomBubble small{font-size:8px!important;bottom:-16px!important}
 </style>
 <div id="semsemaPullRefresh" aria-live="polite"><span class="spinner"></span><span>اسحب للتحديث</span></div>
 <script id="semsema-pull-refresh-script-v1">
