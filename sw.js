@@ -31,7 +31,8 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys
-      .filter((key) => key.startsWith("semsema-shell-") && key !== CACHE_VERSION)
+      .filter((key) => key.startsWith("semsema-shell-") &&
+        key !== CACHE_VERSION && key !== CACHE_VERSION + "-images")
       .map((key) => caches.delete(key)));
     await self.clients.claim();
   })());
