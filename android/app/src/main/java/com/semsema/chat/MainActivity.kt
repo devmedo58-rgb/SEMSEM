@@ -23,6 +23,21 @@ import android.net.Uri
 import android.webkit.ValueCallback
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import android.util.Base64
+import android.webkit.URLUtil
+import android.content.MutableContextWrapper
+import androidx.credentials.CredentialManager
+import androidx.credentials.GetCredentialRequest
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.security.MessageDigest
+import java.security.SecureRandom
 
 class BackgroundAudioBridge(private val activity: Activity) {
     @JavascriptInterface
@@ -36,8 +51,20 @@ class BackgroundAudioBridge(private val activity: Activity) {
     }
 }
 
+ 
+class NativeGoogleSignInBridge(private val activity: MainActivity) {
+    @JavascriptInterface
+    fun start() {
+        activity.startNativeGoogleSignIn()
+    }
+}
+
 class MainActivity : Activity() {
+    companion object {
+        private const val WEB_GOOGLE_CLIENT_ID = "835353482312-2539d82l1tm3fdvlaghikbnmf4mq7r1i.apps.googleusercontent.com"
+    }
     private lateinit var webView: WebView
+    private val googleSignInScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var updateController: AppUpdateController
     private var pendingWebPermission: PermissionRequest? = null
     private var pendingWebResources: Array<String> = emptyArray()
@@ -47,7 +74,7 @@ class MainActivity : Activity() {
     private var backPressCount = 0
     private val backPressHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val resetBackPress = Runnable { backPressCount = 0 }
-    private val appUrl = "https://devmedo58-rgb.github.io/SEMSEM/?app_build=1.2.11-34"
+    private val appUrl = "https://devmedo58-rgb.github.io/SEMSEM/?app_build=1.2.12-35"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,6 +97,7 @@ class MainActivity : Activity() {
         }
 
         webView.addJavascriptInterface(BackgroundAudioBridge(this), "SemsemBackgroundAudio")
+        webView.addJavascriptInterface(NativeGoogleSignInBridge(this), "SemsemGoogleSignIn")
 
         webView.settings.apply {
             javaScriptEnabled = true
@@ -167,6 +195,69 @@ class MainActivity : Activity() {
         askNotificationPermission()
     }
 
+
+    fun startNativeGoogleSignIn() {
+        runOnUiThread {
+            if (!::webView.isInitialized) return@runOnUiThread
+            val page = Uri.parse(webView.url ?: "")
+            if (page.scheme != "https" || page.host != "devmedo58-rgb.github.io" ||
+                (page.path != "/SEMSEM/" && page.path != "/SEMSEM")) {
+                sendNativeGoogleResult(JSONObject().put("status", "error").put("message", "صفحة تسجيل الدخول غير موثوقة."))
+                return@runOnUiThread
+            }
+
+            googleSignInScope.launch {
+                try {
+                    val rawNonceBytes = ByteArray(32)
+                    SecureRandom().nextBytes(rawNonceBytes)
+                    val rawNonce = Base64.encodeToString(
+                        rawNonceBytes,
+                        Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+                    )
+                    val hashedBytes = MessageDigest.getInstance("SHA-256")
+                        .digest(rawNonce.toByteArray(Charsets.UTF_8))
+                    val hashedNonce = hashedBytes.joinToString("") { "%02x".format(it) }
+
+                    val googleOption = GetGoogleIdOption.Builder()
+                        .setFilterByAuthorizedAccounts(false)
+                        .setAutoSelectEnabled(false)
+                        .setServerClientId(WEB_GOOGLE_CLIENT_ID)
+                        .setNonce(hashedNonce)
+                        .build()
+
+                    val request = GetCredentialRequest.Builder()
+                        .addCredentialOption(googleOption)
+                        .build()
+
+                    val credentialManager = CredentialManager.create(this@MainActivity)
+                    val result = credentialManager.getCredential(
+                        request = request,
+                        context = MutableContextWrapper(this@MainActivity)
+                    )
+                    val googleCredential = GoogleIdTokenCredential.createFrom(result.credential.data)
+                    sendNativeGoogleResult(
+                        JSONObject()
+                            .put("status", "success")
+                            .put("idToken", googleCredential.idToken)
+                            .put("nonce", rawNonce)
+                    )
+                } catch (error: Exception) {
+                    val message = error.message?.take(240) ?: "لم نتمكن من اختيار حساب Google. حاول مرة أخرى."
+                    sendNativeGoogleResult(JSONObject().put("status", "error").put("message", message))
+                }
+            }
+        }
+    }
+
+    private fun sendNativeGoogleResult(payload: JSONObject) {
+        if (!::webView.isInitialized) return
+        val encoded = JSONObject.quote(payload.toString())
+        webView.evaluateJavascript(
+            "window.onNativeGoogleSignIn && window.onNativeGoogleSignIn($encoded);",
+            null
+        )
+    }
+
     private fun askNotificationPermission() {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -250,6 +341,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        googleSignInScope.cancel()
         if (::updateController.isInitialized) updateController.destroy()
         if (Build.VERSION.SDK_INT >= 33) {
             edgeBackCallback?.let { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) }
