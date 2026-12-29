@@ -1791,6 +1791,9 @@ async function signIn(){
 }
 async function signOutUser(){
   if(!supabaseClient)return;
+  if(window.SemsemGoogleSignIn && typeof window.SemsemGoogleSignIn.clearState==='function'){
+    window.SemsemGoogleSignIn.clearState();
+  }
   const {error}=await supabaseClient.auth.signOut();
   if(error){showMessage(error.message);return;}
   showMessage('تم تسجيل الخروج');
