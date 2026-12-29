@@ -1678,7 +1678,7 @@ function openAuth(){
   document.getElementById('authBox').style.display='flex';
   updateAuthStatus();
 }
-async function closeAuth(){ const {data:{session}}=await supabaseClient.auth.getSession(); if(!session){showMessage('سجل الدخول أولاً لمتابعة استخدام SeMo Chat ❤️');return;} document.getElementById('authBox').style.display='none'; }
+async function closeAuth(){ if(!supabaseClient){showMessage('خدمة الحسابات غير متاحة حالياً.');return;} const {data:{session}}=await supabaseClient.auth.getSession(); if(!session){showMessage('سجل الدخول أولاً لمتابعة استخدام SeMo Chat ❤️');return;} document.getElementById('authBox').style.display='none'; }
 function closeProfile(){ document.getElementById('profileBox').style.display='none'; }
 function showMessage(message){ document.getElementById('authStatus').textContent=message; }
 
