@@ -1387,6 +1387,24 @@ body{background:#080411!important;background-image:radial-gradient(ellipse at 50
 .seat.occupied .seat-counter{transform:translateY(2px)!important}
 </style>
 
+
+<style id="semsema-seat-panel-intrinsic-lock-v2">
+/* Prevent occupied-seat contents from changing the mic panel's outer dimensions. */
+#seats[data-seat-count="20"],#seats[data-seat-count="30"]{
+ flex:0 0 auto!important;
+ contain:size layout!important;
+ box-sizing:border-box!important;
+ align-content:start!important;
+ overflow:visible!important;
+}
+#seats[data-seat-count="20"]{height:276px!important;min-height:276px!important;max-height:276px!important;grid-template-rows:repeat(4,68px)!important;grid-auto-rows:68px!important}
+#seats[data-seat-count="30"]{height:345px!important;min-height:345px!important;max-height:345px!important;grid-template-rows:repeat(6,56px)!important;grid-auto-rows:56px!important}
+#seats[data-seat-count="20"] .seat,#seats[data-seat-count="30"] .seat{
+ box-sizing:border-box!important;min-height:0!important;max-height:100%!important;
+ align-self:start!important;overflow:visible!important;
+}
+</style>
+
 </head>
 <body>
 
