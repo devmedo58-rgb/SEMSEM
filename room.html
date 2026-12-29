@@ -1352,6 +1352,41 @@ body{background:#080411!important;background-image:radial-gradient(ellipse at 50
 
 
 
+
+<style id="semsema-fixed-seat-grid-no-grow-v1">
+/* Keep the microphone panel at a stable size when a member takes a seat. */
+@media screen and (max-width:600px) and (orientation:portrait){
+ #seats[data-seat-count="20"]{
+  grid-template-rows:repeat(4,68px)!important;
+  grid-auto-rows:68px!important;
+  align-content:start!important;
+  height:276px!important;min-height:276px!important;max-height:276px!important;
+  box-sizing:border-box!important;
+ }
+ #seats[data-seat-count="20"] .seat{
+  height:68px!important;min-height:68px!important;max-height:68px!important;
+  overflow:visible!important;
+ }
+ #seats[data-seat-count="20"] .seat .seat-counter{transform:translateY(2px)!important}
+ #seats[data-seat-count="20"] .seat .vip-animated-avatar-frame{
+  width:clamp(35.19px,9.5625vw,39.015px)!important;
+ }
+ #seats[data-seat-count="30"]{
+  grid-template-rows:repeat(6,42px)!important;
+  grid-auto-rows:42px!important;
+  align-content:start!important;
+  height:261px!important;min-height:261px!important;max-height:261px!important;
+  box-sizing:border-box!important;
+ }
+ #seats[data-seat-count="30"] .seat{
+  height:42px!important;min-height:42px!important;max-height:42px!important;
+  overflow:visible!important;
+ }
+}
+.vip-animated-avatar-frame{width:clamp(48.96px,14.28vw,57.12px)!important}
+.seat.occupied .seat-counter{transform:translateY(2px)!important}
+</style>
+
 </head>
 <body>
 
