@@ -2256,6 +2256,11 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
  window.addEventListener("message",event=>{
   if(event.origin!==location.origin)return;
   if(event.source!==frame.contentWindow)return;
+  if(event.data?.type==="semsema-room-title-updated"&&event.data.roomId&&typeof event.data.title==="string"){
+   const roomItem=(homeRoomsCache||[]).find(item=>item.room_id===event.data.roomId);
+   if(roomItem){roomItem.title=event.data.title;if(typeof renderHomeRooms==="function")renderHomeRooms();}
+   return;
+  }
   if(event.data?.type==="semsema-room-minimize"){overlay.classList.remove("show");overlay.setAttribute("aria-hidden","true");bubble.classList.add("show");}
   if(event.data?.type==="semsema-room-leave"){overlay.classList.remove("show");overlay.setAttribute("aria-hidden","true");bubble.classList.remove("show");}
  });
