@@ -1636,10 +1636,10 @@ body{background:#080411!important;background-image:radial-gradient(ellipse at 50
 
 <div id="status">جاري تجهيز الغرفة...</div>
 <section class="seats" id="seats" aria-label="مقاعد المايك"></section>
-<div id="chatInputDock"><div class="chat-reply-preview" id="chatReplyPreview"><span id="chatReplyLabel"></span><button type="button" id="cancelChatReply" aria-label="إلغاء الرد">×</button></div><div class="chat-input" id="chatInputBar"><input id="chatText" placeholder="اكتب رسالة..." maxlength="180"><button id="sendBtn">إرسال</button></div></div>
+<div id="chatInputDock"><div class="chat-reply-preview" id="chatReplyPreview"><span id="chatReplyLabel"></span><button type="button" id="cancelChatReply" aria-label="إلغاء الرد">×</button></div><div class="controls"><button class="main-btn secondary" id="micBtn" disabled>🎙️ فتح المايك</button><button type="button" class="gift-box-launch" id="openGiftBox" aria-label="صندوق الهدايا" title="صندوق الهدايا">📦</button><button type="button" class="main-btn wallet-launch" id="openWalletBox">💎 المحفظة</button><button class="main-btn" id="joinBtn">🚪 دخول الغرفة</button></div><div class="chat-input" id="chatInputBar"><input id="chatText" placeholder="اكتب رسالة..." maxlength="180"><button id="sendBtn">إرسال</button></div></div>
 <div id="requestHint">اضغط على أي مقعد فاضي لطلب المايك 🎙️</div>
 <div class="feed" id="feed"><p>💜 مرحباً بيك في SemsemA Chat</p></div>
-<div class="controls"><button class="main-btn secondary" id="micBtn" disabled>🎙️ فتح المايك</button><button type="button" class="gift-box-launch" id="openGiftBox" aria-label="صندوق الهدايا" title="صندوق الهدايا">📦</button><button type="button" class="main-btn wallet-launch" id="openWalletBox">💎 المحفظة</button><button class="main-btn" id="joinBtn">🚪 دخول الغرفة</button></div>
+
  <div class="wallet-overlay" id="walletOverlay" aria-hidden="true"><section class="wallet-sheet"><div class="wallet-head"><b>💎 المحفظة والهدايا</b><button type="button" class="nav-close" id="closeWalletBox" aria-label="إغلاق">×</button></div><div class="wallet"><span>💎 رصيدك من الكوينز</span><b><span id="coinBalance">500</span> كوين</b></div>
 <section class="coin-transfer" id="coinTransferSection" style="display:none"><h3>💸 تحويل كوينز لعضو</h3><input id="transferRecipient" type="text" inputmode="text" maxlength="10" autocomplete="off" placeholder="ID: 10 أرقام أو Special ID"><input id="transferAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="اكتب عدد الكوينز"><button type="button" id="transferBtn">تحويل الكوينز 💎</button><small>التحويل التجريبي يعمل بين أعضاء متصلين بنفس الغرفة فقط.</small></section>
 <section class="coin-store" id="coinStore" style="display:none"><h3>💎 متجر الكوينز التجريبي</h3><p>اختار باقة مجانية للتجربة. مسموح باقة واحدة لكل حساب كل يوم.</p><div class="coin-packs"><div class="coin-pack"><b>1,000 💎</b><button type="button" data-coins="1000">استلام الباقة</button></div><div class="coin-pack"><b>5,000 💎</b><button type="button" data-coins="5000">استلام الباقة</button></div><div class="coin-pack"><b>10,000 💎</b><button type="button" data-coins="10000">استلام الباقة</button></div><div class="coin-pack"><b>25,000 💎</b><button type="button" data-coins="25000">استلام الباقة</button></div></div><div class="coin-history" id="coinHistory"><h4>📜 سجل الكوينز</h4><p>لا توجد عمليات بعد.</p></div></section>
@@ -4869,6 +4869,62 @@ if(standaloneGameMode){
 })();
 </script>
 <script type="module" src="./firebase-init.js?v=1"></script>
+
+<style id="semo-controls-chat-dock-layout">
+/* Keep the action strip and message composer in one vertical dock. */
+@media screen and (orientation:portrait) and (max-width:600px){
+  html body .app #chatInputDock{
+    position:fixed!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    gap:8px!important;
+    left:50%!important;
+    right:auto!important;
+    top:auto!important;
+    bottom:calc(6px + 36px + env(safe-area-inset-bottom))!important;
+    transform:translateX(-50%)!important;
+    width:min(506px,calc(100% - 14px))!important;
+    margin:0!important;
+    padding:0!important;
+    z-index:25!important;
+    background:transparent!important;
+    border:0!important;
+  }
+  html body .app #chatInputDock > .controls{
+    position:static!important;
+    inset:auto!important;
+    transform:none!important;
+    width:100%!important;
+    max-width:none!important;
+    height:auto!important;
+    margin:0!important;
+    padding:5px!important;
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr)!important;
+    gap:5px!important;
+    align-items:center!important;
+    z-index:auto!important;
+  }
+  html body .app #chatInputDock > .controls #micBtn{grid-column:1!important}
+  html body .app #chatInputDock > .controls .gift-box-launch{grid-column:2!important}
+  html body .app #chatInputDock > .controls #openWalletBox{grid-column:3!important}
+  html body .app #chatInputDock > .controls #joinBtn{grid-column:1/-1!important}
+  html body .app #chatInputDock > #chatInputBar.chat-input{
+    position:relative!important;
+    inset:auto!important;
+    left:auto!important;
+    right:auto!important;
+    top:auto!important;
+    bottom:auto!important;
+    transform:none!important;
+    width:100%!important;
+    max-width:none!important;
+    margin:0!important;
+    z-index:auto!important;
+  }
+}
+</style>
 </body>
 </html>
 
