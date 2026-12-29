@@ -42,10 +42,10 @@ jobs:
         env:
           STORE_PASSWORD: ${{ secrets.SEMSEMA_KEYSTORE_PASSWORD }}
         run: |
-          if keytool -list -keystore "$RUNNER_TEMP/semsema-release.jks" -storepass "$STORE_PASSWORD" 2>/dev/null; then
-            echo "Keystore opened successfully. Use the alias printed above."
+          if keytool -list -keystore "$RUNNER_TEMP/semsema-release.jks" -storepass "$STORE_PASSWORD" >/dev/null 2>&1; then
+            echo "Release keystore opened successfully."
           else
-            echo "::warning::Keystore could not be opened with SEMSEMA_KEYSTORE_PASSWORD. Check that secret against KEYSTORE_PASSWORD.txt."
+            echo "::warning::Release keystore could not be opened. Check the configured signing secret."
           fi
       - name: Build signed release APK
         if: ${{ env.SEMSEMA_KEYSTORE_BASE64 != '' && env.SEMSEMA_KEYSTORE_PASSWORD != '' && env.SEMSEMA_KEY_ALIAS != '' && env.SEMSEMA_KEY_PASSWORD != '' }}
@@ -56,6 +56,20 @@ jobs:
           SIGNING_KEY_ALIAS: ${{ secrets.SEMSEMA_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SEMSEMA_KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
+      - name: Print Android OAuth SHA-1 fingerprint
+        if: ${{ env.SEMSEMA_KEYSTORE_BASE64 != '' && env.SEMSEMA_KEYSTORE_PASSWORD != '' && env.SEMSEMA_KEY_ALIAS != '' && env.SEMSEMA_KEY_PASSWORD != '' }}
+        env:
+          STORE_PASSWORD: ${{ secrets.SEMSEMA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SEMSEMA_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          CERT_INFO="$(keytool -list -v -keystore "$RUNNER_TEMP/semsema-release.jks" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS")"
+          SHA1="$(printf '%s\\n' "$CERT_INFO" | awk -F'SHA1: ' '/SHA1:/{print $2; exit}')"
+          if [ -z "$SHA1" ]; then
+            echo "::error::Could not read the release certificate SHA-1."
+            exit 1
+          fi
+          echo "Android OAuth SHA-1: $SHA1"
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
