@@ -5097,4 +5097,15 @@ html body .app > .feed#feed{
     z-index:21!important;
   }
 }
+
+/* FINAL ENTRANCE TRANSPARENCY OVERRIDE: keep every entrance effect at 50% without dimming the room UI. */
+#seats > .room-entry-purchase-video,
+#seats > .room-vip1-tiger-video{opacity:.5!important;filter:none!important}
+#seats > .noble-entry{opacity:.5!important;background:transparent!important}
+#seats > .noble-entry .noble-entry-video-wrap,
+#seats > .noble-entry .noble-forest,
+#seats > .noble-entry .noble-battle-scene{background:transparent!important}
+#seats > .noble-entry .noble-entry-video-wrap:after,
+#seats > .noble-entry .noble-forest:before,
+#seats > .noble-entry .noble-forest:after{display:none!important;content:none!important}
 </style>
