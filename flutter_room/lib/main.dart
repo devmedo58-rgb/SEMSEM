@@ -1,0 +1,361 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(const SemoRoomApp());
+
+const _bg = Color(0xFF100B20);
+const _panel = Color(0xFF211638);
+const _panel2 = Color(0xFF2C1D45);
+const _purple = Color(0xFF9B63FF);
+const _pink = Color(0xFFE45CB5);
+const _muted = Color(0xFFB9A9D0);
+
+class SemoRoomApp extends StatelessWidget {
+  const SemoRoomApp({super.key});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'SeMo Chat Room',
+        theme: ThemeData(
+          brightness: Brightness.dark,
+          scaffoldBackgroundColor: _bg,
+          colorScheme: ColorScheme.fromSeed(seedColor: _purple, brightness: Brightness.dark),
+          useMaterial3: true,
+        ),
+        home: const RoomScreen(),
+      );
+}
+
+class RoomScreen extends StatefulWidget {
+  const RoomScreen({super.key});
+
+  @override
+  State<RoomScreen> createState() => _RoomScreenState();
+}
+
+class _RoomScreenState extends State<RoomScreen> {
+  final Set<int> _occupied = {1, 4, 7, 12, 16};
+  int? _mySeat;
+  bool _muted = false;
+  bool _showGifts = false;
+  String _notice = 'أهلاً بيكم في غرفة SeMo Chat ❤️';
+
+  void _openSeat(int seat) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _panel,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('المايك رقم $seat', textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
+              if (_occupied.contains(seat))
+                _sheetAction(Icons.person, 'عرض الملف الشخصي', () {
+                  Navigator.pop(sheetContext);
+                  setState(() => _notice = 'تم اختيار المايك رقم $seat');
+                })
+              else
+                _sheetAction(Icons.mic, 'اطلب المايك', () {
+                  Navigator.pop(sheetContext);
+                  setState(() {
+                    _occupied.add(seat);
+                    _mySeat = seat;
+                    _muted = false;
+                    _notice = 'أنت الآن على المايك رقم $seat';
+                  });
+                }),
+              _sheetAction(Icons.close, 'إغلاق', () => Navigator.pop(sheetContext)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sheetAction(IconData icon, String label, VoidCallback onTap) => ListTile(
+        leading: Icon(icon, color: _purple),
+        title: Text(label),
+        onTap: onTap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      );
+
+  void _showLeaveDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _panel,
+        title: const Text('مغادرة الغرفة؟', textAlign: TextAlign.right),
+        content: const Text('هل تريد مغادرة الغرفة الحالية؟', textAlign: TextAlign.right),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('رجوع')),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              setState(() {
+                if (_mySeat != null) _occupied.remove(_mySeat);
+                _mySeat = null;
+                _notice = 'غادرت المايك';
+              });
+            },
+            child: const Text('مغادرة'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              _header(),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                  child: Column(
+                    children: [
+                      _roomInfo(),
+                      const SizedBox(height: 14),
+                      _seatGrid(),
+                      const SizedBox(height: 12),
+                      _chatPreview(),
+                      if (_showGifts) _giftPanel(),
+                    ],
+                  ),
+                ),
+              ),
+              _bottomBar(),
+            ],
+          ),
+        ),
+      );
+
+  Widget _header() => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(colors: [Color(0xFF39205C), Color(0xFF1C1230)]),
+          border: Border(bottom: BorderSide(color: Color(0xFF573B79))),
+        ),
+        child: Row(
+          children: [
+            const CircleAvatar(radius: 19, backgroundColor: _purple,
+                child: Icon(Icons.nightlife, color: Colors.white)),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('SeMo Chat  •  DS',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                  SizedBox(height: 2),
+                  Text('غرفة صوتية عالمية', style: TextStyle(color: _muted, fontSize: 11)),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'مشاركة',
+              onPressed: () => setState(() => _notice = 'مشاركة الغرفة قريباً'),
+              icon: const Icon(Icons.share_outlined),
+            ),
+            IconButton(
+              tooltip: 'مغادرة',
+              onPressed: _showLeaveDialog,
+              icon: const Icon(Icons.close_rounded, color: Colors.white),
+            ),
+          ],
+        ),
+      );
+
+  Widget _roomInfo() => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        decoration: BoxDecoration(
+          color: _panel,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFF493263)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.meeting_room_outlined, color: _pink, size: 19),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text('𝑺𝒆𝑴𝒐 Management', style: TextStyle(fontWeight: FontWeight.w700)),
+            ),
+            const Icon(Icons.people_alt_outlined, color: _muted, size: 17),
+            const SizedBox(width: 5),
+            Text('${_occupied.length}/20', style: const TextStyle(color: _muted, fontSize: 12)),
+          ],
+        ),
+      );
+
+  Widget _seatGrid() => Container(
+        padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),
+        decoration: BoxDecoration(
+          color: const Color(0x661B112D),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0x334F3470)),
+        ),
+        child: GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: 20,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 5,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 5,
+            childAspectRatio: .76,
+          ),
+          itemBuilder: (context, index) {
+            final seat = index + 1;
+            final occupied = _occupied.contains(seat);
+            final mine = _mySeat == seat;
+            return InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => _openSeat(seat),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 49,
+                    height: 49,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: occupied
+                          ? const LinearGradient(colors: [Color(0xFF9C5CEB), Color(0xFF4B2C79)])
+                          : null,
+                      color: occupied ? null : const Color(0xFF2A2039),
+                      border: Border.all(
+                        color: mine ? const Color(0xFFFFD36A)
+                            : (occupied ? _pink : const Color(0xFF65517C)),
+                        width: mine ? 2.5 : 1.2,
+                      ),
+                      boxShadow: occupied
+                          ? [BoxShadow(color: _purple.withOpacity(.22), blurRadius: 10)]
+                          : null,
+                    ),
+                    child: Icon(
+                      occupied ? (mine && _muted ? Icons.mic_off : Icons.person) : Icons.add,
+                      color: occupied ? Colors.white : _muted,
+                      size: 23,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    occupied ? (mine ? 'أنت' : 'عضو $seat') : 'فارغ',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 9,
+                        color: occupied ? Colors.white : _muted,
+                        fontWeight: mine ? FontWeight.bold : FontWeight.normal),
+                  ),
+                  Text('#$seat', style: const TextStyle(fontSize: 9, color: Color(0xFF9B87B5))),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+
+  Widget _chatPreview() => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(15)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.chat_bubble_outline, color: _pink, size: 18),
+            const SizedBox(width: 9),
+            Expanded(child: Text(_notice, textAlign: TextAlign.right,
+                style: const TextStyle(fontSize: 12, color: Color(0xFFE9DDF7)))),
+          ],
+        ),
+      );
+
+  Widget _giftPanel() => Container(
+        margin: const EdgeInsets.only(top: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: _panel2,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _purple.withOpacity(.5)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            const Text('الهدايا', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _Gift(icon: '🌹', label: 'Rose', price: '10'),
+                _Gift(icon: '❤️', label: 'Heart', price: '20'),
+                _Gift(icon: '👑', label: 'Crown', price: '50'),
+                _Gift(icon: '⭐', label: 'Star', price: '100'),
+              ],
+            ),
+          ],
+        ),
+      );
+
+  Widget _bottomBar() => Container(
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+        decoration: const BoxDecoration(
+          color: Color(0xFF1B122B),
+          border: Border(top: BorderSide(color: Color(0xFF493263))),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _bottomAction(Icons.mic, _muted ? 'فتح' : 'كتم',
+                () => setState(() => _muted = !_muted)),
+            _bottomAction(Icons.card_giftcard, 'الهدايا',
+                () => setState(() => _showGifts = !_showGifts)),
+            _bottomAction(Icons.mail_outline, 'رسائل',
+                () => setState(() => _notice = 'الرسائل داخل الغرفة قريباً')),
+            _bottomAction(Icons.sports_esports, 'الألعاب',
+                () => setState(() => _notice = 'مركز الألعاب قريباً')),
+            _bottomAction(Icons.more_horiz, 'المزيد',
+                () => setState(() => _notice = 'أدوات الغرفة قريباً')),
+          ],
+        ),
+      );
+
+  Widget _bottomAction(IconData icon, String label, VoidCallback onTap) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: _purple, size: 22),
+              const SizedBox(height: 3),
+              Text(label, style: const TextStyle(fontSize: 10, color: _muted)),
+            ],
+          ),
+        ),
+      );
+}
+
+class _Gift extends StatelessWidget {
+  const _Gift({required this.icon, required this.label, required this.price});
+  final String icon;
+  final String label;
+  final String price;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: [
+          Text(icon, style: const TextStyle(fontSize: 25)),
+          Text(label, style: const TextStyle(fontSize: 10)),
+          Text(price, style: const TextStyle(fontSize: 9, color: _muted)),
+        ],
+      );
+}
