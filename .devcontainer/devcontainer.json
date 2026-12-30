@@ -1,0 +1,8 @@
+{
+  "name": "SeMo Flutter Room",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "postCreateCommand": "bash .devcontainer/install-flutter.sh",
+  "remoteEnv": {
+    "PATH": "${containerEnv:PATH}:/home/vscode/flutter/bin"
+  }
+}
