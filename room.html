@@ -3045,6 +3045,20 @@ function showBasicMemberEntrance(person){
  if(basicEntranceTimer)clearTimeout(basicEntranceTimer);
  return new Promise(resolve=>{basicEntranceTimer=setTimeout(()=>{strip.remove();resolve();},3200);});
 }
+function getRoomEntranceEffectsLayer(){
+ const seats=document.getElementById("seats");
+ if(!seats)return document.body;
+ seats.style.position="relative";
+ seats.style.isolation="isolate";
+ let layer=seats.querySelector(":scope > .room-entrance-effects-layer");
+ if(!layer){
+  layer=document.createElement("div");
+  layer.className="room-entrance-effects-layer";
+  layer.setAttribute("aria-hidden","true");
+  seats.prepend(layer);
+ }
+ return layer;
+}
 function showVipVideoEntrance(person,itemCode){
  const urls={
   entrance_vip1_tiger:roomEffectVideoUrl("Dewa_perang___Gambar_sayap,_Binatang_buas,_Harimau_animasi(1080P).mp4"),
@@ -3060,7 +3074,7 @@ function showVipVideoEntrance(person,itemCode){
  const vip1Style=vipLevel===1;
  video.style.cssText="position:absolute;z-index:0;inset:0;width:100%;height:100%;transform:none;object-fit:contain;opacity:.5!important;"+(vip1Style?"animation:none!important;border:0;background:transparent;box-shadow:0 0 22px #ffb33d88;":"border:2px solid #ffc94a;border-radius:18px;background:#09040d;box-shadow:0 0 22px #ffb33d,0 0 55px #d8792b99;")+"pointer-events:none";
  label.style.cssText="position:absolute;z-index:3;left:50%;top:calc(50% + min(36vh,210px) + 12px);transform:translateX(-50%);max-width:90vw;padding:"+(vip1Style?"6px 13px":"8px 16px")+";border:1px solid #ffe0a0;border-radius:14px;background:"+(vip1Style?"#39200c88":"linear-gradient(100deg,#39200c,#a45b19,#39200c)")+";color:#fff4d0;font-weight:950;font-size:"+(vip1Style?"12px":"15px")+";text-align:center;box-shadow:0 0 16px #e5a33f66;pointer-events:none;"+(vip1Style?"opacity:.72;animation:none":"");
- (document.getElementById("seats")||document.body).append(video,label);video.loop=true;video.load();
+ getRoomEntranceEffectsLayer().append(video,label);video.loop=true;video.load();
  return new Promise(resolve=>{
   let finished=false,displayTimer=null;
   const cleanup=()=>{if(finished)return;finished=true;if(displayTimer)clearTimeout(displayTimer);video.pause();video.removeAttribute("src");video.load();video.remove();label.remove();resolve();};
@@ -3104,7 +3118,7 @@ async function showNobleEntrance(person,profile){
   const battle=buildNobleForest(level,true);battle.classList.add("noble-entry-battle-scene");wrap.append(battle);
   const tag=document.createElement("div");tag.className="noble-entry-tag";tag.textContent="♛ NOBLE N"+level;
   const label=document.createElement("div");label.className="noble-entry-label";label.textContent=(profile?.display_name||participantLabel(person))+" دخل الغرفة";
-  wrap.append(tag,label);entry.append(wrap);(document.getElementById("seats")||document.body).append(entry);battle.querySelectorAll("video").forEach(v=>{v.muted=false;v.defaultMuted=false;v.volume=1;v.play().catch(error=>{console.warn("NOBLE entrance sound blocked; retrying visual playback muted",error);v.dataset.soundPending="true";v.muted=true;v.defaultMuted=true;v.volume=0;v.play().catch(retryError=>console.warn("NOBLE entrance visual playback failed",retryError));});});
+  wrap.append(tag,label);entry.append(wrap);getRoomEntranceEffectsLayer().append(entry);battle.querySelectorAll("video").forEach(v=>{v.muted=false;v.defaultMuted=false;v.volume=1;v.play().catch(error=>{console.warn("NOBLE entrance sound blocked; retrying visual playback muted",error);v.dataset.soundPending="true";v.muted=true;v.defaultMuted=true;v.volume=0;v.play().catch(retryError=>console.warn("NOBLE entrance visual playback failed",retryError));});});
   const videos=Array.from(battle.querySelectorAll("video"));
   if(!videos.length){entry.remove();return;}
   videos.forEach(v=>{v.loop=true;});
@@ -5108,4 +5122,20 @@ html body .app > .feed#feed{
 #seats > .noble-entry .noble-entry-video-wrap:after,
 #seats > .noble-entry .noble-forest:before,
 #seats > .noble-entry .noble-forest:after{display:none!important;content:none!important}
+
+/* Entrance effects live in a dedicated layer UNDER every microphone seat. */
+#seats{position:relative!important;isolation:isolate!important}
+#seats>.room-entrance-effects-layer{position:absolute!important;inset:0!important;z-index:0!important;display:block!important;pointer-events:none!important;overflow:visible!important}
+#seats>.room-entrance-effects-layer>.room-entry-purchase-video,
+#seats>.room-entrance-effects-layer>.room-vip1-tiger-video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;transform:none!important;object-fit:contain!important;opacity:.5!important;filter:none!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;z-index:0!important}
+#seats>.room-entrance-effects-layer>.room-entry-purchase-label,
+#seats>.room-entrance-effects-layer>.room-vip1-tiger-label{z-index:1!important;opacity:.85!important}
+#seats>.room-entrance-effects-layer>.noble-entry{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:0!important;opacity:.5!important;background:transparent!important;pointer-events:none!important}
+#seats>.room-entrance-effects-layer>.noble-entry .noble-entry-video-wrap,
+#seats>.room-entrance-effects-layer>.noble-entry .noble-forest,
+#seats>.room-entrance-effects-layer>.noble-entry .noble-battle-scene{background:transparent!important}
+#seats>.room-entrance-effects-layer>.noble-entry .noble-entry-video-wrap:after,
+#seats>.room-entrance-effects-layer>.noble-entry .noble-forest:before,
+#seats>.room-entrance-effects-layer>.noble-entry .noble-forest:after{display:none!important;content:none!important}
+#seats>.seat{position:relative!important;z-index:2!important}
 </style>
