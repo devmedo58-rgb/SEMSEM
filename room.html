@@ -2836,7 +2836,7 @@ function showMemberAdminProfile(person){
  const profile=document.createElement("button");profile.type="button";profile.className="safe";profile.textContent="👤 عرض البروفايل";profile.addEventListener("click",()=>{backdrop.remove();showSeatProfile(person);});card.append(profile);
  const action=(label,run,kind="safe")=>{const b=document.createElement("button");b.type="button";b.className=kind;b.textContent=label;b.addEventListener("click",async()=>{b.disabled=true;try{await run();backdrop.remove();drawSeats();await refreshMicStatus();}catch(error){updateStatus("تعذر تنفيذ الأمر: "+(error?.message||"حاول مرة أخرى"));b.disabled=false;}});card.append(b);};
  const protectedPerson=person.identity===hostIdentity||roomAdminIds.has(person.identity);
- if(isRoomOwner&&person.identity!==hostIdentity&&!roomAdminIds.has(person.identity)){
+ if(isRoomOwner&&person.identity!==hostIdentity){
   action("🚫 حظر العضو",async()=>{
    const choice=await semoPrompt("مدة الحظر:\\n1 = ساعة\\n2 = 24 ساعة\\n3 = 7 أيام\\n4 = 30 يومًا\\n5 = دائم\\nاكتب رقم الاختيار:");
    if(choice===null)return;
