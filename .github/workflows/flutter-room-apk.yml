@@ -1,0 +1,52 @@
+name: Build SeMo Flutter Room APK
+
+on:
+  push:
+    branches:
+      - flutter-room-prototype
+    paths:
+      - "flutter_room/**"
+      - ".github/workflows/flutter-room-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android project files
+        working-directory: flutter_room
+        run: flutter create . --platforms=android
+
+      - name: Get dependencies
+        working-directory: flutter_room
+        run: flutter pub get
+
+      - name: Build debug APK
+        working-directory: flutter_room
+        run: flutter build apk --debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: semo-room-debug-apk
+          path: flutter_room/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
