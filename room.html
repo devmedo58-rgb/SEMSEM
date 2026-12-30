@@ -2836,6 +2836,17 @@ function showMemberAdminProfile(person){
  const profile=document.createElement("button");profile.type="button";profile.className="safe";profile.textContent="👤 عرض البروفايل";profile.addEventListener("click",()=>{backdrop.remove();showSeatProfile(person);});card.append(profile);
  const action=(label,run,kind="safe")=>{const b=document.createElement("button");b.type="button";b.className=kind;b.textContent=label;b.addEventListener("click",async()=>{b.disabled=true;try{await run();backdrop.remove();drawSeats();await refreshMicStatus();}catch(error){updateStatus("تعذر تنفيذ الأمر: "+(error?.message||"حاول مرة أخرى"));b.disabled=false;}});card.append(b);};
  const protectedPerson=person.identity===hostIdentity||roomAdminIds.has(person.identity);
+ if(isRoomOwner&&person.identity!==hostIdentity&&!roomAdminIds.has(person.identity)){
+  action("🚫 حظر العضو",async()=>{
+   const choice=await semoPrompt("مدة الحظر:\\n1 = ساعة\\n2 = 24 ساعة\\n3 = 7 أيام\\n4 = 30 يومًا\\n5 = دائم\\nاكتب رقم الاختيار:");
+   if(choice===null)return;
+   const durations={"1":60,"2":1440,"3":10080,"4":43200,"5":0};
+   const durationMinutes=durations[String(choice).trim()];
+   if(durationMinutes===undefined)throw new Error("اختيار مدة الحظر غير صحيح");
+   await callMicControl("ban_member",{targetIdentity:person.identity,durationMinutes});
+   addFeed("🚫 تم حظر "+participantLabel(person));
+  },"danger");
+ }
  if(!protectedPerson||isRoomOwner){
   action("🎙️ دعوة للصعود إلى المايك",()=>callMicControl("approve",{targetIdentity:person.identity}));
   action("🔇 قفل مايك العضو",()=>callMicControl("revoke",{targetIdentity:person.identity}),"danger");
@@ -2887,6 +2898,32 @@ function showSeatMemberMenu(person){
  }
  addAction("✉️ مراسلة",async()=>{const {data,error}=await supabase.from("semsema_public_profiles").select("id,public_id,display_name,avatar_url").eq("id",person.identity).maybeSingle();if(error)throw error;if(!data?.id)throw new Error("بيانات العضو غير متاحة");document.dispatchEvent(new CustomEvent("semsema:open-private-chat",{detail:{friend:data}}));});
  const protectedPerson=person.identity===hostIdentity||roomAdminIds.has(person.identity);
+ if(isRoomOwner&&person.identity!==hostIdentity&&!roomAdminIds.has(person.identity)){
+  addAction("🚫 حظر العضو",async()=>{
+   const choice=await semoPrompt("مدة الحظر:\n1 = ساعة\n2 = 24 ساعة\n3 = 7 أيام\n4 = 30 يومًا\n5 = دائم\nاكتب رقم الاختيار:");
+   if(choice===null)return;
+   const durations={"1":60,"2":1440,"3":10080,"4":43200,"5":0};
+   const durationMinutes=durations[String(choice).trim()];
+   if(durationMinutes===undefined)throw new Error("اختيار مدة الحظر غير صحيح");
+   await callMicControl("ban_member",{targetIdentity:person.identity,durationMinutes});
+   addFeed("🚫 تم حظر "+participantLabel(person));
+   updateStatus("تم حظر العضو حسب المدة المحددة.");
+  },"danger");
+ }
+ if(isRoomOwner){
+  addAction("🛡️ إدارة المحظورين",async()=>{
+   const result=await callMicControl("list_bans");
+   const bans=result.bans||[];
+   if(!bans.length){updateStatus("لا يوجد أعضاء محظورون حاليًا.");return;}
+   const ids=bans.map((b,i)=>(i+1)+". "+b.user_id).join("\\n");
+   const choice=await semoPrompt("اكتب رقم العضو لفك الحظر:\\n"+ids);
+   if(choice===null)return;
+   const index=Number(choice)-1;
+   if(!Number.isInteger(index)||index<0||index>=bans.length)throw new Error("اختيار غير صحيح");
+   await callMicControl("unban_member",{targetIdentity:bans[index].user_id});
+   updateStatus("تم فك الحظر عن العضو.");
+  });
+ }
  if(isHost&&(!protectedPerson||isRoomOwner)){
   addAction("🎙️ دعوة للمايك",()=>callMicControl("approve",{targetIdentity:person.identity}));
   addAction("🚪 طرد من الروم",async()=>{if(!await semoConfirm("متأكد إنك عايز تطرد "+participantLabel(person)+" من الروم؟"))return;await callMicControl("kick",{targetIdentity:person.identity});addFeed("🚪 تم طرد "+participantLabel(person)+" من الغرفة");},"danger");
