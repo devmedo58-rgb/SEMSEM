@@ -74,14 +74,15 @@ jobs:
               raise SystemExit("Could not locate file_picker Android build.gradle")
 
           for path in candidates:
-              lines = path.read_text().splitlines()
+              original = path.read_text()
+              lines = original.splitlines()
               sdk_indexes = [
                   i for i, line in enumerate(lines)
-                  if re.match(r"^\\s*compileSdk(?:Version)?\\s*(?:=)?\\s*.+$", line)
+                  if re.match(r"^\s*compileSdk(?:Version)?\s*(?:=)?\s*.+$", line)
               ]
               if sdk_indexes:
                   for i in sdk_indexes:
-                      indent = re.match(r"^\\s*", lines[i]).group(0)
+                      indent = re.match(r"^\s*", lines[i]).group(0)
                       lines[i] = indent + "compileSdkVersion 36"
               else:
                   android_index = next(
@@ -92,11 +93,16 @@ jobs:
                       raise SystemExit(f"No android block found in {path}")
                   lines.insert(android_index + 1, "    compileSdkVersion 36")
 
-              result = "\\n".join(lines) + chr(10)
-              if "compileSdkVersion 36" not in result or "\\\\n" in result:
-                  raise SystemExit(f"Invalid compileSdk patch generated for {path}")
+              result = "\n".join(lines) + "\n"
+              if "compileSdkVersion 36" not in result:
+                  raise SystemExit(f"compileSdk patch missing in {path}")
+              if any("\\n" in line for line in lines):
+                  raise SystemExit(f"Literal backslash-n found in {path}")
               path.write_text(result)
-              print(f"Verified compileSdkVersion 36 in {path}")
+              check = path.read_text()
+              if "\\n" in check or "compileSdkVersion 36" not in check:
+                  raise SystemExit(f"Gradle file verification failed: {path}")
+              print(f"Verified valid Gradle newlines and compileSdkVersion 36 in {path}")
           PY
 
       - name: Build debug APK
