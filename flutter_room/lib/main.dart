@@ -1053,7 +1053,7 @@ class _RoomScreenState extends State<RoomScreen> {
       await _loadRoomPresence();
       await _loadRoomChat();
       _chatRefreshTimer?.cancel();
-      _chatRefreshTimer = Timer.periodic(const Duration(seconds: 4), (_) { _loadRoomChat(); _loadSeatLayout(); });
+      _chatRefreshTimer = Timer.periodic(const Duration(seconds: 4), (_) { _loadRoomChat(); _loadSeatLayout(); _loadRoomBackground(); });
       _giftChannel = client.channel('global-cannon-announcements', opts: const RealtimeChannelConfig(private: true))
         .onBroadcast(event: 'gift_throw', callback: (payload) {
           final data = payload['payload'] is Map ? payload['payload'] : payload;
@@ -1094,10 +1094,19 @@ class _RoomScreenState extends State<RoomScreen> {
         final profile = await client.from('profiles').select('public_id').eq('id', userId).maybeSingle();
         _myPublicId = profile?['public_id']?.toString();
       }
-      final background = await client.from('room_backgrounds')
+      await _loadRoomBackground();
+    } catch (_) {}
+  }
+
+  Future<void> _loadRoomBackground() async {
+    try {
+      final background = await Supabase.instance.client.from('room_backgrounds')
         .select('image_url,full_image_url').eq('room_id', _roomId).maybeSingle();
       final url = (background?['full_image_url'] ?? background?['image_url'])?.toString();
-      if (mounted) setState(() => _roomBackgroundUrl = (url?.isNotEmpty == true) ? url : null);
+      final nextUrl = (url?.isNotEmpty == true) ? url : null;
+      if (mounted && nextUrl != _roomBackgroundUrl) {
+        setState(() => _roomBackgroundUrl = nextUrl);
+      }
     } catch (_) {}
   }
 
