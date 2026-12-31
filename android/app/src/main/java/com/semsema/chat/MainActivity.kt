@@ -104,7 +104,6 @@ class MainActivity : Activity() {
         }
 
         webView.addJavascriptInterface(BackgroundAudioBridge(this), "SemsemBackgroundAudio")
-        webView.addJavascriptInterface(NativeGoogleSignInBridge(this), "SemsemGoogleSignIn")
 
         webView.settings.apply {
             javaScriptEnabled = true
@@ -142,30 +141,42 @@ class MainActivity : Activity() {
                     (page.path == "/SEMSEM/" || page.path == "/SEMSEM")) {
                     view?.evaluateJavascript("""
                         (function(){
-                          var style=document.getElementById('semsema-test-email-login');
-                          if(!style){
-                            style=document.createElement('style');
-                            style.id='semsema-test-email-login';
-                            style.textContent=
-                              '#authBox.semo-welcome .welcome-art,#authBox.semo-welcome #googleSignInButton,#authBox.semo-welcome .welcome-legal{display:none!important;}' +
-                              '#authBox.semo-welcome .auth-card{justify-content:center!important;gap:14px!important;padding:28px 22px!important;}' +
-                              '#authBox.semo-welcome .welcome-copy{padding:0 0 12px!important;}' +
-                              '#authBox #authEmail,#authBox #authPassword{display:block!important;width:100%!important;min-height:52px!important;padding:14px!important;margin:4px 0!important;border:1px solid #75459b!important;border-radius:13px!important;background:#170b29!important;color:#fff!important;font-size:16px!important;}' +
-                              '#authBox #signupButton,#authBox #signinButton{display:block!important;width:100%!important;min-height:48px!important;margin:4px 0!important;border:0!important;border-radius:13px!important;background:linear-gradient(90deg,#8737c7,#b34be5)!important;color:#fff!important;font-weight:800!important;font-size:15px!important;}';
-                            document.head.appendChild(style);
+                          var attempts=0;
+                          function hideAccountScreen(){
+                            var box=document.getElementById('authBox');
+                            if(box){box.style.setProperty('display','none','important');box.setAttribute('aria-hidden','true');}
+                            var style=document.getElementById('semsema-test-guest-mode');
+                            if(!style){style=document.createElement('style');style.id='semsema-test-guest-mode';style.textContent='#authBox{display:none!important}';document.head.appendChild(style);}
+                            window.openAuth=function(){hideAccountScreen();};
+                            window.closeAuth=async function(){hideAccountScreen();};
                           }
-                          var email=document.getElementById('authEmail');
-                          var pass=document.getElementById('authPassword');
-                          var signup=document.getElementById('signupButton');
-                          var signin=document.getElementById('signinButton');
-                          if(email){email.type='email';email.placeholder='البريد الإلكتروني';email.removeAttribute('aria-hidden');}
-                          if(pass){pass.type='password';pass.placeholder='كلمة المرور';pass.removeAttribute('aria-hidden');}
-                          if(signup)signup.textContent='إنشاء حساب جديد';
-                          if(signin)signin.textContent='تسجيل الدخول';
-                          var title=document.getElementById('authTitle');
-                          if(title)title.textContent='أهلاً بيك في SeMo Chat';
-                          var desc=document.querySelector('#authBox .welcome-description');
-                          if(desc)desc.textContent='سجّل دخولك بالبريد الإلكتروني وكلمة المرور';
+                          async function startGuestMode(){
+                            hideAccountScreen();
+                            var client=window.supabaseClient;
+                            if(!client || !client.auth){
+                              if(++attempts<40){setTimeout(startGuestMode,500);}
+                              else console.error('SeMo guest mode: Supabase client did not initialize.');
+                              return;
+                            }
+                            try{
+                              var current=await client.auth.getSession();
+                              if(current.data && current.data.session && !current.data.session.user.is_anonymous){
+                                await client.auth.signOut();
+                              }
+                              var latest=await client.auth.getSession();
+                              if(!latest.data || !latest.data.session){
+                                var guest=await client.auth.signInAnonymously();
+                                if(guest.error)throw guest.error;
+                              }
+                              hideAccountScreen();
+                              console.log('SeMo test guest mode active.');
+                            }catch(error){
+                              console.error('SeMo test guest mode could not start:',error);
+                              hideAccountScreen();
+                            }
+                          }
+                          startGuestMode();
+                          new MutationObserver(hideAccountScreen).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['style','class']});
                         })();
                     """.trimIndent(), null)
                 }
