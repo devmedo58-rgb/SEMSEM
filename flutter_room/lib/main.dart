@@ -1827,7 +1827,7 @@ class _RoomScreenState extends State<RoomScreen> {
                       child: Icon(Icons.person, size: 17, color: Colors.white)),
                     const SizedBox(width: 7),
                     Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(shownHostName, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      Text((room?.localParticipant?.name?.toString().trim().isNotEmpty == true) ? room!.localParticipant!.name.toString() : '𓆩𝑫𝑨𝑹𝑲𓆪', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                       Text('ID: ${room?.localParticipant?.identity ?? '—'}',
                         style: const TextStyle(fontSize: 8, color: _muted)),
                     ]),
