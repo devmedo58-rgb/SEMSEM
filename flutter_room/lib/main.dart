@@ -930,8 +930,10 @@ class _RoomScreenState extends State<RoomScreen> {
                           _showKickRecords();
                         } else if (name == 'Scoreboard') {
                           _showScoreboard();
-                        } else if (name == 'PK' || name == 'Notifications') {
-                          _showFeature(name, 'الربط الكامل لهذه الأداة ضمن دفعة الترتيب والألعاب.');
+                        } else if (name == 'PK') {
+                          _openPk();
+                        } else if (name == 'Notifications') {
+                          _showFeature(name, 'إعدادات إشعارات الجهاز تحتاج صلاحية الإشعارات.');
                         }
                       },
                       child: Container(
@@ -1116,6 +1118,102 @@ class _RoomScreenState extends State<RoomScreen> {
     } catch (e) {
       if (mounted) setState(() => _notice = 'تعذر حفظ رمز الغرفة: $e');
     }
+  }
+
+  Future<void> _openPk() async {
+    if (!_isOwner) {
+      setState(() => _notice = 'تحدي PK متاح لصاحب الغرفة فقط.');
+      return;
+    }
+    String? one;
+    String? two;
+    Map<String, dynamic>? match;
+    try {
+      final state = await _invokeWallet('pk_state');
+      if (state['match'] is Map) match = Map<String, dynamic>.from(state['match'] as Map);
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر تحميل حالة PK: $e');
+      return;
+    }
+    if (!mounted) return;
+    if (match?['status'] == 'active') {
+      await showModalBottomSheet<void>(
+        context: context, backgroundColor: _panel, showDragHandle: true,
+        builder: (sheetContext) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text('⚔️ تحدي PK نشط', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+              const SizedBox(height: 10),
+              Text('${match?['score_one'] ?? 0}  —  ${match?['score_two'] ?? 0}',
+                style: const TextStyle(fontSize: 24, color: _pink, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () async {
+                  try {
+                    await _invokeWallet('pk_finish');
+                    if (sheetContext.mounted) Navigator.pop(sheetContext);
+                    if (mounted) setState(() => _notice = 'تم إنهاء تحدي PK.');
+                  } catch (e) {
+                    if (mounted) setState(() => _notice = 'تعذر إنهاء PK: $e');
+                  }
+                },
+                child: const Text('إنهاء التحدي'),
+              ),
+            ]),
+          ),
+        ),
+      );
+      return;
+    }
+    final candidates = _members.where((m) => m['id'] != null).toList();
+    if (candidates.length < 2) {
+      setState(() => _notice = 'لازم يكون فيه عضوين متصلين على الأقل لبدء PK.');
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, update) => AlertDialog(
+          backgroundColor: _panel,
+          title: const Text('⚔️ بدء تحدي PK'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            DropdownButtonFormField<String>(
+              value: one,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'المتحدي الأول'),
+              items: candidates.map((m) => DropdownMenuItem<String>(
+                value: m['id'].toString(), child: Text(m['name'].toString()))).toList(),
+              onChanged: (v) => update(() { one = v; if (two == one) two = null; }),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              value: two,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'المتحدي الثاني'),
+              items: candidates.where((m) => m['id'].toString() != one).map((m) =>
+                DropdownMenuItem<String>(value: m['id'].toString(), child: Text(m['name'].toString()))).toList(),
+              onChanged: (v) => update(() => two = v),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+            FilledButton(
+              onPressed: one == null || two == null ? null : () async {
+                try {
+                  await _invokeWallet('pk_start', {'contestantOne': one, 'contestantTwo': two});
+                  if (dialogContext.mounted) Navigator.pop(dialogContext);
+                  if (mounted) setState(() => _notice = 'بدأ تحدي PK بنجاح ⚔️');
+                } catch (e) {
+                  if (mounted) setState(() => _notice = 'تعذر بدء PK: $e');
+                }
+              },
+              child: const Text('ابدأ PK'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _clearRoomChat() async {
