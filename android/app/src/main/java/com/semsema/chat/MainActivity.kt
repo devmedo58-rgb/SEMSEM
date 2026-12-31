@@ -176,7 +176,6 @@ class MainActivity : Activity() {
                             }
                           }
                           startGuestMode();
-                          new MutationObserver(hideAccountScreen).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['style','class']});
                         })();
                     """.trimIndent(), null)
                 }
