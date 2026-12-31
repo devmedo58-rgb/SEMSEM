@@ -5424,7 +5424,8 @@ html body .app > .stats .room-side-shortcuts button{
 </style>
 <script id="semsema-xml-room-settings-bottom-v1-script">
 (()=>{
- const byId=id=>document.getElementById(id);\n const bridge=window.semoRoomSettingsBridge;
+ const byId=id=>document.getElementById(id);
+ const bridge=window.semoRoomSettingsBridge;
  const make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
  function buildSheet(id,title){
   const overlay=make("div","");overlay.id=id;
@@ -5450,13 +5451,13 @@ html body .app > .stats .room-side-shortcuts button{
  }
  addLabel("معلومات الغرفة");
  row("✏️","اسم الغرفة","تعديل اسم الغرفة",()=>{settings.overlay.classList.remove("show");if(typeof bridge?.openRoomTitleEditor==="function")bridge.openRoomTitleEditor();else bridge.updateStatus("محرر اسم الغرفة غير متاح.");});
- row("💬","رسالة الترحيب","تعديل رسالة الترحيب",()=>updateStatus("تعديل رسالة الترحيب غير مربوط حاليًا في نسخة التجربة."));
+ row("💬","رسالة الترحيب","تعديل رسالة الترحيب",()=>bridge.updateStatus("تعديل رسالة الترحيب غير مربوط حاليًا في نسخة التجربة."));
  row("🔒","كلمة مرور الغرفة","تعيين أو تحديث رمز الدخول",()=>{settings.overlay.classList.remove("show");passcode.overlay.classList.add("show");setTimeout(()=>passInput.focus(),80);});
  addLabel("إدارة الغرفة");
- row("🎙️","عدد مقاعد المايك","تغيير عدد المقاعد",()=>{settings.overlay.classList.remove("show");if(!bridge.isRoomOwner){updateStatus("تغيير عدد المايكات متاح لصاحب الغرفة فقط 👑");return;}bridge.openMicMode();},()=>String(typeof micSeatCount!=="undefined"?micSeatCount:20)+" كرسي");
- row("🛡️","قائمة المحظورين","عرض الأعضاء المحظورين وفك الحظر",async()=>{if(!isRoomOwner){updateStatus("قائمة المحظورين متاحة لصاحب الغرفة فقط 👑");return;}await showBans();});
- row("🚪","إغلاق الغرفة","إنهاء الغرفة",()=>updateStatus("إغلاق الغرفة بالكامل غير مربوط في نسخة التجربة."));
- row("🖼️","تغيير الخلفية","خلفية المايكات أو الغرفة بالكامل",()=>{settings.overlay.classList.remove("show");if(typeof bridge?.openRoomBackgroundChooser==="function")bridge.openRoomBackgroundChooser();else updateStatus("اختيار الخلفية غير متاح.");});
+ row("🎙️","عدد مقاعد المايك","تغيير عدد المقاعد",()=>{settings.overlay.classList.remove("show");if(!bridge.bridge.isRoomOwner){bridge.updateStatus("تغيير عدد المايكات متاح لصاحب الغرفة فقط 👑");return;}bridge.openMicMode();},()=>String(typeof bridge.micSeatCount!=="undefined"?bridge.micSeatCount:20)+" كرسي");
+ row("🛡️","قائمة المحظورين","عرض الأعضاء المحظورين وفك الحظر",async()=>{if(!bridge.isRoomOwner){bridge.updateStatus("قائمة المحظورين متاحة لصاحب الغرفة فقط 👑");return;}await showBans();});
+ row("🚪","إغلاق الغرفة","إنهاء الغرفة",()=>bridge.updateStatus("إغلاق الغرفة بالكامل غير مربوط في نسخة التجربة."));
+ row("🖼️","تغيير الخلفية","خلفية المايكات أو الغرفة بالكامل",()=>{settings.overlay.classList.remove("show");if(typeof bridge?.openRoomBackgroundChooser==="function")bridge.openRoomBackgroundChooser();else bridge.updateStatus("اختيار الخلفية غير متاح.");});
  settings.card.append(list);
  const passcode=buildSheet("semoRoomPasscodeSheet","تحديث كلمة مرور الغرفة");
  const passBody=make("div","semo-passcode-body");
@@ -5467,11 +5468,11 @@ html body .app > .stats .room-side-shortcuts button{
  passBody.append(passInput,submit);passcode.card.append(passBody);
  passInput.addEventListener("input",()=>{passInput.value=passInput.value.replace(/\D/g,"").slice(0,3);});
  submit.onclick=async()=>{
-  const value=passInput.value.trim();if(!/^\d{3}$/.test(value)){updateStatus("كلمة المرور لازم تكون 3 أرقام بالظبط.");passInput.focus();return;}
-  if(!joined||!isRoomOwner){updateStatus("تغيير كلمة المرور متاح لصاحب الغرفة فقط 👑");return;}
+  const value=passInput.value.trim();if(!/^\d{3}$/.test(value)){bridge.updateStatus("كلمة المرور لازم تكون 3 أرقام بالظبط.");passInput.focus();return;}
+  if(!bridge.joined||!bridge.isRoomOwner){bridge.updateStatus("تغيير كلمة المرور متاح لصاحب الغرفة فقط 👑");return;}
   submit.disabled=true;submit.textContent="جاري الحفظ...";
-  try{const result=await bridge.callMicControl("set_room_lock",{locked:true,password:value});if(!result?.ok)throw new Error("لم يتم تأكيد حفظ كلمة المرور");bridge.roomIsLocked=true;passcode.overlay.classList.remove("show");passInput.value="";updateStatus("تم حفظ كلمة مرور الغرفة بنجاح 🔒");}
-  catch(error){updateStatus("تعذر حفظ كلمة المرور: "+(error?.message||"حاول مرة أخرى"));}
+  try{const result=await bridge.callMicControl("set_room_lock",{locked:true,password:value});if(!result?.ok)throw new Error("لم يتم تأكيد حفظ كلمة المرور");bridge.roomIsLocked=true;passcode.overlay.classList.remove("show");passInput.value="";bridge.updateStatus("تم حفظ كلمة مرور الغرفة بنجاح 🔒");}
+  catch(error){bridge.updateStatus("تعذر حفظ كلمة المرور: "+(error?.message||"حاول مرة أخرى"));}
   finally{submit.disabled=false;submit.textContent="حفظ كلمة المرور";}
  };
  async function showBans(){
@@ -5482,10 +5483,10 @@ html body .app > .stats .room-side-shortcuts button{
   try{
    const result=await bridge.callMicControl("list_bans");const bans=result.bans||[];wrap.replaceChildren();
    if(!bans.length){wrap.append(make("p","","لا يوجد أعضاء محظورون حاليًا."));return;}
-   bans.forEach((ban,index)=>{const item=make("div","semo-ban-item");const label=make("span","",String(index+1)+". "+String(ban.user_id||"عضو"));const unban=make("button","","فك الحظر");unban.type="button";unban.onclick=async()=>{unban.disabled=true;try{await bridge.callMicControl("unban_member",{targetIdentity:ban.user_id});item.remove();updateStatus("تم فك الحظر عن العضو.");}catch(error){unban.disabled=false;updateStatus("تعذر فك الحظر: "+(error?.message||"حاول مرة أخرى"));}};item.append(label,unban);wrap.append(item);});
+   bans.forEach((ban,index)=>{const item=make("div","semo-ban-item");const label=make("span","",String(index+1)+". "+String(ban.user_id||"عضو"));const unban=make("button","","فك الحظر");unban.type="button";unban.onclick=async()=>{unban.disabled=true;try{await bridge.callMicControl("unban_member",{targetIdentity:ban.user_id});item.remove();bridge.updateStatus("تم فك الحظر عن العضو.");}catch(error){unban.disabled=false;bridge.updateStatus("تعذر فك الحظر: "+(error?.message||"حاول مرة أخرى"));}};item.append(label,unban);wrap.append(item);});
   }catch(error){wrap.replaceChildren(make("p","", "تعذر تحميل المحظورين: "+(error?.message||"حاول مرة أخرى")));}
  }
- window.openSeMoRoomSettings=()=>{if(!bridge.joined){updateStatus("ادخل الغرفة الأول.");return;}settings.overlay.classList.add("show");};
+ window.openSeMoRoomSettings=()=>{if(!bridge.bridge.joined){bridge.updateStatus("ادخل الغرفة الأول.");return;}settings.overlay.classList.add("show");};
  byId("openRoomTools")?.addEventListener("click",e=>{e.stopImmediatePropagation();bridge.closeRoomTools();window.openSeMoRoomSettings();},true);
 })();
 </script>
