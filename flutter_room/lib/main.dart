@@ -1112,20 +1112,87 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   void _openSeat(int seat) {
-    final name = _seatNames[seat];
+    final memberName = _seatNames[seat];
+    final memberId = _seatIds[seat];
     showModalBottomSheet<void>(
       context: context, backgroundColor: _panel, showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(name == null ? 'المايك رقم $seat • فارغ' : 'المايك رقم $seat • $name',
+            Text(memberName == null ? 'المايك رقم $seat • فارغ' : 'المايك رقم $seat • $memberName',
               textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
             const SizedBox(height: 14),
-            if (name == null)
-              _sheetAction(Icons.mic, 'اطلب المايك', () { Navigator.pop(sheetContext); _requestMicSeat(seat); })
-            else
-              _sheetAction(Icons.person, 'عرض العضو', () { Navigator.pop(sheetContext); setState(() => _notice = 'العضو: $name'); }),
+            if (memberName == null)
+              _sheetAction(Icons.mic, 'اطلب المايك', () {
+                Navigator.pop(sheetContext);
+                _requestMicSeat(seat);
+              })
+            else ...[
+              _sheetAction(Icons.person, 'عرض العضو', () {
+                Navigator.pop(sheetContext);
+                setState(() => _notice = 'العضو: $memberName');
+              }),
+              if (_isManager)
+                _sheetAction(Icons.volume_off, 'كتم المقعد', () async {
+                  Navigator.pop(sheetContext);
+                  try {
+                    await _invokeMic('set_seat_mute', {
+                      'seatNumber': seat, 'muted': true,
+                      if (memberId != null) 'targetIdentity': memberId,
+                    });
+                    if (mounted) setState(() => _notice = 'تم كتم المقعد $seat.');
+                  } catch (e) {
+                    if (mounted) setState(() => _notice = 'تعذر كتم المقعد: $e');
+                  }
+                }),
+              if (_isManager)
+                _sheetAction(Icons.lock_open, 'فتح المقعد للمايك', () async {
+                  Navigator.pop(sheetContext);
+                  try {
+                    await _invokeMic('set_seat_override', {'seatNumber': seat, 'open': true});
+                    if (mounted) setState(() => _notice = 'تم فتح المقعد $seat.');
+                  } catch (e) {
+                    if (mounted) setState(() => _notice = 'تعذر فتح المقعد: $e');
+                  }
+                }),
+              if (_isOwner && memberId != null)
+                _sheetAction(Icons.admin_panel_settings, 'تعيين / إزالة أدمن', () async {
+                  Navigator.pop(sheetContext);
+                  try {
+                    final admins = await _invokeMic('get_admins');
+                    final isAdmin = (admins['admins'] as List? ?? []).contains(memberId);
+                    await _invokeMic('set_admin', {'targetIdentity': memberId, 'enabled': !isAdmin});
+                    if (mounted) setState(() => _notice = isAdmin ? 'تمت إزالة صلاحية الأدمن.' : 'تم تعيين العضو أدمن.');
+                  } catch (e) {
+                    if (mounted) setState(() => _notice = 'تعذر تعديل الأدمن: $e');
+                  }
+                }),
+              if (_isOwner && memberId != null)
+                _sheetAction(Icons.block, 'حظر العضو نهائياً', () async {
+                  Navigator.pop(sheetContext);
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      backgroundColor: _panel,
+                      title: const Text('تأكيد الحظر'),
+                      content: Text('حظر $memberName من الغرفة نهائياً؟'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+                        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حظر')),
+                      ],
+                    ),
+                  );
+                  if (confirmed != true) return;
+                  try {
+                    await _invokeMic('ban_member', {'targetIdentity': memberId, 'durationMinutes': 0});
+                    if (mounted) setState(() => _notice = 'تم حظر العضو بواسطة المالك.');
+                    await _refreshRoomState();
+                  } catch (e) {
+                    if (mounted) setState(() => _notice = 'الحظر للمالك فقط: $e');
+                  }
+                }),
+            ],
             _sheetAction(Icons.close, 'إغلاق', () => Navigator.pop(sheetContext)),
           ]),
         ),
