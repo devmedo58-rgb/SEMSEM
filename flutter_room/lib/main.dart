@@ -994,7 +994,7 @@ class _RoomScreenState extends State<RoomScreen> {
       _chatRefreshTimer = Timer.periodic(const Duration(seconds: 4), (_) => _loadRoomChat());
       _giftChannel = client.channel('global-cannon-announcements', opts: const RealtimeChannelConfig(private: true))
         .onBroadcast(event: 'gift_throw', callback: (payload) {
-          final data = payload['payload'];
+          final data = payload['payload'] is Map ? payload['payload'] : payload;
           if (data is Map && data['roomId'] == _roomId && mounted) {
             final sender = data['senderName'] ?? 'عضو';
             final gift = data['gift'] ?? 'هدية';
