@@ -224,6 +224,7 @@ class _RoomScreenState extends State<RoomScreen> {
   int _diamonds = 0;
   String? _giftRecipientId;
   final Map<int, String> _seatNames = {};
+  final Map<int, String> _seatIds = {};
   List<Map<String, dynamic>> _members = [];
   List<Map<String, dynamic>> _chatItems = [];
   final TextEditingController _chatController = TextEditingController();
@@ -402,6 +403,7 @@ class _RoomScreenState extends State<RoomScreen> {
           'avatar': profile['avatar_url']});
       }
       final names = <int, String>{};
+      final seatIds = <int, String>{};
       for (final row in approvedRows) {
         final id = row['user_id']?.toString();
         final value = row['seat_number'];
@@ -411,6 +413,7 @@ class _RoomScreenState extends State<RoomScreen> {
         String label = row['display_name']?.toString() ?? 'عضو';
         for (final member in members) { if (member['id'] == id) { label = member['name'].toString(); break; } }
         names[seat] = label;
+        seatIds[seat] = id;
       }
       if (!mounted) return;
       setState(() {
@@ -421,13 +424,11 @@ class _RoomScreenState extends State<RoomScreen> {
         _members = members;
         _memberCount = members.length;
         _seatNames..clear()..addAll(names);
+        _seatIds..clear()..addAll(seatIds);
         _occupied..clear()..addAll(names.keys);
-        _mySeat = null;
-        for (final entry in names.entries) {
-          if (members.any((m) => m['id'] == _myIdentity && m['name'] == entry.value)) {
-            _mySeat = entry.key;
-          }
-        }
+        _mySeat = seatIds.entries.where((e) => e.value == _myIdentity)
+            .map((e) => e.key).isEmpty ? null
+            : seatIds.entries.firstWhere((e) => e.value == _myIdentity).key;
         if (_giftRecipientId == null || !members.any((m) => m['id'] == _giftRecipientId)) {
           _giftRecipientId = members.where((m) => m['id'] != _myIdentity).isEmpty
               ? null : members.firstWhere((m) => m['id'] != _myIdentity)['id'].toString();
@@ -645,9 +646,38 @@ class _RoomScreenState extends State<RoomScreen> {
           .select('title,is_locked,owner_id,mic_open_for_all,mic_seat_count')
           .eq('room_id', _liveKitRoomId).maybeSingle();
       if (roomRow == null) throw Exception('الغرفة الأساسية غير موجودة في قاعدة البيانات.');
-      if (roomRow['is_locked'] == true) throw Exception('الغرفة مقفولة؛ فتح الدخول من إعدادات الغرفة مطلوب.');
+      var roomPassword = '';
+      final signedInUser = client.auth.currentUser;
+      final roomOwner = roomRow['owner_id'] == signedInUser?.id;
+      if (roomRow['is_locked'] == true && !roomOwner) {
+        final passwordController = TextEditingController();
+        final enteredPassword = await showDialog<String>(
+          context: context,
+          barrierDismissible: false,
+          builder: (dialogContext) => AlertDialog(
+            backgroundColor: _panel,
+            title: const Text('🔒 الغرفة مقفولة'),
+            content: TextField(
+              controller: passwordController,
+              keyboardType: TextInputType.number,
+              maxLength: 3,
+              decoration: const InputDecoration(labelText: 'كلمة المرور من 3 أرقام'),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+              FilledButton(onPressed: () => Navigator.pop(dialogContext, passwordController.text), child: const Text('دخول')),
+            ],
+          ),
+        );
+        passwordController.dispose();
+        if (enteredPassword == null) throw Exception('تم إلغاء دخول الغرفة.');
+        if (enteredPassword.length != 3 || int.tryParse(enteredPassword) == null) {
+          throw Exception('كلمة المرور لازم تكون 3 أرقام.');
+        }
+        roomPassword = enteredPassword;
+      }
       final tokenResult = await client.functions.invoke('livekit-token',
-          body: {'roomName': _liveKitRoomId, 'roomPassword': ''});
+          body: {'roomName': _liveKitRoomId, 'roomPassword': roomPassword});
       final data = tokenResult.data;
       if (data is! Map || data['serverUrl'] == null || data['participantToken'] == null) {
         throw Exception('سيرفر LiveKit لم يرجع بيانات اتصال صالحة.');
