@@ -967,7 +967,6 @@ class _RoomScreenState extends State<RoomScreen> {
                         } else if (name == 'Visual Effect') {
                           _openVisualEffects();
                         } else if (name == 'Music') {
-                          Navigator.pop(sheetContext);
                           _openMusicPanel();
                         } else if (name == 'Game Center') {
                           _openRoulette();
