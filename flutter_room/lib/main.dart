@@ -184,37 +184,76 @@ class _RoomScreenState extends State<RoomScreen> {
     await showModalBottomSheet<void>(context: context, isScrollControlled: true,
       backgroundColor: _panel, shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (ctx) => SafeArea(child: StatefulBuilder(builder: (ctx, refresh) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('إعدادات الغرفة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 18),
-          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.mic, color: _purple),
-            title: const Text('عدد مقاعد المايك'), subtitle: Text('$seatCount مقعد'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => showSeatModeSheet()),
+      builder: (ctx) => SafeArea(child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 22),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [const Spacer(), const Text('إعدادات الغرفة',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            const Spacer(), IconButton(onPressed: () => Navigator.pop(ctx),
+              icon: const Icon(Icons.close))]),
+          const SizedBox(height: 10),
+          Center(child: Container(width: 108, height: 108,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: _purple, width: 2),
+              gradient: const LinearGradient(colors: [Color(0xFF54347C), Color(0xFF241633)])),
+            child: const Icon(Icons.meeting_room_rounded, size: 48, color: Colors.white70))),
+          const SizedBox(height: 16),
+          _roomSettingLabel('اسم الغرفة'),
+          _roomSettingValue(title, Icons.edit_outlined,
+            () { Navigator.pop(ctx); showRoomNameSheet(); }),
+          const SizedBox(height: 12),
+          _roomSettingLabel('رسالة ترحيب الغرفة'),
+          _roomSettingValue('اضغط لإضافة أو تعديل رسالة الترحيب',
+            Icons.edit_outlined, () { Navigator.pop(ctx); showWelcomeMessageSheet(); }),
+          const SizedBox(height: 12),
+          _roomSettingLabel('كلمة مرور الغرفة'),
+          _roomSettingValue(locked ? 'الغرفة مقفولة •••' : 'الغرفة مفتوحة',
+            Icons.edit_outlined, () { Navigator.pop(ctx); showChangeRoomPasscodeSheet(); }),
+          const SizedBox(height: 16),
+          _roomSettingRow('وضع المقاعد', '$seatCount مقعد', Icons.mic,
+            () { Navigator.pop(ctx); showSeatModeSheet(); }),
           const Divider(color: Color(0x554F3470)),
-          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.waving_hand_outlined, color: _purple),
-            title: const Text('رسالة ترحيب الغرفة'),
-            subtitle: const Text('تعديل الرسالة التي تظهر للداخلين'),
-            onTap: () { Navigator.pop(ctx); showWelcomeMessageSheet(); }),
+          _roomSettingRow('قائمة المحظورين', 'إدارة الحظر للمالك فقط',
+            Icons.block_outlined, () {
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                content: Text('قائمة المحظورين لم يتم ربطها بقاعدة البيانات بعد.')));
+            }),
           const Divider(color: Color(0x554F3470)),
-          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.lock_reset, color: _purple),
-            title: const Text('تغيير كلمة مرور الغرفة'),
-            subtitle: const Text('كلمة مرور من 3 أرقام — للمالك فقط'),
-            onTap: () { Navigator.pop(ctx); showChangeRoomPasscodeSheet(); }),
+          _roomSettingRow('إغلاق الغرفة', 'إغلاق/فتح الغرفة غير مربوط بعد',
+            Icons.lock_outline, () {
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                content: Text('إجراء إغلاق الغرفة يحتاج ربطًا آمنًا بصلاحية المالك.')));
+            }),
           const Divider(color: Color(0x554F3470)),
-          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.image_outlined, color: _muted),
-            title: const Text('تغيير خلفية الغرفة'), subtitle: const Text('إعداد الخلفيات لم يُربط بعد'),
-            onTap: () { Navigator.pop(ctx); ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('هنضيف تغيير الخلفية بعد ربط ملفات الخلفيات.'))); }),
-          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.block_outlined, color: _muted),
-            title: const Text('قائمة المحظورين'), subtitle: const Text('إدارة الحظر للمالك فقط — الربط لم يُضف بعد'),
-            onTap: () { Navigator.pop(ctx); ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('قائمة الحظر لم تُربط بعد. صلاحية الحظر للمالك فقط.'))); }),
+          _roomSettingRow('تغيير خلفية الغرفة', 'اختيار خلفية', Icons.wallpaper_outlined, () {
+            Navigator.pop(ctx);
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('رفع واختيار خلفية الغرفة لم يُربط بعد.')));
+          }),
         ]),
-      ))));
+      )),
+    );
   }
+
+  Widget _roomSettingLabel(String label) => Padding(
+    padding: const EdgeInsetsDirectional.only(start: 4, bottom: 6),
+    child: Text(label, style: const TextStyle(color: _muted, fontSize: 12)));
+
+  Widget _roomSettingValue(String value, IconData icon, VoidCallback onTap) =>
+    InkWell(onTap: onTap, borderRadius: BorderRadius.circular(12),
+      child: Container(width: double.infinity, padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(color: const Color(0xFF302344),
+          borderRadius: BorderRadius.circular(12)),
+        child: Row(children: [Expanded(child: Text(value, maxLines: 2,
+          overflow: TextOverflow.ellipsis)), Icon(icon, color: _muted, size: 19)])));
+
+  Widget _roomSettingRow(String label, String detail, IconData icon, VoidCallback onTap) =>
+    ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+      leading: Icon(icon, color: _muted), title: Text(label),
+      subtitle: Text(detail, style: const TextStyle(color: _muted, fontSize: 12)),
+      trailing: const Icon(Icons.chevron_right), onTap: onTap);
 
   Future<void> showWelcomeMessageSheet() async {
     final client = Supabase.instance.client;
