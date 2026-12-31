@@ -915,7 +915,7 @@ class _RoomScreenState extends State<RoomScreen> {
   Timer? _giftNoticeTimer;
   Room? room;
   void Function()? events;
-  bool connecting = true, connected = false, micAllowed = false, micOn = false, micBusy = false, locked = false;
+  bool connecting = true, connected = false, micAllowed = false, micOn = false, micBusy = false, locked = false, isManager = false, isOwner = false;
   int seatCount = 20;
   String title = '𝑺𝒆𝑴𝒐 Management', description = 'غرفة صوتية عالمية';
   String? error;
@@ -1006,6 +1006,7 @@ class _RoomScreenState extends State<RoomScreen> {
         }).subscribe();
       setState(() {
         room = liveRoom; connected = true; connecting = false; micAllowed = data['microphoneAllowed'] == true;
+        isManager = data['isManager'] == true; isOwner = data['isOwner'] == true;
         title = (settings['title'] as String?)?.trim().isNotEmpty == true ? settings['title'] as String : title;
         description = (settings['description'] as String?) ?? description; locked = isLocked;
         final n = settings['mic_seat_count']; seatCount = n is num ? n.toInt().clamp(1, 30).toInt() : 20;
@@ -1470,6 +1471,59 @@ class _RoomScreenState extends State<RoomScreen> {
     } catch (e) { if (mounted) setState(() => error = 'تعذر تغيير حالة المايك: $e'); }
     finally { if (mounted) setState(() => micBusy = false); }
   }
+
+  Future<Map<String, dynamic>> _callMicControl(Map<String, dynamic> payload) async {
+    final response = await Supabase.instance.client.functions.invoke(
+      'mic-control',
+      body: {'roomName': _roomId, ...payload},
+    );
+    final data = response.data;
+    if (data is! Map || data['ok'] != true) {
+      throw Exception(data is Map
+          ? (data['error'] ?? 'لم يتم تنفيذ أمر المايك.')
+          : 'استجابة غير صالحة من الخادم.');
+    }
+    return Map<String, dynamic>.from(data);
+  }
+
+  Future<void> _manageSeatAction({
+    required String action,
+    required dynamic target,
+    required int seatNumber,
+  }) async {
+    if (target == null || target.identity == room?.localParticipant?.identity) return;
+    if (!isManager) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('الأمر ده متاح للمالك أو الأدمن فقط.')),
+      );
+      return;
+    }
+    try {
+      final result = await _callMicControl({
+        'action': action,
+        'targetIdentity': target.identity.toString(),
+        if (action == 'set_seat_mute') 'seatNumber': seatNumber,
+        if (action == 'set_seat_mute') 'muted': true,
+      });
+      if (!mounted) return;
+      final message = action == 'approve'
+          ? 'تم إرسال دعوة المايك للعضو.'
+          : action == 'revoke'
+              ? 'تم تنزيل العضو من صلاحية المايك.'
+              : 'تم كتم المايك.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      if (result['online'] == false && action == 'approve') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('العضو غير متصل حاليًا؛ لم تصل الدعوة الآن.')),
+        );
+      }
+      if (mounted) setState(() {});
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تنفيذ الأمر: $e')),
+      );
+    }
+  }
   Widget setting(String label, String value) => Padding(padding: const EdgeInsets.symmetric(vertical: 5),
     child: Row(children: [Expanded(child: Text(value, textAlign: TextAlign.left)), const SizedBox(width: 10), Text(label, style: const TextStyle(color: _muted))]));
   void showSettings() => showDialog<void>(context: context, builder: (ctx) => AlertDialog(
@@ -1608,37 +1662,33 @@ class _RoomScreenState extends State<RoomScreen> {
               _seatActionButton(
                 icon: Icons.mic_off_rounded,
                 label: 'Mute',
-                enabled: isMine && connected && !micBusy,
+                enabled: target != null && (isMine ? connected && !micBusy : isManager),
                 onTap: () async {
                   Navigator.pop(sheetContext);
-                  if (isMine && micOn) await toggleMic();
-                  else if (isMine && mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('المايك مكتوم بالفعل.')),
-                    );
+                  if (isMine) {
+                    if (micOn) await toggleMic();
+                    return;
                   }
+                  await _manageSeatAction(
+                    action: 'set_seat_mute', target: target, seatNumber: index + 1);
                 },
               ),
               _seatActionButton(
                 icon: Icons.mail_outline_rounded,
                 label: 'Invite',
-                enabled: target != null && !isMine,
+                enabled: target != null && !isMine && isManager,
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('إرسال دعوة إلى $targetName يحتاج ربط صلاحيات الدعوة بالخادم.')),
-                  );
+                  _manageSeatAction(action: 'approve', target: target, seatNumber: index + 1);
                 },
               ),
               _seatActionButton(
                 icon: Icons.person_remove_alt_1_rounded,
                 label: 'Down',
-                enabled: target != null && !isMine,
+                enabled: target != null && !isMine && isManager,
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('تنزيل $targetName يحتاج صلاحية إدارة المايك من الخادم.')),
-                  );
+                  _manageSeatAction(action: 'revoke', target: target, seatNumber: index + 1);
                 },
               ),
             ],
@@ -1686,8 +1736,6 @@ class _RoomScreenState extends State<RoomScreen> {
   @override
   Widget build(BuildContext context) {
     final count = participants.length;
-    final hostName = room?.localParticipant?.name.toString().trim();
-    final shownHostName = (hostName == null || hostName.isEmpty) ? 'SeMo Host' : hostName;
     return Scaffold(
       backgroundColor: _bg,
       body: Stack(
