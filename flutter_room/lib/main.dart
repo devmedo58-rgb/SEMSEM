@@ -210,13 +210,288 @@ class _RoomScreenState extends State<RoomScreen> {
   bool _liveKitConnected = false;
   bool _microphoneAllowed = false;
   bool _connecting = true;
+  Timer? _roomRefreshTimer;
+  bool _refreshingRoom = false;
+  bool _isOwner = false;
+  bool _isManager = false;
+  bool _micOpenForAll = false;
+  String? _myIdentity;
+  String _myDisplayName = 'عضو';
+  int _memberCount = 0;
+  int _xcoins = 0;
+  int _diamonds = 0;
+  String? _giftRecipientId;
+  final Map<int, String> _seatNames = {};
+  List<Map<String, dynamic>> _members = [];
+  List<Map<String, dynamic>> _chatItems = [];
+  final TextEditingController _chatController = TextEditingController();
+
+  Future<Map<String, dynamic>> _invokeMic(String action, [Map<String, dynamic> extra = const {}]) async {
+    final result = await Supabase.instance.client.functions.invoke(
+      'mic-control', body: {'roomName': _liveKitRoomId, 'action': action, ...extra});
+    if (result.data is Map) {
+      final data = Map<String, dynamic>.from(result.data as Map);
+      if (data['error'] != null) throw Exception(data['error'].toString());
+      return data;
+    }
+    throw Exception('استجابة إدارة المايك غير مفهومة');
+  }
+
+  Future<Map<String, dynamic>> _invokeWallet(String action, [Map<String, dynamic> extra = const {}]) async {
+    final result = await Supabase.instance.client.functions.invoke(
+      'room-wallet', body: {'roomName': _liveKitRoomId, 'action': action, ...extra});
+    if (result.data is Map) {
+      final data = Map<String, dynamic>.from(result.data as Map);
+      if (data['error'] != null) throw Exception(data['error'].toString());
+      return data;
+    }
+    throw Exception('استجابة المحفظة غير مفهومة');
+  }
+
+  Future<void> _loadWallet() async {
+    try {
+      final data = await _invokeWallet('balance');
+      if (!mounted) return;
+      setState(() {
+        _xcoins = (data['balance'] as num?)?.toInt() ?? 0;
+        _diamonds = (data['diamonds'] as num?)?.toInt() ?? 0;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر تحميل المحفظة: $e');
+    }
+  }
+
+  Future<void> _loadRoomChat() async {
+    try {
+      final data = await _invokeWallet('room_chat_history');
+      final raw = data['events'];
+      if (!mounted || raw is! List) return;
+      setState(() => _chatItems = raw.whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e)).toList());
+    } catch (_) {}
+  }
+
+  Future<void> _sendRoomMessage() async {
+    final text = _chatController.text.trim();
+    final room = _liveKitRoom;
+    final identity = _myIdentity;
+    if (text.isEmpty || room == null || identity == null) return;
+    final sid = room.localParticipant.sid;
+    if (sid == null || sid.isEmpty) {
+      setState(() => _notice = 'اتصال الغرفة غير جاهز لإرسال الرسائل.');
+      return;
+    }
+    try {
+      await _invokeWallet('room_chat_log', {
+        'eventType': 'message', 'actorId': identity, 'actorName': _myDisplayName,
+        'message': text, 'participantSid': sid,
+        'eventKey': 'message:$identity:${DateTime.now().microsecondsSinceEpoch}',
+      });
+      _chatController.clear();
+      await _loadRoomChat();
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر إرسال الرسالة: $e');
+    }
+  }
+
+  Future<void> _sendRoomGift(String giftName) async {
+    final recipientId = _giftRecipientId;
+    if (recipientId == null || recipientId.isEmpty) {
+      setState(() => _notice = 'اختار عضو موجود في الغرفة الأول.');
+      return;
+    }
+    try {
+      final giftId = '${_myIdentity ?? 'user'}-${DateTime.now().microsecondsSinceEpoch}';
+      await _invokeWallet('gift', {
+        'giftId': giftId, 'giftName': giftName, 'recipientIdentity': recipientId,
+      });
+      await _loadWallet();
+      if (mounted) setState(() {
+        _showGifts = false;
+        _notice = 'تم إرسال $giftName بنجاح 🎁';
+      });
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر إرسال الهدية: $e');
+    }
+  }
+
+  Future<void> _refreshRoomState() async {
+    if (_refreshingRoom || !_liveKitConnected || _liveKitRoom == null) return;
+    _refreshingRoom = true;
+    try {
+      final client = Supabase.instance.client;
+      final status = await _invokeMic('my_status');
+      final approvedRows = await client.from('room_mic_requests')
+          .select('user_id,display_name,seat_number,status')
+          .eq('room_id', _liveKitRoomId).eq('status', 'approved');
+      final room = _liveKitRoom!;
+      final participants = <dynamic>[room.localParticipant, ...room.remoteParticipants.values];
+      final ids = participants.map((p) => p.identity.toString()).toSet().toList();
+      final profileRows = ids.isEmpty ? <dynamic>[] : await client.from('semsema_public_profiles')
+          .select('id,display_name,avatar_url').inFilter('id', ids);
+      final profiles = <String, Map<String, dynamic>>{};
+      for (final row in profileRows) {
+        final item = Map<String, dynamic>.from(row as Map);
+        profiles[item['id'].toString()] = item;
+      }
+      final members = <Map<String, dynamic>>[];
+      for (final participant in participants) {
+        final id = participant.identity.toString();
+        final profile = profiles[id] ?? const <String, dynamic>{};
+        members.add({'id': id, 'name': (profile['display_name'] ?? participant.name ?? 'عضو').toString(),
+          'avatar': profile['avatar_url']});
+      }
+      final names = <int, String>{};
+      for (final row in approvedRows) {
+        final id = row['user_id']?.toString();
+        final value = row['seat_number'];
+        if (id == null || value is! num || !ids.contains(id)) continue;
+        final seat = value.toInt();
+        if (seat < 1 || seat > 30 || names.containsKey(seat)) continue;
+        String label = row['display_name']?.toString() ?? 'عضو';
+        for (final member in members) { if (member['id'] == id) { label = member['name'].toString(); break; } }
+        names[seat] = label;
+      }
+      if (!mounted) return;
+      setState(() {
+        _isManager = status['isManager'] == true;
+        _micOpenForAll = status['micOpenForAll'] == true;
+        _microphoneAllowed = status['microphoneAllowed'] == true;
+        _seatCount = (status['micSeatCount'] as num?)?.toInt() ?? _seatCount;
+        _members = members;
+        _memberCount = members.length;
+        _seatNames..clear()..addAll(names);
+        _occupied..clear()..addAll(names.keys);
+        _mySeat = null;
+        for (final entry in names.entries) {
+          if (members.any((m) => m['id'] == _myIdentity && m['name'] == entry.value)) {
+            _mySeat = entry.key;
+          }
+        }
+        if (_giftRecipientId == null || !members.any((m) => m['id'] == _giftRecipientId)) {
+          _giftRecipientId = members.where((m) => m['id'] != _myIdentity).isEmpty
+              ? null : members.firstWhere((m) => m['id'] != _myIdentity)['id'].toString();
+        }
+      });
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر تحديث أعضاء الغرفة: $e');
+    } finally {
+      _refreshingRoom = false;
+    }
+  }
+
+  Future<void> _requestMicSeat(int seat) async {
+    if (_roomLocked) { setState(() => _notice = 'الغرفة مقفولة حالياً 🔒'); return; }
+    final room = _liveKitRoom;
+    if (room == null || !_liveKitConnected) { setState(() => _notice = 'استنى لحد ما الاتصال يكتمل.'); return; }
+    try {
+      if (_isManager || _micOpenForAll || _microphoneAllowed) {
+        await room.localParticipant.setMicrophoneEnabled(true);
+        if (!mounted) return;
+        setState(() {
+          _muted = false; _mySeat = seat; _occupied.add(seat);
+          _seatNames[seat] = _myDisplayName;
+          _notice = 'المايك مفتوح. تم اختيار المقعد $seat على جهازك.';
+        });
+      } else {
+        await _invokeMic('request', {'displayName': _myDisplayName, 'seatNumber': seat});
+        if (mounted) setState(() => _notice = 'طلب المايك اتبعت للإدارة، استنى الموافقة 💜');
+      }
+      await _refreshRoomState();
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر طلب المايك: $e');
+    }
+  }
+
+  Future<void> _toggleAllMics() async {
+    try {
+      final data = await _invokeMic('set_open', {'open': !_micOpenForAll});
+      if (!mounted) return;
+      setState(() {
+        _micOpenForAll = data['open'] == true;
+        _notice = _micOpenForAll ? 'تم فتح المايكات للجميع 🎙️' : 'تم قفل المايكات للجميع 🔒';
+      });
+      await _refreshRoomState();
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر تغيير صلاحية المايك: $e');
+    }
+  }
+
+  Future<void> _showMicRequests() async {
+    try {
+      final data = await _invokeMic('list_requests');
+      final requests = (data['requests'] as List? ?? [])
+          .whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      if (!mounted) return;
+      await showModalBottomSheet<void>(
+        context: context, backgroundColor: _panel, showDragHandle: true,
+        builder: (sheetContext) => SafeArea(
+          child: requests.isEmpty
+              ? const Padding(padding: EdgeInsets.all(24), child: Text('لا توجد طلبات مايك معلقة.', textAlign: TextAlign.center))
+              : ListView.builder(
+                  shrinkWrap: true, itemCount: requests.length,
+                  itemBuilder: (_, index) {
+                    final req = requests[index];
+                    final id = req['user_id'].toString();
+                    return ListTile(
+                      title: Text('${req['display_name'] ?? id} • مقعد ${req['seat_number'] ?? '—'}'),
+                      trailing: Wrap(children: [
+                        IconButton(icon: const Icon(Icons.check_circle, color: Colors.green), onPressed: () async {
+                          try { await _invokeMic('approve', {'targetIdentity': id});
+                            if (sheetContext.mounted) Navigator.pop(sheetContext); await _refreshRoomState();
+                          } catch (e) { if (mounted) setState(() => _notice = 'تعذرت الموافقة: $e'); }
+                        }),
+                        IconButton(icon: const Icon(Icons.cancel, color: Colors.redAccent), onPressed: () async {
+                          try { await _invokeMic('reject', {'targetIdentity': id});
+                            if (sheetContext.mounted) Navigator.pop(sheetContext); await _refreshRoomState();
+                          } catch (e) { if (mounted) setState(() => _notice = 'تعذر الرفض: $e'); }
+                        }),
+                      ]),
+                    );
+                  },
+                ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'طلبات المايك للمالك والأدمن فقط: $e');
+    }
+  }
+
+  Future<void> _setRoomLock() async {
+    if (!_isOwner) { setState(() => _notice = 'قفل وفتح الغرفة من صلاحية المالك فقط.'); return; }
+    if (_roomLocked) {
+      try { await _invokeMic('set_room_lock', {'locked': false});
+        if (mounted) setState(() { _roomLocked = false; _notice = 'تم فتح الغرفة.'; });
+      } catch (e) { if (mounted) setState(() => _notice = 'تعذر فتح الغرفة: $e'); }
+      return;
+    }
+    final controller = TextEditingController();
+    final password = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _panel, title: const Text('قفل الغرفة'),
+        content: TextField(controller: controller, keyboardType: TextInputType.number, maxLength: 3,
+          decoration: const InputDecoration(labelText: 'كلمة مرور من 3 أرقام')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text), child: const Text('قفل')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (password == null) return;
+    try { await _invokeMic('set_room_lock', {'locked': true, 'password': password});
+      if (mounted) setState(() { _roomLocked = true; _notice = 'تم قفل الغرفة بكلمة المرور.'; });
+    } catch (e) { if (mounted) setState(() => _notice = 'تعذر قفل الغرفة: $e'); }
+  }
 
   Future<void> _connectLiveKit() async {
     try {
       final client = Supabase.instance.client;
       if (client.auth.currentSession == null) throw Exception('انتهت الجلسة. سجّل الدخول مرة أخرى.');
       final roomRow = await client.from('rooms')
-          .select('title,is_locked').eq('room_id', _liveKitRoomId).maybeSingle();
+          .select('title,is_locked,owner_id,mic_open_for_all,mic_seat_count')
+          .eq('room_id', _liveKitRoomId).maybeSingle();
       if (roomRow == null) throw Exception('الغرفة الأساسية غير موجودة في قاعدة البيانات.');
       if (roomRow['is_locked'] == true) throw Exception('الغرفة مقفولة؛ فتح الدخول من إعدادات الغرفة مطلوب.');
       final tokenResult = await client.functions.invoke('livekit-token',
@@ -232,13 +507,31 @@ class _RoomScreenState extends State<RoomScreen> {
         roomOptions: const RoomOptions(adaptiveStream: true, dynacast: true),
       );
       if (!mounted) { await room.disconnect(); return; }
+      final user = client.auth.currentUser;
+      final profile = user == null ? null : await client.from('semsema_public_profiles')
+          .select('display_name').eq('id', user.id).maybeSingle();
       setState(() {
         _liveKitRoom = room;
         _liveKitConnected = true;
+        _myIdentity = user?.id;
+        _isOwner = roomRow['owner_id'] == user?.id;
+        _isManager = data['isManager'] == true;
+        _micOpenForAll = data['micOpenForAll'] == true;
         _microphoneAllowed = data['microphoneAllowed'] == true;
+        _seatCount = (roomRow['mic_seat_count'] as num?)?.toInt() ?? _seatCount;
+        _myDisplayName = (profile?['display_name'] as String?)?.trim().isNotEmpty == true
+            ? (profile!['display_name'] as String).trim() : 'عضو';
         _connecting = false;
         _roomName = (roomRow['title'] as String?) ?? _roomName;
         _notice = 'متصل بالغرفة الحقيقية عبر LiveKit';
+      });
+      await _loadWallet();
+      await _refreshRoomState();
+      await _loadRoomChat();
+      _roomRefreshTimer?.cancel();
+      _roomRefreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+        _refreshRoomState();
+        _loadRoomChat();
       });
     } catch (e) {
       if (!mounted) return;
@@ -273,6 +566,8 @@ class _RoomScreenState extends State<RoomScreen> {
 
   @override
   void dispose() {
+    _roomRefreshTimer?.cancel();
+    _chatController.dispose();
     _liveKitRoom?.disconnect();
     super.dispose();
   }
@@ -342,11 +637,18 @@ class _RoomScreenState extends State<RoomScreen> {
       ),
     );
     if (!mounted || count == null) return;
-    setState(() {
-      _seatCount = count;
-      _occupied.removeWhere((seat) => seat > count);
-      if (_mySeat != null && _mySeat! > count) _mySeat = null;
-    });
+    try {
+      await _invokeMic('set_mic_seat_count', {'micSeatCount': count});
+      setState(() {
+        _seatCount = count;
+        _occupied.removeWhere((seat) => seat > count);
+        _seatNames.removeWhere((seat, _) => seat > count);
+        if (_mySeat != null && _mySeat! > count) _mySeat = null;
+        _notice = 'تم حفظ عدد المايكات: $count';
+      });
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تغيير عدد المايكات للمالك فقط: $e');
+    }
   }
 
   void _openRoomTools() {
@@ -598,43 +900,22 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   void _openSeat(int seat) {
+    final name = _seatNames[seat];
     showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: _panel,
-      showDragHandle: true,
+      context: context, backgroundColor: _panel, showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('المايك رقم $seat', textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 16),
-              if (_occupied.contains(seat))
-                _sheetAction(Icons.person, 'عرض الملف الشخصي', () {
-                  Navigator.pop(sheetContext);
-                  setState(() => _notice = 'تم اختيار المايك رقم $seat');
-                })
-              else if (_roomLocked)
-                _sheetAction(Icons.lock, 'الغرفة مقفولة حالياً', () {
-                  Navigator.pop(sheetContext);
-                  setState(() => _notice = 'الغرفة مقفولة، لا يمكن طلب المايك حالياً');
-                })
-              else
-                _sheetAction(Icons.mic, 'اطلب المايك', () {
-                  Navigator.pop(sheetContext);
-                  setState(() {
-                    _occupied.add(seat);
-                    _mySeat = seat;
-                    _muted = false;
-                    _notice = 'أنت الآن على المايك رقم $seat';
-                  });
-                }),
-              _sheetAction(Icons.close, 'إغلاق', () => Navigator.pop(sheetContext)),
-            ],
-          ),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(name == null ? 'المايك رقم $seat • فارغ' : 'المايك رقم $seat • $name',
+              textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 14),
+            if (name == null)
+              _sheetAction(Icons.mic, 'اطلب المايك', () { Navigator.pop(sheetContext); _requestMicSeat(seat); })
+            else
+              _sheetAction(Icons.person, 'عرض العضو', () { Navigator.pop(sheetContext); setState(() => _notice = 'العضو: $name'); }),
+            _sheetAction(Icons.close, 'إغلاق', () => Navigator.pop(sheetContext)),
+          ]),
         ),
       ),
     );
@@ -766,7 +1047,7 @@ class _RoomScreenState extends State<RoomScreen> {
             ],
             const Icon(Icons.people_alt_outlined, color: _mutedColor, size: 17),
             const SizedBox(width: 5),
-            Text(_connecting ? 'اتصال...' : (_liveKitConnected ? 'متصل • ${_occupied.length}/$_seatCount' : 'غير متصل'), style: const TextStyle(color: _mutedColor, fontSize: 10)),
+            Text(_connecting ? 'اتصال...' : (_liveKitConnected ? 'متصل • $_memberCount عضو • ${_occupied.length}/$_seatCount مايك' : 'غير متصل'), style: const TextStyle(color: _mutedColor, fontSize: 10)),
           ],
         ),
       );
@@ -825,7 +1106,7 @@ class _RoomScreenState extends State<RoomScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    occupied ? (mine ? 'أنت' : 'عضو $seat') : 'فارغ',
+                    occupied ? (_seatNames[seat] ?? (mine ? 'أنت' : 'عضو $seat')) : 'فارغ',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 9,
