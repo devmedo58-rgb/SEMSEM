@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:livekit_client/livekit_client.dart' hide ConnectionState;
+import 'package:file_picker/file_picker.dart';
+import 'package:just_audio/just_audio.dart';
 
 const _supabaseUrl = 'https://phjqluxvybldyfeqekaw.supabase.co';
 const _supabasePublishableKey = 'sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK';
@@ -230,6 +232,11 @@ class _RoomScreenState extends State<RoomScreen> {
   List<Map<String, dynamic>> _members = [];
   List<Map<String, dynamic>> _chatItems = [];
   final TextEditingController _chatController = TextEditingController();
+  final AudioPlayer _musicPlayer = AudioPlayer();
+  List<Map<String, dynamic>> _musicTracks = [];
+  int _musicIndex = 0;
+  bool _musicLoading = false;
+  double _musicVolume = 0.7;
 
   String _newUuid() {
     final random = Random.secure();
@@ -770,6 +777,7 @@ class _RoomScreenState extends State<RoomScreen> {
       await _loadWallet();
       await _refreshRoomState();
       await _loadRoomChat();
+      await _loadMusicPlaylist();
       _roomRefreshTimer?.cancel();
       _roomRefreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
         _refreshRoomState();
@@ -809,6 +817,7 @@ class _RoomScreenState extends State<RoomScreen> {
   @override
   void dispose() {
     _roomRefreshTimer?.cancel();
+    unawaited(_musicPlayer.dispose());
     _roomEventsUnsubscribe?.call();
     _chatController.dispose();
     _liveKitRoom?.disconnect();
@@ -958,7 +967,8 @@ class _RoomScreenState extends State<RoomScreen> {
                         } else if (name == 'Visual Effect') {
                           _openVisualEffects();
                         } else if (name == 'Music') {
-                          _showFeature(name, 'لوحة الموسيقى التجريبية');
+                          Navigator.pop(sheetContext);
+                          _openMusicPanel();
                         } else if (name == 'Game Center') {
                           _openRoulette();
                         } else if (name == 'Red Envelope') {
@@ -1039,6 +1049,162 @@ class _RoomScreenState extends State<RoomScreen> {
             onChanged: (v) => setState(() => _showGiftEffects = v)),
           const SizedBox(height: 12),
         ]),
+      ),
+    );
+  }
+
+
+  Future<void> _loadMusicPlaylist() async {
+    try {
+      final userId = Supabase.instance.client.auth.currentUser?.id;
+      if (userId == null) return;
+      final row = await Supabase.instance.client.from('room_music_playlists')
+          .select('tracks,current_index,volume')
+          .eq('room_id', _liveKitRoomId).eq('user_id', userId).maybeSingle();
+      final raw = row?['tracks'];
+      final tracks = raw is List ? raw.whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .where((e) => e['url'] is String && e['title'] is String).toList() : <Map<String, dynamic>>[];
+      if (!mounted) return;
+      setState(() {
+        _musicTracks = tracks.take(60).toList();
+        _musicIndex = _musicTracks.isEmpty ? 0 :
+            ((row?['current_index'] as num?)?.toInt() ?? 0).clamp(0, _musicTracks.length - 1);
+        _musicVolume = ((row?['volume'] as num?)?.toDouble() ?? 0.7).clamp(0.0, 1.0);
+      });
+      await _musicPlayer.setVolume(_musicVolume);
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر تحميل قائمة الموسيقى: $e');
+    }
+  }
+
+  Future<void> _saveMusicPlaylist() async {
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (userId == null) throw Exception('سجّل الدخول أولاً');
+    await Supabase.instance.client.from('room_music_playlists').upsert({
+      'room_id': _liveKitRoomId, 'user_id': userId, 'tracks': _musicTracks,
+      'current_index': _musicIndex, 'volume': _musicVolume,
+      'updated_by': userId, 'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }, onConflict: 'room_id,user_id');
+  }
+
+  Future<void> _addMusicTracks() async {
+    if (!_isOwner && !_isManager) {
+      setState(() => _notice = 'إضافة الأغاني متاحة للمالك والأدمن فقط.');
+      return;
+    }
+    try {
+      final picked = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['mp3', 'm4a', 'aac', 'ogg', 'wav', 'webm'],
+        allowMultiple: true, withData: true,
+      );
+      if (picked == null || picked.files.isEmpty) return;
+      if (_musicTracks.length + picked.files.length > 60) {
+        setState(() => _notice = 'الحد الأقصى 60 أغنية في القائمة.');
+        return;
+      }
+      setState(() { _musicLoading = true; _notice = 'جاري رفع ملفات الموسيقى...'; });
+      final storage = Supabase.instance.client.storage.from('room-music');
+      final added = <Map<String, dynamic>>[];
+      for (var i = 0; i < picked.files.length; i++) {
+        final file = picked.files[i];
+        final bytes = file.bytes;
+        if (bytes == null) throw Exception('تعذر قراءة الملف \${file.name}');
+        if (bytes.lengthInBytes > 30 * 1024 * 1024) {
+          throw Exception('حجم \${file.name} أكبر من 30 ميجا.');
+        }
+        final safeName = file.name.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+        final path = '\$_liveKitRoomId/\${_myIdentity ?? 'user'}/\${DateTime.now().millisecondsSinceEpoch}-\$i-\$safeName';
+        await storage.uploadBinary(path, bytes,
+          fileOptions: FileOptions(contentType: file.extension == 'mp3' ? 'audio/mpeg' : 'audio/\${file.extension ?? 'mpeg'}'));
+        added.add({'title': file.name, 'url': storage.getPublicUrl(path)});
+      }
+      setState(() {
+        _musicTracks = [..._musicTracks, ...added];
+        if (_musicTracks.length == added.length) _musicIndex = 0;
+        _notice = 'تم رفع \${added.length} أغنية إلى Playlist.';
+      });
+      await _saveMusicPlaylist();
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر إضافة الموسيقى: \$e');
+    } finally {
+      if (mounted) setState(() => _musicLoading = false);
+    }
+  }
+
+  Future<void> _playMusicAt(int index) async {
+    if (_mySeat == null) {
+      setState(() => _notice = 'اطلع على المايك أولاً للتحكم في الموسيقى.');
+      return;
+    }
+    if (index < 0 || index >= _musicTracks.length) return;
+    try {
+      setState(() => _musicIndex = index);
+      await _musicPlayer.setUrl(_musicTracks[index]['url'].toString());
+      await _musicPlayer.setVolume(_musicVolume);
+      await _musicPlayer.play();
+      await _saveMusicPlaylist();
+      if (mounted) setState(() => _notice = 'تشغيل محلي: \${_musicTracks[index]['title']}');
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر تشغيل الملف الصوتي: \$e');
+    }
+  }
+
+  Future<void> _openMusicPanel() async {
+    await _loadMusicPlaylist();
+    if (!mounted) return;
+    showModalBottomSheet<void>(
+      context: context, isScrollControlled: true, backgroundColor: _panel,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(builder: (context, sheetSetState) =>
+        SafeArea(child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('🎵 Music Playlist', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            const Text('القائمة محفوظة لحسابك. التشغيل على جهازك فقط؛ بث الموسيقى لباقي أعضاء الغرفة لم يُربط بعد.',
+              textAlign: TextAlign.center, style: TextStyle(color: _mutedColor, fontSize: 11)),
+            Row(children: [
+              IconButton(onPressed: _musicTracks.isEmpty ? null : () async {
+                if (_musicPlayer.playing) { await _musicPlayer.pause(); }
+                else if (_musicPlayer.audioSource == null) { await _playMusicAt(_musicIndex); }
+                else { await _musicPlayer.play(); }
+                sheetSetState(() {});
+              }, icon: Icon(_musicPlayer.playing ? Icons.pause_circle : Icons.play_circle, size: 34, color: _pink)),
+              Expanded(child: Text(_musicTracks.isEmpty ? 'لا توجد أغاني' : _musicTracks[_musicIndex]['title'].toString(),
+                maxLines: 1, overflow: TextOverflow.ellipsis)),
+              IconButton(onPressed: _musicTracks.isEmpty ? null : () => _playMusicAt((_musicIndex + 1) % _musicTracks.length),
+                icon: const Icon(Icons.skip_next)),
+              IconButton(onPressed: _addMusicTracks, icon: const Icon(Icons.add_circle_outline, color: _pink)),
+            ]),
+            Slider(value: _musicVolume, onChanged: (v) async {
+              setState(() => _musicVolume = v);
+              await _musicPlayer.setVolume(v);
+              sheetSetState(() {});
+            }, onChangeEnd: (_) => _saveMusicPlaylist()),
+            SizedBox(height: 260, child: ListView.builder(
+              itemCount: _musicTracks.length,
+              itemBuilder: (context, index) => ListTile(
+                dense: true,
+                leading: Icon(index == _musicIndex ? Icons.equalizer : Icons.music_note, color: _pink),
+                title: Text(_musicTracks[index]['title'].toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                onTap: () async { await _playMusicAt(index); sheetSetState(() {}); },
+                trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () async {
+                  setState(() {
+                    _musicTracks.removeAt(index);
+                    if (_musicTracks.isEmpty) _musicIndex = 0;
+                    else if (_musicIndex >= _musicTracks.length) _musicIndex = _musicTracks.length - 1;
+                  });
+                  await _musicPlayer.stop();
+                  await _saveMusicPlaylist();
+                  sheetSetState(() {});
+                }),
+              ),
+            )),
+            if (_musicLoading) const LinearProgressIndicator(),
+          ]),
+        )),
       ),
     );
   }
