@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:livekit_client/livekit_client.dart' hide ConnectionState;
 
@@ -191,7 +192,12 @@ class _RoomScreenState extends State<RoomScreen> {
           ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.mic, color: _purple),
             title: const Text('عدد مقاعد المايك'), subtitle: Text('$seatCount مقعد'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => showSeatModeSheet(),
+            onTap: () => showSeatModeSheet()),
+          const Divider(color: Color(0x554F3470)),
+          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.waving_hand_outlined, color: _purple),
+            title: const Text('رسالة ترحيب الغرفة'),
+            subtitle: const Text('تعديل الرسالة التي تظهر للداخلين'),
+            onTap: () { Navigator.pop(ctx); showWelcomeMessageSheet(); }),
           const Divider(color: Color(0x554F3470)),
           ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.lock_reset, color: _purple),
             title: const Text('تغيير كلمة مرور الغرفة'),
@@ -208,6 +214,65 @@ class _RoomScreenState extends State<RoomScreen> {
               const SnackBar(content: Text('قائمة الحظر لم تُربط بعد. صلاحية الحظر للمالك فقط.'))); }),
         ]),
       ))));
+  }
+
+  Future<void> showWelcomeMessageSheet() async {
+    final client = Supabase.instance.client;
+    final controller = TextEditingController();
+    var saving = false;
+    try {
+      final row = await client.from('rooms').select('welcome_message')
+        .eq('room_id', _roomId).maybeSingle();
+      controller.text = (row?['welcome_message'] as String?) ?? '';
+    } catch (_) {
+      // Keep the editor usable; save will show the precise schema/permission error.
+    }
+    await showModalBottomSheet<void>(context: context, isScrollControlled: true,
+      backgroundColor: _panel, shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (sheetContext) => StatefulBuilder(builder: (ctx, refresh) =>
+        SafeArea(child: Padding(
+          padding: EdgeInsets.fromLTRB(16, 10, 16, 18 + MediaQuery.of(ctx).viewInsets.bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [const Spacer(), const Text('رسالة ترحيب الغرفة',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const Spacer(), IconButton(onPressed: saving ? null : () => Navigator.pop(ctx),
+                icon: const Icon(Icons.close))]),
+            const SizedBox(height: 8),
+            TextField(controller: controller, minLines: 3, maxLines: 5,
+              maxLength: 300, textAlignVertical: TextAlignVertical.top,
+              decoration: InputDecoration(hintText: 'اكتب رسالة الترحيب',
+                filled: true, fillColor: const Color(0xFF302344),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none))),
+            const SizedBox(height: 10),
+            SizedBox(width: double.infinity, child: FilledButton(
+              onPressed: saving ? null : () async {
+                final message = controller.text.trim();
+                refresh(() => saving = true);
+                try {
+                  final result = await client.from('rooms')
+                    .update({'welcome_message': message.isEmpty ? null : message})
+                    .eq('room_id', _roomId).select('room_id').maybeSingle();
+                  if (result == null) throw Exception('لم يتم حفظ الرسالة. تحقق من صلاحيات الغرفة.');
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('تم حفظ رسالة الترحيب.')));
+                } catch (e) {
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('تعذر حفظ رسالة الترحيب: $e')));
+                } finally {
+                  if (ctx.mounted) refresh(() => saving = false);
+                }
+              },
+              child: saving ? const SizedBox(width: 18, height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2)) : const Text('حفظ'),
+            )),
+          ]),
+        )),
+      ),
+    );
+    controller.dispose();
   }
 
   Future<void> showChangeRoomPasscodeSheet() async {
