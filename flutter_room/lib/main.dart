@@ -973,6 +973,21 @@ class _RoomScreenState extends State<RoomScreen> {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('وصلك دعوة للمايك 💜 اضغط Take للصعود.')),
               );
+            } else if (payload is Map && payload['type'] == 'MIC_MUTE_SYNC') {
+              // The server sends this only to the selected participant after a manager mutes them.
+              // Disable the local microphone so the UI and LiveKit publication state stay in sync.
+              unawaited(() async {
+                try {
+                  await liveRoom.localParticipant?.setMicrophoneEnabled(false);
+                  if (mounted) setState(() => micOn = false);
+                } catch (error) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('تم طلب كتم المايك لكن تعذر تحديث الجهاز: $error')),
+                    );
+                  }
+                }
+              }());
             }
           } catch (_) {}
         }
