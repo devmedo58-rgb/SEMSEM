@@ -1578,7 +1578,7 @@ class _RoomScreenState extends State<RoomScreen> {
   @override
   Widget build(BuildContext context) {
     final count = participants.length;
-    final hostName = room?.localParticipant?.name?.toString().trim();
+    final hostName = room?.localParticipant?.name.toString().trim();
     final shownHostName = (hostName == null || hostName.isEmpty) ? 'SeMo Host' : hostName;
     return Scaffold(
       backgroundColor: _bg,
