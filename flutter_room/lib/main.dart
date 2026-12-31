@@ -668,6 +668,8 @@ class _RoomScreenState extends State<RoomScreen> {
       {'icon': Icons.volume_up, 'name': _soundEnabled ? 'Sound On' : 'Sound Off'},
       {'icon': Icons.emoji_events, 'name': 'Scoreboard'},
       {'icon': Icons.notifications_active, 'name': 'Notifications'},
+      {'icon': Icons.how_to_reg, 'name': 'Mic Requests'},
+      {'icon': Icons.mic_external_on, 'name': 'Open/Close Mics'},
     ];
     showModalBottomSheet<void>(
       context: context,
@@ -722,17 +724,17 @@ class _RoomScreenState extends State<RoomScreen> {
                                 : 'تم كتم الصوت على هذا الجهاز';
                           });
                         } else if (name == 'Lock Room') {
-                          setState(() {
-                            _roomLocked = !_roomLocked;
-                            _notice = _roomLocked
-                                ? 'تم قفل الغرفة: طلبات المايك متوقفة في هذه النسخة'
-                                : 'تم فتح الغرفة: طلبات المايك متاحة';
-                          });
+                          _setRoomLock();
+                        } else if (name == 'Mic Requests') {
+                          _showMicRequests();
+                        } else if (name == 'Open/Close Mics') {
+                          _toggleAllMics();
                         } else if (name == 'Clean Text') {
                           setState(() => _notice = 'أهلاً بيكم في غرفة SeMo Chat ❤️');
-                        } else if (name == 'Scoreboard' || name == 'Kick Record' ||
-                            name == 'PK' || name == 'Notifications') {
-                          _showFeature(name, 'الواجهة موجودة، والربط بالخدمات الحقيقية في المرحلة التالية');
+                        } else if (name == 'Kick Record') {
+                          _showKickRecords();
+                        } else if (name == 'Scoreboard' || name == 'PK' || name == 'Notifications') {
+                          _showFeature(name, 'الربط الكامل لهذه الأداة ضمن دفعة الترتيب والألعاب.');
                         }
                       },
                       child: Container(
@@ -897,6 +899,31 @@ class _RoomScreenState extends State<RoomScreen> {
     controller.dispose();
     if (!mounted || value == null) return;
     setState(() => _roomPasscode = value.trim());
+  }
+
+  Future<void> _showKickRecords() async {
+    try {
+      final data = await _invokeMic('list_kick_records');
+      final rows = (data['records'] as List? ?? [])
+          .whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      if (!mounted) return;
+      await showModalBottomSheet<void>(
+        context: context, backgroundColor: _panel, showDragHandle: true,
+        builder: (context) => SafeArea(
+          child: rows.isEmpty
+              ? const Padding(padding: EdgeInsets.all(24), child: Text('لا توجد سجلات طرد.', textAlign: TextAlign.center))
+              : ListView.builder(
+                  shrinkWrap: true, itemCount: rows.length,
+                  itemBuilder: (_, i) => ListTile(
+                    title: Text('${rows[i]['kicked_name'] ?? 'عضو'}'),
+                    subtitle: Text('بواسطة: ${rows[i]['kicker_name'] ?? 'الإدارة'}'),
+                  ),
+                ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'سجلات الطرد للمالك والأدمن فقط: $e');
+    }
   }
 
   void _openSeat(int seat) {
@@ -1125,40 +1152,85 @@ class _RoomScreenState extends State<RoomScreen> {
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(15)),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
             const Icon(Icons.chat_bubble_outline, color: _pink, size: 18),
-            const SizedBox(width: 9),
-            Expanded(child: Text(_notice, textAlign: TextAlign.right,
-                style: const TextStyle(fontSize: 12, color: Color(0xFFE9DDF7)))),
-          ],
-        ),
+            const SizedBox(width: 8),
+            const Expanded(child: Text('شات الغرفة', style: TextStyle(fontWeight: FontWeight.bold))),
+            Text('${_chatItems.length} رسالة', style: const TextStyle(color: _mutedColor, fontSize: 10)),
+          ]),
+          const SizedBox(height: 8),
+          if (_chatItems.isEmpty)
+            const Text('ابدأ المحادثة مع الموجودين في الغرفة 💜',
+              textAlign: TextAlign.right, style: TextStyle(color: _mutedColor, fontSize: 11))
+          else
+            ..._chatItems.reversed.take(3).toList().reversed.map((item) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Text('${item['actor_name'] ?? 'عضو'}: ${item['message'] ?? ''}',
+                textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11, color: _mutedColor)),
+            )),
+          const SizedBox(height: 8),
+          Row(children: [
+            IconButton(onPressed: _sendRoomMessage, icon: const Icon(Icons.send_rounded, color: _pink)),
+            Expanded(child: TextField(
+              controller: _chatController, textAlign: TextAlign.right, maxLength: 180,
+              decoration: const InputDecoration(counterText: '', hintText: 'اكتب رسالة للغرفة...',
+                isDense: true, border: OutlineInputBorder()),
+              onSubmitted: (_) => _sendRoomMessage(),
+            )),
+          ]),
+          if (_notice.isNotEmpty)
+            Padding(padding: const EdgeInsets.only(top: 5),
+              child: Text(_notice, textAlign: TextAlign.right,
+                style: const TextStyle(color: _mutedColor, fontSize: 10))),
+        ]),
       );
 
   Widget _giftPanel() => Container(
         margin: const EdgeInsets.only(top: 10),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: _panel2,
-          borderRadius: BorderRadius.circular(16),
+          color: _panel2, borderRadius: BorderRadius.circular(16),
           border: Border.all(color: _purple.withOpacity(.5)),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            const Text('الهدايا', style: TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 10),
-            const Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _Gift(icon: '🌹', label: 'Rose', price: '10'),
-                _Gift(icon: '❤️', label: 'Heart', price: '20'),
-                _Gift(icon: '👑', label: 'Crown', price: '50'),
-                _Gift(icon: '⭐', label: 'Star', price: '100'),
-              ],
-            ),
-          ],
+        child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Row(children: [
+            const Expanded(child: Text('إرسال هدية', style: TextStyle(fontWeight: FontWeight.bold))),
+            Text('$_xcoins Xcoins • $_diamonds Diamonds',
+              style: const TextStyle(color: _mutedColor, fontSize: 10)),
+          ]),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            value: _giftRecipientId, isExpanded: true,
+            decoration: const InputDecoration(labelText: 'اختار العضو المستلم',
+              border: OutlineInputBorder(), isDense: true),
+            items: _members.where((m) => m['id'] != _myIdentity).map((m) =>
+              DropdownMenuItem<String>(value: m['id'].toString(),
+                child: Text(m['name'].toString(), overflow: TextOverflow.ellipsis))).toList(),
+            onChanged: (value) => setState(() => _giftRecipientId = value),
+          ),
+          const SizedBox(height: 10),
+          Wrap(alignment: WrapAlignment.spaceAround, spacing: 12, runSpacing: 10, children: [
+            _giftButton('🌹', 'Rose', 10), _giftButton('❤️', 'Heart', 20),
+            _giftButton('👑', 'Crown', 50), _giftButton('⭐', 'Star', 100),
+          ]),
+        ]),
+      );
+
+  Widget _giftButton(String icon, String name, int price) => InkWell(
+        onTap: _members.where((m) => m['id'] != _myIdentity).isEmpty
+            ? null : () => _sendRoomGift(name),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          width: 62, padding: const EdgeInsets.symmetric(vertical: 7),
+          decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: _purple.withOpacity(.35))),
+          child: Column(children: [
+            Text(icon, style: const TextStyle(fontSize: 23)),
+            Text(name, style: const TextStyle(fontSize: 10)),
+            Text('$price X', style: const TextStyle(fontSize: 9, color: _mutedColor)),
+          ]),
         ),
       );
 
@@ -1174,10 +1246,8 @@ class _RoomScreenState extends State<RoomScreen> {
             _bottomAction(Icons.mic, _muted ? 'فتح' : 'كتم', _toggleMicrophone),
             _bottomAction(Icons.card_giftcard, 'الهدايا',
                 () => setState(() => _showGifts = !_showGifts)),
-            _bottomAction(Icons.mail_outline, 'رسائل',
-                () => setState(() => _notice = 'الرسائل داخل الغرفة قريباً')),
-            _bottomAction(Icons.sports_esports, 'الألعاب',
-                () => setState(() => _notice = 'مركز الألعاب قريباً')),
+            _bottomAction(Icons.mail_outline, 'رسائل', _loadRoomChat),
+            _bottomAction(Icons.account_balance_wallet_outlined, 'المحفظة', _loadWallet),
             _bottomAction(Icons.more_horiz, 'أدوات الغرفة', _openRoomTools),
           ],
         ),
