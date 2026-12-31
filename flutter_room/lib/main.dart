@@ -1069,8 +1069,8 @@ class _RoomScreenState extends State<RoomScreen> {
       setState(() {
         _musicTracks = tracks.take(60).toList();
         _musicIndex = _musicTracks.isEmpty ? 0 :
-            ((row?['current_index'] as num?)?.toInt() ?? 0).clamp(0, _musicTracks.length - 1);
-        _musicVolume = ((row?['volume'] as num?)?.toDouble() ?? 0.7).clamp(0.0, 1.0);
+            ((row?['current_index'] as num?)?.toInt() ?? 0).clamp(0, _musicTracks.length - 1).toInt();
+        _musicVolume = ((row?['volume'] as num?)?.toDouble() ?? 0.7).clamp(0.0, 1.0).toDouble();
       });
       await _musicPlayer.setVolume(_musicVolume);
     } catch (e) {
