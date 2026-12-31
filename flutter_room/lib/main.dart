@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:livekit_client/livekit_client.dart' hide ConnectionState;
 
@@ -296,6 +297,48 @@ class _RoomScreenState extends State<RoomScreen> {
     } catch (_) {}
   }
 
+  Future<void> _shareRoom() async {
+    const link = 'https://devmedo58-rgb.github.io/SEMSEM/room.html?room=semsema-lobby';
+    await Clipboard.setData(const ClipboardData(text: link));
+    if (mounted) setState(() => _notice = 'تم نسخ رابط الغرفة للمشاركة.');
+  }
+
+  Future<void> _showMemberProfile(String identity) async {
+    try {
+      final profile = await Supabase.instance.client.from('semsema_public_profiles')
+          .select('public_id,display_name,avatar_url,bio,gender,level,charm_level,noble_level,special_id')
+          .eq('id', identity).maybeSingle();
+      if (!mounted) return;
+      if (profile == null) {
+        setState(() => _notice = 'ملف العضو غير متاح حالياً.');
+        return;
+      }
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: _panel,
+          title: Text(profile['display_name']?.toString() ?? 'عضو', textAlign: TextAlign.center),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (profile['avatar_url'] != null)
+              CircleAvatar(radius: 38, backgroundImage: NetworkImage(profile['avatar_url'].toString())),
+            const SizedBox(height: 10),
+            Text('ID: ${profile['public_id'] ?? '—'}'),
+            Text('Level: ${profile['level'] ?? 1}  •  Charm: ${profile['charm_level'] ?? 1}'),
+            Text('Noble: ${profile['noble_level'] ?? 0}'),
+            if ((profile['special_id'] ?? '').toString().isNotEmpty)
+              Text('Special ID: ${profile['special_id']}'),
+            if ((profile['bio'] ?? '').toString().isNotEmpty)
+              Padding(padding: const EdgeInsets.only(top: 8),
+                child: Text(profile['bio'].toString(), textAlign: TextAlign.center)),
+          ]),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق'))],
+        ),
+      );
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر فتح الملف الشخصي: $e');
+    }
+  }
+
   Future<void> _loadWallet() async {
     try {
       final data = await _invokeWallet('balance');
@@ -346,7 +389,7 @@ class _RoomScreenState extends State<RoomScreen> {
     }
   }
 
-  Future<void> _sendRoomGift(String giftName) async {
+  Future<void> _sendRoomGift(String giftName, int fallbackCost) async {
     final recipientId = _giftRecipientId;
     if (recipientId == null || recipientId.isEmpty) {
       setState(() => _notice = 'اختار عضو موجود في الغرفة الأول.');
@@ -354,7 +397,7 @@ class _RoomScreenState extends State<RoomScreen> {
     }
     try {
       final giftId = '${_myIdentity ?? 'user'}-${DateTime.now().microsecondsSinceEpoch}';
-      await _invokeWallet('gift', {
+      final giftResult = await _invokeWallet('gift', {
         'giftId': giftId, 'giftName': giftName, 'recipientIdentity': recipientId,
       });
       String recipientName = 'عضو';
@@ -365,6 +408,9 @@ class _RoomScreenState extends State<RoomScreen> {
         'type': 'GIFT_SENT', 'giftId': giftId, 'gift': giftName,
         'senderName': _myDisplayName, 'recipientName': recipientName,
         'recipientIdentity': recipientId,
+        'cost': giftResult['cost'] ?? fallbackCost,
+        'reward': giftResult['reward'] ?? 0,
+        'multiplier': giftResult['multiplier'] ?? 0,
       });
       await _loadWallet();
       if (mounted) setState(() {
@@ -910,7 +956,7 @@ class _RoomScreenState extends State<RoomScreen> {
                         } else if (name == 'Voice Effect') {
                           _showFeature(name, 'مؤثرات الصوت التجريبية');
                         } else if (name == 'Share') {
-                          _showFeature(name, 'مشاركة رابط الغرفة غير مربوطة بعد');
+                          _shareRoom();
                         } else if (name == 'Sound On' || name == 'Sound Off') {
                           setState(() {
                             _soundEnabled = !_soundEnabled;
@@ -1413,9 +1459,9 @@ class _RoomScreenState extends State<RoomScreen> {
                 _requestMicSeat(seat);
               })
             else ...[
-              _sheetAction(Icons.person, 'عرض العضو', () {
+              _sheetAction(Icons.person, 'عرض الملف الشخصي', () {
                 Navigator.pop(sheetContext);
-                setState(() => _notice = 'العضو: $memberName');
+                if (memberId != null) _showMemberProfile(memberId);
               }),
               if (_isManager)
                 _sheetAction(Icons.volume_off, 'كتم المقعد', () async {
@@ -1756,7 +1802,7 @@ class _RoomScreenState extends State<RoomScreen> {
 
   Widget _giftButton(String icon, String name, int price) => InkWell(
         onTap: _members.where((m) => m['id'] != _myIdentity).isEmpty
-            ? null : () => _sendRoomGift(name),
+            ? null : () => _sendRoomGift(name, price),
         borderRadius: BorderRadius.circular(12),
         child: Container(
           width: 62, padding: const EdgeInsets.symmetric(vertical: 7),
