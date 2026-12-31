@@ -1618,6 +1618,20 @@ body{background:#080411!important;background-image:radial-gradient(ellipse at 50
 }
 </style>
 
+
+<style id="semsema-preview-floating-layout-v1">
+#semsemaPreviewFloat{position:fixed;z-index:2147483000;right:16px;bottom:28px;width:72px;height:72px;display:block}
+#semsemaPreviewFloat[hidden]{display:none!important}
+#semsemaPreviewBubble{position:absolute;inset:6px;width:60px;height:60px;padding:2px;border-radius:50%;border:2px solid #d9a7ff;background:linear-gradient(145deg,#3a1758,#10051d);box-shadow:0 0 13px #b65cff99;display:grid;place-items:center;overflow:visible}
+#semsemaPreviewBubble .semsema-preview-avatar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#512779,#160923);color:#ffe3a0;font-size:17px;font-weight:900;overflow:hidden}
+#semsemaPreviewBubble .semsema-preview-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+#semsemaPreviewBubble .semsema-preview-ring{position:absolute;inset:-5px;border:3px solid transparent;border-top-color:#f4d27b;border-right-color:#bd65ff;border-radius:50%;animation:semsemaPreviewSpin 2s linear infinite;pointer-events:none}
+#semsemaPreviewBubble .semsema-preview-ring:after{content:"";position:absolute;inset:-4px;border:1px solid #d98cff66;border-radius:50%;animation:semsemaPreviewPulse 1.5s ease-in-out infinite alternate}
+#semsemaPreviewClose{position:absolute;right:-2px;top:-2px;width:21px;height:21px;padding:0;border-radius:50%;border:1px solid #c9b7d6;background:#eee;color:#555;font-size:17px;line-height:18px;box-shadow:0 2px 7px #0009}
+@keyframes semsemaPreviewSpin{to{transform:rotate(360deg)}}
+@keyframes semsemaPreviewPulse{from{transform:scale(.92);opacity:.45}to{transform:scale(1.08);opacity:1}}
+</style>
+
 </head>
 <body>
 
@@ -1741,6 +1755,7 @@ body{background:#080411!important;background-image:radial-gradient(ellipse at 50
 <div id="cannonBlast" class="cannon-blast" aria-hidden="true"><div class="cannon-blast-card"><div class="cannon-blast-icon">💥🎆</div><b id="cannonBlastTitle">المدفع ضرب!</b><span>هدايا خفيفة لكل الموجودين 🎁</span></div></div>
 
 <div class="room-exit-overlay" id="roomExitOverlay" aria-hidden="true"><section class="room-exit-card" role="dialog" aria-modal="true" aria-labelledby="roomExitTitle"><h3 id="roomExitTitle">إيه تحب تعمل؟</h3><button type="button" id="minimizeRoomAction">تصغير الغرفة ⤵</button><button type="button" class="leave-room-action" id="leaveRoomAction">مغادرة الغرفة 🚪</button><button type="button" class="cancel-room-action" id="cancelRoomExitAction">إلغاء</button></section></div>
+<div id="semsemaPreviewFloat" aria-label="الغرفة المصغرة" hidden><button id="semsemaPreviewBubble" type="button" aria-label="الرجوع إلى الغرفة"><span class="semsema-preview-ring"></span><span class="semsema-preview-avatar">DS</span></button><button id="semsemaPreviewClose" type="button" aria-label="إغلاق الغرفة المصغرة">×</button></div>
 <div class="app">
 <header class="top"><div class="brand"><button type="button" class="logo owner-profile-trigger" id="openRoomOwnerProfile" aria-label="عرض بروفايل صاحب الغرفة" title="عرض بروفايل صاحب الغرفة">DS</button><div class="brand-title"><div class="room-title-line"><b id="roomDisplayTitle">SemsemA Chat – DS</b><button type="button" id="editRoomTitleButton" class="room-title-edit" aria-label="تغيير اسم الغرفة" title="تغيير اسم الغرفة" hidden>✎</button></div><small>غرفة صوتية عالميه 🌐</small><small class="host-meta">مضيف الغرفة • DS</small></div></div><button type="button" class="round" id="topRoomRankButton" aria-label="كأس الروم والترتيب" title="كأس الروم والترتيب">🏆</button><div class="top-actions"><button type="button" class="round" id="roomExitMenuButton" aria-label="تصغير أو مغادرة الغرفة" title="تصغير أو مغادرة الغرفة">✕</button><button type="button" class="round" id="openRoomTools" aria-label="إعدادات الغرفة" title="إعدادات الغرفة">⚙</button><button type="button" class="round" id="openAdminMenu" aria-label="الإدارة" title="الإدارة">⋮</button></div></header>
 
@@ -4897,7 +4912,9 @@ const roomExitOverlay=document.getElementById("roomExitOverlay");
 document.getElementById("roomExitMenuButton")?.addEventListener("click",()=>{roomExitOverlay?.classList.add("show");roomExitOverlay?.setAttribute("aria-hidden","false");});
 document.getElementById("cancelRoomExitAction")?.addEventListener("click",()=>{roomExitOverlay?.classList.remove("show");roomExitOverlay?.setAttribute("aria-hidden","true");});
 roomExitOverlay?.addEventListener("click",event=>{if(event.target===roomExitOverlay){roomExitOverlay.classList.remove("show");roomExitOverlay.setAttribute("aria-hidden","true");}});
-document.getElementById("minimizeRoomAction")?.addEventListener("click",()=>{roomExitOverlay?.classList.remove("show");roomExitOverlay?.setAttribute("aria-hidden","true");try{if(window.parent!==window&&typeof window.parent.semsemaMinimizeRoom==="function"){window.parent.semsemaMinimizeRoom(roomName);}else if(window.parent!==window){window.parent.postMessage({type:"semsema-room-minimize",roomId:roomName},"*");}else{updateStatus("افتح الغرفة من قائمة الرومات في الصفحة الرئيسية عشان تقدر تصغّرها.");}}catch(error){console.warn("Room minimize handoff failed",error);updateStatus("تعذر تصغير الغرفة. حاول مرة تانية.");}});
+document.getElementById("minimizeRoomAction")?.addEventListener("click",()=>{roomExitOverlay?.classList.remove("show");roomExitOverlay?.setAttribute("aria-hidden","true");try{if(window.parent!==window&&typeof window.parent.semsemaMinimizeRoom==="function"){window.parent.semsemaMinimizeRoom(roomName);}else if(window.parent!==window){window.parent.postMessage({type:"semsema-room-minimize",roomId:roomName},"*");}else{const app=document.querySelector(".app"),float=document.getElementById("semsemaPreviewFloat"),avatar=document.querySelector("#openRoomOwnerProfile img"),target=document.querySelector("#semsemaPreviewBubble .semsema-preview-avatar");if(target&&avatar?.src)target.innerHTML='<img alt="" src="'+avatar.src.replace(/"/g,"&quot;")+'">';if(app)app.hidden=true;if(float)float.hidden=false;}}catch(error){console.warn("Room minimize handoff failed",error);updateStatus("تعذر تصغير الغرفة. حاول مرة تانية.");}});
+document.getElementById("semsemaPreviewBubble")?.addEventListener("click",()=>{const app=document.querySelector(".app"),float=document.getElementById("semsemaPreviewFloat");if(app)app.hidden=false;if(float)float.hidden=true;});
+document.getElementById("semsemaPreviewClose")?.addEventListener("click",()=>{document.getElementById("leaveRoomAction")?.click();});
 document.getElementById("leaveRoomAction")?.addEventListener("click",async()=>{const button=document.getElementById("leaveRoomAction");button.disabled=true;button.textContent="جاري مغادرة الغرفة...";try{setNativeRoomAudio(false);if(room&&joined)await room.disconnect();}catch(error){console.warn("Room leave failed",error);}finally{button.disabled=false;button.textContent="🚪 مغادرة الغرفة";}if(window.parent!==window){window.parent.postMessage({type:"semsema-room-leave",roomId:roomName},"*");}else{location.href="index.html";}});
 window.addEventListener("message",event=>{
  if(event.source!==window.parent||event.origin!==location.origin)return;
