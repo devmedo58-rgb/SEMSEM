@@ -643,7 +643,7 @@ class _RoomScreenState extends State<RoomScreen> {
       final client = Supabase.instance.client;
       if (client.auth.currentSession == null) throw Exception('انتهت الجلسة. سجّل الدخول مرة أخرى.');
       final roomRow = await client.from('rooms')
-          .select('title,is_locked,owner_id,mic_open_for_all,mic_seat_count')
+          .select('title,description,is_locked,owner_id,mic_open_for_all,mic_seat_count')
           .eq('room_id', _liveKitRoomId).maybeSingle();
       if (roomRow == null) throw Exception('الغرفة الأساسية غير موجودة في قاعدة البيانات.');
       var roomPassword = '';
@@ -707,7 +707,9 @@ class _RoomScreenState extends State<RoomScreen> {
             ? (profile!['display_name'] as String).trim() : 'عضو';
         _connecting = false;
         _roomName = (roomRow['title'] as String?) ?? _roomName;
-        _notice = 'متصل بالغرفة الحقيقية عبر LiveKit';
+        _notice = (roomRow['description'] as String?)?.trim().isNotEmpty == true
+            ? (roomRow['description'] as String).trim()
+            : 'متصل بالغرفة الحقيقية عبر LiveKit';
       });
       await _loadWallet();
       await _refreshRoomState();
@@ -792,8 +794,16 @@ class _RoomScreenState extends State<RoomScreen> {
     );
     controller.dispose();
     if (!mounted || value == null) return;
-    setState(() => _notice = value.trim().isEmpty
-        ? 'أهلاً بيكم في غرفة SeMo Chat ❤️' : value.trim());
+    if (!_isOwner) { setState(() => _notice = 'تعديل رسالة الترحيب للمالك فقط.'); return; }
+    final welcome = value.trim().isEmpty ? 'أهلاً بيكم في غرفة SeMo Chat ❤️' : value.trim();
+    try {
+      await Supabase.instance.client.from('rooms')
+          .update({'description': welcome, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+          .eq('room_id', _liveKitRoomId);
+      if (mounted) setState(() => _notice = welcome);
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر حفظ رسالة الترحيب: $e');
+    }
   }
 
   Future<void> _openSeatMode() async {
@@ -1054,7 +1064,15 @@ class _RoomScreenState extends State<RoomScreen> {
     );
     controller.dispose();
     if (!mounted || value == null || value.trim().isEmpty) return;
-    setState(() => _roomName = value.trim());
+    if (!_isOwner) { setState(() => _notice = 'تعديل اسم الغرفة للمالك فقط.'); return; }
+    try {
+      await Supabase.instance.client.from('rooms')
+          .update({'title': value.trim(), 'updated_at': DateTime.now().toUtc().toIso8601String()})
+          .eq('room_id', _liveKitRoomId);
+      if (mounted) setState(() { _roomName = value.trim(); _notice = 'تم حفظ اسم الغرفة.'; });
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر حفظ اسم الغرفة: $e');
+    }
   }
 
   Future<void> _editPasscode() async {
@@ -1083,7 +1101,19 @@ class _RoomScreenState extends State<RoomScreen> {
     );
     controller.dispose();
     if (!mounted || value == null) return;
-    setState(() => _roomPasscode = value.trim());
+    if (!_isOwner) { setState(() => _notice = 'تغيير رمز الغرفة للمالك فقط.'); return; }
+    final password = value.trim();
+    try {
+      if (password.isEmpty) {
+        await _invokeMic('set_room_lock', {'locked': false});
+        if (mounted) setState(() { _roomPasscode = ''; _roomLocked = false; _notice = 'تم إلغاء رمز الغرفة وفتحها.'; });
+      } else {
+        await _invokeMic('set_room_lock', {'locked': true, 'password': password});
+        if (mounted) setState(() { _roomPasscode = password; _roomLocked = true; _notice = 'تم حفظ رمز الغرفة وقفلها.'; });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر حفظ رمز الغرفة: $e');
+    }
   }
 
   Future<void> _showKickRecords() async {
