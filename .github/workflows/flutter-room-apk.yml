@@ -36,6 +36,27 @@ jobs:
         working-directory: flutter_room
         run: flutter create . --platforms=android
 
+      - name: Set Android compile SDK
+        working-directory: flutter_room
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          candidates = [Path("android/app/build.gradle.kts"), Path("android/app/build.gradle")]
+          for path in candidates:
+              if not path.exists():
+                  continue
+              source = path.read_text()
+              updated = source.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 36")
+              updated = updated.replace("compileSdkVersion flutter.compileSdkVersion", "compileSdkVersion 36")
+              if updated == source:
+                  raise SystemExit(f"Could not find Flutter compileSdk setting in {path}")
+              path.write_text(updated)
+              print(f"Set compile SDK 36 in {path}")
+              break
+          else:
+              raise SystemExit("Android app Gradle file not found")
+          PY
+
       - name: Get dependencies
         working-directory: flutter_room
         run: flutter pub get
