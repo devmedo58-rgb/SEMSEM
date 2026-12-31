@@ -619,6 +619,130 @@ Future<void> showRoomRankingSheet(
   );
 }
 
+
+/// Reusable party/room card based on the supplied item_party layout.
+class PartyRoomCard extends StatelessWidget {
+  const PartyRoomCard({
+    super.key,
+    required this.title,
+    required this.description,
+    required this.viewerCount,
+    this.imageUrl,
+    this.isPublic = true,
+    this.isLive = false,
+    this.onTap,
+  });
+
+  final String title;
+  final String description;
+  final int viewerCount;
+  final String? imageUrl;
+  final bool isPublic;
+  final bool isLive;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      elevation: 0,
+      color: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: Colors.white.withOpacity(.10)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 90,
+          padding: const EdgeInsets.all(8),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF493064), Color(0xFF21162F), Color(0xFF171020)],
+            ),
+          ),
+          child: Row(children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox(
+                width: 65,
+                height: 65,
+                child: imageUrl != null && imageUrl!.trim().isNotEmpty
+                    ? Image.network(
+                        imageUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => _partyImageFallback(),
+                      )
+                    : _partyImageFallback(),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 5),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: isPublic ? const Color(0x4439C98A) : const Color(0x44E4A34D),
+                      borderRadius: BorderRadius.circular(7),
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(isPublic ? Icons.public_rounded : Icons.lock_rounded,
+                        color: Colors.white, size: 14),
+                      const SizedBox(width: 4),
+                      Text(isPublic ? 'غرفة عامة' : 'غرفة خاصة',
+                        style: const TextStyle(color: Colors.white, fontSize: 10)),
+                    ]),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Color(0xFFC9BBD8), fontSize: 10, height: 1.2)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xAA100B20),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (isLive) ...[
+                  const Icon(Icons.graphic_eq_rounded, color: Color(0xFF63E6B0), size: 15),
+                  const SizedBox(width: 3),
+                ],
+                const Icon(Icons.remove_red_eye_outlined, color: Colors.white70, size: 13),
+                const SizedBox(width: 3),
+                Text(viewerCount.toString(),
+                  style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _partyImageFallback() => Container(
+    color: const Color(0xFF38234D),
+    alignment: Alignment.center,
+    child: const Icon(Icons.groups_rounded, color: Colors.white70, size: 30),
+  );
+}
+
 class RoomScreen extends StatefulWidget {
   const RoomScreen({super.key});
   @override
