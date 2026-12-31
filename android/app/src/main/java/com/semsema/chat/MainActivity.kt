@@ -134,6 +134,42 @@ class MainActivity : Activity() {
                 }
                 return false
             }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                val page = Uri.parse(url ?: "")
+                if (page.scheme == "https" && page.host == "devmedo58-rgb.github.io" &&
+                    (page.path == "/SEMSEM/" || page.path == "/SEMSEM")) {
+                    view?.evaluateJavascript("""
+                        (function(){
+                          var style=document.getElementById('semsema-test-email-login');
+                          if(!style){
+                            style=document.createElement('style');
+                            style.id='semsema-test-email-login';
+                            style.textContent=
+                              '#authBox.semo-welcome .welcome-art,#authBox.semo-welcome #googleSignInButton,#authBox.semo-welcome .welcome-legal{display:none!important;}' +
+                              '#authBox.semo-welcome .auth-card{justify-content:center!important;gap:14px!important;padding:28px 22px!important;}' +
+                              '#authBox.semo-welcome .welcome-copy{padding:0 0 12px!important;}' +
+                              '#authBox #authEmail,#authBox #authPassword{display:block!important;width:100%!important;min-height:52px!important;padding:14px!important;margin:4px 0!important;border:1px solid #75459b!important;border-radius:13px!important;background:#170b29!important;color:#fff!important;font-size:16px!important;}' +
+                              '#authBox #signupButton,#authBox #signinButton{display:block!important;width:100%!important;min-height:48px!important;margin:4px 0!important;border:0!important;border-radius:13px!important;background:linear-gradient(90deg,#8737c7,#b34be5)!important;color:#fff!important;font-weight:800!important;font-size:15px!important;}';
+                            document.head.appendChild(style);
+                          }
+                          var email=document.getElementById('authEmail');
+                          var pass=document.getElementById('authPassword');
+                          var signup=document.getElementById('signupButton');
+                          var signin=document.getElementById('signinButton');
+                          if(email){email.type='email';email.placeholder='البريد الإلكتروني';email.removeAttribute('aria-hidden');}
+                          if(pass){pass.type='password';pass.placeholder='كلمة المرور';pass.removeAttribute('aria-hidden');}
+                          if(signup)signup.textContent='إنشاء حساب جديد';
+                          if(signin)signin.textContent='تسجيل الدخول';
+                          var title=document.getElementById('authTitle');
+                          if(title)title.textContent='أهلاً بيك في SeMo Chat';
+                          var desc=document.querySelector('#authBox .welcome-description');
+                          if(desc)desc.textContent='سجّل دخولك بالبريد الإلكتروني وكلمة المرور';
+                        })();
+                    """.trimIndent(), null)
+                }
+            }
         }
         webView.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
