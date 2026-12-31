@@ -1,7 +1,18 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:livekit_client/livekit_client.dart';
 
-void main() => runApp(const SemoRoomApp());
+const _supabaseUrl = 'https://phjqluxvybldyfeqekaw.supabase.co';
+const _supabasePublishableKey = 'sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK';
+const _liveKitRoomId = 'semsema-lobby';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabasePublishableKey);
+  await LiveKitClient.initialize();
+  runApp(const SemoRoomApp());
+}
 
 const _bg = Color(0xFF100B20);
 const _panel = Color(0xFF211638);
@@ -23,10 +34,96 @@ class SemoRoomApp extends StatelessWidget {
           colorScheme: ColorScheme.fromSeed(seedColor: _purple, brightness: Brightness.dark),
           useMaterial3: true,
         ),
-        home: const BannerScreen(),
+        home: const AuthGate(),
       );
 }
 
+
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final client = Supabase.instance.client;
+    return StreamBuilder<AuthState>(
+      stream: client.auth.onAuthStateChange,
+      builder: (context, snapshot) {
+        if (client.auth.currentSession != null) return const BannerScreen();
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+        return const LoginScreen();
+      },
+    );
+  }
+}
+
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _signIn() async {
+    if (_email.text.trim().isEmpty || _password.text.isEmpty) {
+      setState(() => _error = 'اكتب البريد الإلكتروني وكلمة المرور.');
+      return;
+    }
+    setState(() { _busy = true; _error = null; });
+    try {
+      await Supabase.instance.client.auth.signInWithPassword(
+        email: _email.text.trim(), password: _password.text,
+      );
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (e) {
+      if (mounted) setState(() => _error = 'تعذر تسجيل الدخول: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  void dispose() { _email.dispose(); _password.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.nightlife, color: _pink, size: 64),
+          const SizedBox(height: 12),
+          const Text('SeMo Chat', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          const Text('سجّل دخولك بحسابك الحالي', style: TextStyle(color: _mutedColor)),
+          const SizedBox(height: 24),
+          TextField(controller: _email, keyboardType: TextInputType.emailAddress,
+            textDirection: TextDirection.ltr, decoration: const InputDecoration(
+              labelText: 'البريد الإلكتروني', border: OutlineInputBorder())),
+          const SizedBox(height: 12),
+          TextField(controller: _password, obscureText: true,
+            textDirection: TextDirection.ltr, decoration: const InputDecoration(
+              labelText: 'كلمة المرور', border: OutlineInputBorder())),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.redAccent)),
+          ],
+          const SizedBox(height: 18),
+          SizedBox(width: double.infinity, child: FilledButton(
+            onPressed: _busy ? null : _signIn,
+            child: Text(_busy ? 'جاري تسجيل الدخول...' : 'تسجيل الدخول'),
+          )),
+        ]),
+      ),
+    )),
+  );
+}
 
 class BannerScreen extends StatefulWidget {
   const BannerScreen({super.key});
@@ -109,6 +206,76 @@ class _RoomScreenState extends State<RoomScreen> {
   bool _showEntranceEffects = true;
   bool _showGiftEffects = true;
   bool _roomLocked = false;
+  Room? _liveKitRoom;
+  bool _liveKitConnected = false;
+  bool _microphoneAllowed = false;
+  bool _connecting = true;
+
+  Future<void> _connectLiveKit() async {
+    try {
+      final client = Supabase.instance.client;
+      if (client.auth.currentSession == null) throw Exception('انتهت الجلسة. سجّل الدخول مرة أخرى.');
+      final roomRow = await client.from('rooms')
+          .select('title,is_locked').eq('room_id', _liveKitRoomId).maybeSingle();
+      if (roomRow == null) throw Exception('الغرفة الأساسية غير موجودة في قاعدة البيانات.');
+      if (roomRow['is_locked'] == true) throw Exception('الغرفة مقفولة؛ فتح الدخول من إعدادات الغرفة مطلوب.');
+      final tokenResult = await client.functions.invoke('livekit-token',
+          body: {'roomName': _liveKitRoomId, 'roomPassword': ''});
+      final data = tokenResult.data;
+      if (data is! Map || data['serverUrl'] == null || data['participantToken'] == null) {
+        throw Exception('سيرفر LiveKit لم يرجع بيانات اتصال صالحة.');
+      }
+      final room = Room();
+      await room.connect(
+        data['serverUrl'] as String,
+        data['participantToken'] as String,
+        roomOptions: const RoomOptions(adaptiveStream: true, dynacast: true),
+      );
+      if (!mounted) { await room.disconnect(); return; }
+      setState(() {
+        _liveKitRoom = room;
+        _liveKitConnected = true;
+        _microphoneAllowed = data['microphoneAllowed'] == true;
+        _connecting = false;
+        _roomName = (roomRow['title'] as String?) ?? _roomName;
+        _notice = 'متصل بالغرفة الحقيقية عبر LiveKit';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { _connecting = false; _liveKitConnected = false; _notice = 'فشل اتصال الغرفة: $e'; });
+    }
+  }
+
+  Future<void> _toggleMicrophone() async {
+    final room = _liveKitRoom;
+    if (!_liveKitConnected || room == null) {
+      setState(() => _notice = 'الغرفة غير متصلة بالصوت حالياً.');
+      return;
+    }
+    if (!_microphoneAllowed) {
+      setState(() => _notice = 'المايك غير مسموح لحسابك حتى يوافق المالك أو يفتح المايكات.');
+      return;
+    }
+    try {
+      final enabled = _muted;
+      await room.localParticipant?.setMicrophoneEnabled(enabled);
+      if (mounted) setState(() { _muted = !enabled; _notice = enabled ? 'الميكروفون مفتوح 🎙️' : 'تم كتم الميكروفون'; });
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر تشغيل المايك: $e');
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _connectLiveKit();
+  }
+
+  @override
+  void dispose() {
+    _liveKitRoom?.disconnect();
+    super.dispose();
+  }
 
   Future<void> _editWelcomeMessage() async {
     final controller = TextEditingController(text: _notice);
@@ -599,7 +766,7 @@ class _RoomScreenState extends State<RoomScreen> {
             ],
             const Icon(Icons.people_alt_outlined, color: _mutedColor, size: 17),
             const SizedBox(width: 5),
-            Text('${_occupied.length}/$_seatCount', style: const TextStyle(color: _mutedColor, fontSize: 12)),
+            Text(_connecting ? 'اتصال...' : (_liveKitConnected ? 'متصل • ${_occupied.length}/$_seatCount' : 'غير متصل'), style: const TextStyle(color: _mutedColor, fontSize: 10)),
           ],
         ),
       );
@@ -723,8 +890,7 @@ class _RoomScreenState extends State<RoomScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            _bottomAction(Icons.mic, _muted ? 'فتح' : 'كتم',
-                () => setState(() => _muted = !_muted)),
+            _bottomAction(Icons.mic, _muted ? 'فتح' : 'كتم', _toggleMicrophone),
             _bottomAction(Icons.card_giftcard, 'الهدايا',
                 () => setState(() => _showGifts = !_showGifts)),
             _bottomAction(Icons.mail_outline, 'رسائل',
