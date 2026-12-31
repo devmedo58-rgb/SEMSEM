@@ -74,9 +74,9 @@ jobs:
           changed = []
           for path in candidates:
               source = path.read_text()
-              updated, count = re.subn(r"(?m)^(\\s*)compileSdkVersion\\s+.*$", r"\\g<1>compileSdkVersion 36", source)
+              updated, count = re.subn(r"(?m)^(\s*)compileSdkVersion\s+.*$", r"\g<1>compileSdkVersion 36", source)
               if count == 0:
-                  updated, count = re.subn(r"(?m)^(\\s*)compileSdk\\s*=\\s*.*$", r"\\g<1>compileSdk = 36", source)
+                  updated, count = re.subn(r"(?m)^(\s*)compileSdk\s*=\s*.*$", r"\g<1>compileSdk = 36", source)
               if count:
                   path.write_text(updated)
                   changed.append(str(path))
