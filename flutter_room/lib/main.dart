@@ -276,8 +276,9 @@ class _RoomScreenState extends State<RoomScreen> {
     final room = _liveKitRoom;
     final identity = _myIdentity;
     if (text.isEmpty || room == null || identity == null) return;
-    final sid = room.localParticipant.sid;
-    if (sid == null || sid.isEmpty) {
+    final localParticipant = room.localParticipant;
+    final sid = localParticipant?.sid;
+    if (localParticipant == null || sid == null || sid.isEmpty) {
       setState(() => _notice = 'اتصال الغرفة غير جاهز لإرسال الرسائل.');
       return;
     }
@@ -386,7 +387,9 @@ class _RoomScreenState extends State<RoomScreen> {
     if (room == null || !_liveKitConnected) { setState(() => _notice = 'استنى لحد ما الاتصال يكتمل.'); return; }
     try {
       if (_isManager || _micOpenForAll || _microphoneAllowed) {
-        await room.localParticipant.setMicrophoneEnabled(true);
+        final localParticipant = room.localParticipant;
+        if (localParticipant == null) throw Exception('مشارك LiveKit المحلي غير جاهز.');
+        await localParticipant.setMicrophoneEnabled(true);
         if (!mounted) return;
         setState(() {
           _muted = false; _mySeat = seat; _occupied.add(seat);
