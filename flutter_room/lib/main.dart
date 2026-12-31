@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 void main() => runApp(const SemoRoomApp());
@@ -22,8 +23,69 @@ class SemoRoomApp extends StatelessWidget {
           colorScheme: ColorScheme.fromSeed(seedColor: _purple, brightness: Brightness.dark),
           useMaterial3: true,
         ),
-        home: const RoomScreen(),
+        home: const BannerScreen(),
       );
+}
+
+
+class BannerScreen extends StatefulWidget {
+  const BannerScreen({super.key});
+  @override
+  State<BannerScreen> createState() => _BannerScreenState();
+}
+
+class _BannerScreenState extends State<BannerScreen> {
+  int _seconds = 3;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return;
+      if (_seconds <= 1) {
+        timer.cancel();
+        _enterRoom();
+      } else {
+        setState(() => _seconds--);
+      }
+    });
+  }
+
+  void _enterRoom() {
+    _timer?.cancel();
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const RoomScreen()),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Stack(fit: StackFit.expand, children: [
+      const DecoratedBox(decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: [Color(0xFF39205C), Color(0xFF100B20), Color(0xFF1D1235)]))),
+      const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.nightlife, size: 76, color: Color(0xFFE45CB5)),
+        SizedBox(height: 14),
+        Text('SeMo Chat', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+        SizedBox(height: 6),
+        Text('غرفة صوتية عالمية', style: TextStyle(color: _mutedColor)),
+      ])),
+      Positioned(top: 48, right: 18, child: TextButton(
+        onPressed: _enterRoom,
+        style: TextButton.styleFrom(backgroundColor: Colors.black45, foregroundColor: Colors.white),
+        child: Text('تخطي  $_seconds ث'),
+      )),
+    ]),
+  );
 }
 
 class RoomScreen extends StatefulWidget {
@@ -39,6 +101,123 @@ class _RoomScreenState extends State<RoomScreen> {
   bool _muted = false;
   bool _showGifts = false;
   String _notice = 'أهلاً بيكم في غرفة SeMo Chat ❤️';
+  String _roomName = '𝑺𝒆𝑴𝒐 Management';
+  String _roomPasscode = '';
+  int _seatCount = 20;
+  int _backgroundChoice = 0;
+
+  void _editWelcomeMessage() {
+    final controller = TextEditingController(text: _notice);
+    showModalBottomSheet<void>(
+      context: context, isScrollControlled: true, backgroundColor: _panel,
+      showDragHandle: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.fromLTRB(18, 8, 18, MediaQuery.of(sheetContext).viewInsets.bottom + 22),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('رسالة ترحيب الغرفة', textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 14),
+          TextField(controller: controller, maxLines: 3, minLines: 2,
+            textAlign: TextAlign.right, decoration: const InputDecoration(
+              hintText: 'اكتب رسالة الترحيب', filled: true, border: OutlineInputBorder())),
+          const SizedBox(height: 14),
+          FilledButton(onPressed: () {
+            setState(() => _notice = controller.text.trim().isEmpty
+              ? 'أهلاً بيكم في غرفة SeMo Chat ❤️' : controller.text.trim());
+            Navigator.pop(sheetContext);
+          }, child: const Text('حفظ الرسالة')),
+        ]),
+      ),
+    ).whenComplete(controller.dispose);
+  }
+
+  void _openSeatMode() {
+    showModalBottomSheet<void>(
+      context: context, backgroundColor: _panel, showDragHandle: true,
+      builder: (sheetContext) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Padding(padding: EdgeInsets.all(14), child: Text('عدد المايكات',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
+        for (final count in [10, 15, 20, 25, 30])
+          ListTile(title: Text('$count مايك'), trailing: _seatCount == count ? const Icon(Icons.check, color: _pink) : null,
+            onTap: () {
+              setState(() { _seatCount = count; _occupied.removeWhere((seat) => seat > count); if (_mySeat != null && _mySeat! > count) _mySeat = null; });
+              Navigator.pop(sheetContext);
+            }),
+      ])),
+    );
+  }
+
+  void _openSettings() {
+    showModalBottomSheet<void>(
+      context: context, isScrollControlled: true, backgroundColor: _panel,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('إعدادات الغرفة', textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 16),
+          Center(child: CircleAvatar(radius: 43, backgroundColor: _panel2,
+            child: const Icon(Icons.camera_alt_outlined, color: _pink, size: 30))),
+          const SizedBox(height: 8),
+          const Text('صورة الغرفة (قريباً)', textAlign: TextAlign.center,
+            style: TextStyle(color: _mutedColor, fontSize: 11)),
+          const SizedBox(height: 12),
+          _settingsTile(Icons.edit, 'اسم الغرفة', _roomName, () => _editRoomName()),
+          _settingsTile(Icons.waving_hand_outlined, 'رسالة الترحيب', 'تعديل رسالة الترحيب', _editWelcomeMessage),
+          _settingsTile(Icons.lock_outline, 'رمز دخول الغرفة', _roomPasscode.isEmpty ? 'غير مفعّل' : '••••••', _editPasscode),
+          _settingsTile(Icons.mic, 'وضع المايكات', '$_seatCount مايك', _openSeatMode),
+          _settingsTile(Icons.block, 'قائمة المحظورين', 'عرض القائمة (تجريبي)', () {
+            Navigator.pop(sheetContext);
+            setState(() => _notice = 'قائمة المحظورين: لا يوجد أعضاء محظورون في التجربة');
+          }),
+          _settingsTile(Icons.close, 'إغلاق الغرفة', 'إنهاء الغرفة الحالية', () {
+            Navigator.pop(sheetContext);
+            _showLeaveDialog();
+          }),
+          _settingsTile(Icons.wallpaper_outlined, 'تغيير الخلفية', 'اختيار مظهر الغرفة', () {
+            setState(() => _backgroundChoice = (_backgroundChoice + 1) % 3);
+            Navigator.pop(sheetContext);
+            setState(() => _notice = 'تم تغيير مظهر خلفية الغرفة');
+          }),
+        ]),
+      )),
+    );
+  }
+
+  Widget _settingsTile(IconData icon, String title, String subtitle, VoidCallback action) => ListTile(
+    contentPadding: EdgeInsets.zero, leading: Icon(icon, color: _pink),
+    title: Text(title, textAlign: TextAlign.right, style: const TextStyle(fontSize: 14)),
+    subtitle: Text(subtitle, textAlign: TextAlign.right, style: const TextStyle(color: _mutedColor, fontSize: 11)),
+    trailing: const Icon(Icons.chevron_left, color: _mutedColor), onTap: action,
+  );
+
+  void _editRoomName() {
+    final controller = TextEditingController(text: _roomName);
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      backgroundColor: _panel, title: const Text('اسم الغرفة'),
+      content: TextField(controller: controller, textAlign: TextAlign.right, maxLength: 40),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+        FilledButton(onPressed: () { setState(() { if (controller.text.trim().isNotEmpty) _roomName = controller.text.trim(); }); Navigator.pop(dialogContext); },
+          child: const Text('حفظ')),
+      ],
+    )).whenComplete(controller.dispose);
+  }
+
+  void _editPasscode() {
+    final controller = TextEditingController(text: _roomPasscode);
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      backgroundColor: _panel, title: const Text('رمز دخول الغرفة'),
+      content: TextField(controller: controller, textAlign: TextAlign.right, keyboardType: TextInputType.number,
+        obscureText: true, decoration: const InputDecoration(hintText: 'أدخل رمز الدخول')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+        FilledButton(onPressed: () { setState(() => _roomPasscode = controller.text.trim()); Navigator.pop(dialogContext); },
+          child: const Text('حفظ')),
+      ],
+    )).whenComplete(controller.dispose);
+  }
 
   void _openSeat(int seat) {
     showModalBottomSheet<void>(
@@ -186,11 +365,11 @@ class _RoomScreenState extends State<RoomScreen> {
             const Icon(Icons.meeting_room_outlined, color: _pink, size: 19),
             const SizedBox(width: 8),
             const Expanded(
-              child: Text('𝑺𝒆𝑴𝒐 Management', style: TextStyle(fontWeight: FontWeight.w700)),
+              child: Text(_roomName, style: TextStyle(fontWeight: FontWeight.w700)),
             ),
             const Icon(Icons.people_alt_outlined, color: _mutedColor, size: 17),
             const SizedBox(width: 5),
-            Text('${_occupied.length}/20', style: const TextStyle(color: _mutedColor, fontSize: 12)),
+            Text('${_occupied.length}/$_seatCount', style: const TextStyle(color: _mutedColor, fontSize: 12)),
           ],
         ),
       );
@@ -205,7 +384,7 @@ class _RoomScreenState extends State<RoomScreen> {
         child: GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: 20,
+          itemCount: _seatCount,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 5,
             mainAxisSpacing: 10,
