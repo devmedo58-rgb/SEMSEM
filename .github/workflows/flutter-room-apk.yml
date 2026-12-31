@@ -67,29 +67,36 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
+
           cache = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
-          candidates = list(cache.glob("file_picker-*/android/build.gradle")) + list(cache.glob("file_picker-*/android/build.gradle.kts"))
+          candidates = list(cache.glob("file_picker-*/android/build.gradle"))
           if not candidates:
-              raise SystemExit("Could not locate file_picker Android Gradle file in Pub cache")
+              raise SystemExit("Could not locate file_picker Android build.gradle")
+
           for path in candidates:
-              source = path.read_text()
-              patterns = [
-                  (r"(?m)^(\\s*)compileSdkVersion\\s+[^\\n]+$", r"\\g<1>compileSdkVersion 36"),
-                  (r"(?m)^(\\s*)compileSdk\\s*=\\s*[^\\n]+$", r"\\g<1>compileSdk = 36"),
+              lines = path.read_text().splitlines()
+              sdk_indexes = [
+                  i for i, line in enumerate(lines)
+                  if re.match(r"^\\s*compileSdk(?:Version)?\\s*(?:=)?\\s*.+$", line)
               ]
-              updated = source
-              matched = False
-              for pattern, replacement in patterns:
-                  updated, count = re.subn(pattern, replacement, updated)
-                  matched = matched or count > 0
-              if not matched:
-                  declaration = "    compileSdk = 36\\n" if path.suffix == ".kts" else "    compileSdkVersion 36\\n"
-                  if "android {" in updated:
-                      updated = updated.replace("android {", "android {\\n" + declaration, 1)
-                  else:
-                      updated += "\\nandroid {\\n" + declaration + "}\\n"
-              path.write_text(updated)
-              print(f"Forced file_picker compile SDK 36 in {path}")
+              if sdk_indexes:
+                  for i in sdk_indexes:
+                      indent = re.match(r"^\\s*", lines[i]).group(0)
+                      lines[i] = indent + "compileSdkVersion 36"
+              else:
+                  android_index = next(
+                      (i for i, line in enumerate(lines) if line.strip() == "android {"),
+                      None
+                  )
+                  if android_index is None:
+                      raise SystemExit(f"No android block found in {path}")
+                  lines.insert(android_index + 1, "    compileSdkVersion 36")
+
+              result = "\\n".join(lines) + chr(10)
+              if "compileSdkVersion 36" not in result or "\\\\n" in result:
+                  raise SystemExit(f"Invalid compileSdk patch generated for {path}")
+              path.write_text(result)
+              print(f"Verified compileSdkVersion 36 in {path}")
           PY
 
       - name: Build debug APK
