@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:livekit_client/livekit_client.dart' hide ConnectionState;
 import 'package:share_plus/share_plus.dart';
+import 'package:video_player/video_player.dart';
 
 const _supabaseUrl = 'https://phjqluxvybldyfeqekaw.supabase.co';
 const _supabaseKey = 'sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK';
@@ -135,6 +136,50 @@ class _BannerSplashScreenState extends State<BannerSplashScreen> {
   );
 }
 
+class GiftVideoOverlay extends StatefulWidget {
+  const GiftVideoOverlay({super.key, required this.url, required this.onFinished});
+  final String url;
+  final VoidCallback onFinished;
+  @override
+  State<GiftVideoOverlay> createState() => _GiftVideoOverlayState();
+}
+class _GiftVideoOverlayState extends State<GiftVideoOverlay> {
+  late final VideoPlayerController _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+  bool _reported = false;
+  @override
+  void initState() {
+    super.initState();
+    _controller.initialize().then((_) async {
+      if (!mounted) return;
+      await _controller.setLooping(false);
+      await _controller.play();
+      setState(() {});
+    }).catchError((_) {
+      if (mounted && !_reported) { _reported = true; widget.onFinished(); }
+    });
+    _controller.addListener(() {
+      if (!_reported && _controller.value.isInitialized &&
+          _controller.value.duration > Duration.zero &&
+          _controller.value.position >= _controller.value.duration) {
+        _reported = true;
+        widget.onFinished();
+      }
+    });
+  }
+  @override
+  void dispose() { _controller.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: widget.onFinished,
+    child: Container(color: Colors.black.withOpacity(.72),
+      alignment: Alignment.center,
+      child: _controller.value.isInitialized
+        ? AspectRatio(aspectRatio: _controller.value.aspectRatio,
+            child: VideoPlayer(_controller))
+        : const CircularProgressIndicator()),
+  );
+}
+
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
   @override
@@ -162,6 +207,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Timer? _chatRefreshTimer;
   RealtimeChannel? _giftChannel;
   String? _giftNotice;
+  String? _giftVideoUrl;
   Timer? _giftNoticeTimer;
   Future<void> login() async {
     if (email.text.trim().isEmpty || password.text.isEmpty) { setState(() => error = 'اكتب البريد الإلكتروني وكلمة المرور.'); return; }
@@ -922,7 +968,10 @@ class _RoomScreenState extends State<RoomScreen> {
           if (data is Map && data['roomId'] == _roomId && mounted) {
             final sender = data['senderName'] ?? 'عضو';
             final gift = data['gift'] ?? 'هدية';
-            setState(() => _giftNotice = '$sender أرسل $gift');
+            setState(() {
+              _giftNotice = '$sender أرسل $gift';
+              _giftVideoUrl = _giftVideoFor(gift.toString());
+            });
             _giftNoticeTimer?.cancel();
             _giftNoticeTimer = Timer(const Duration(seconds: 5), () {
               if (mounted) setState(() => _giftNotice = null);
@@ -1003,6 +1052,16 @@ class _RoomScreenState extends State<RoomScreen> {
     }
   }
 
+  String? _giftVideoFor(String name) {
+    const files = {
+      'SEMO': 'semo.mp4', 'GIRL': 'girl.mp4', 'girl2': 'girl2.mp4',
+      'Galaxy': 'Galaxy.mp4', 'Tiger': 'Tiger.mp4',
+    };
+    final file = files[name];
+    if (file == null) return null;
+    return Supabase.instance.client.storage.from('room-effects').getPublicUrl(file);
+  }
+
   Future<void> _shareRoom() async {
     await Share.share('تعال انضم لغرفة $title على SeMo Chat\nرمز الغرفة: $_roomId');
   }
@@ -1019,6 +1078,11 @@ class _RoomScreenState extends State<RoomScreen> {
       {'name': 'تاج', 'price': 50, 'icon': Icons.workspace_premium_rounded},
       {'name': 'نجمة', 'price': 100, 'icon': Icons.star_rounded},
       {'name': 'ماسة', 'price': 500000, 'icon': Icons.diamond_rounded},
+      {'name': 'SEMO', 'price': 50000, 'icon': Icons.local_fire_department_rounded},
+      {'name': 'GIRL', 'price': 30000, 'icon': Icons.auto_awesome_rounded},
+      {'name': 'girl2', 'price': 30000, 'icon': Icons.favorite_border_rounded},
+      {'name': 'Galaxy', 'price': 30000, 'icon': Icons.public_rounded},
+      {'name': 'Tiger', 'price': 30000, 'icon': Icons.pets_rounded},
     ];
     dynamic recipient = online.first;
     final chosen = await showModalBottomSheet<Map<String, Object>>(
@@ -1058,7 +1122,10 @@ class _RoomScreenState extends State<RoomScreen> {
         throw Exception(data is Map ? (data['error'] ?? 'تعذر إرسال الهدية') : 'استجابة غير صالحة');
       }
       if (mounted) {
-        setState(() => _giftNotice = 'تم إرسال ${chosen['name']}');
+        setState(() {
+          _giftNotice = 'تم إرسال ${chosen['name']}';
+          _giftVideoUrl = _giftVideoFor(chosen['name'].toString());
+        });
         _giftNoticeTimer?.cancel();
         _giftNoticeTimer = Timer(const Duration(seconds: 4), () {
           if (mounted) setState(() => _giftNotice = null);
@@ -1436,6 +1503,11 @@ class _RoomScreenState extends State<RoomScreen> {
             child: Material(color: const Color(0xEE39245A), borderRadius: BorderRadius.circular(14),
               child: Padding(padding: const EdgeInsets.all(12), child: Text(_giftNotice!,
                 textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold))))),
+          if (_giftVideoUrl != null) Positioned.fill(
+            child: GiftVideoOverlay(url: _giftVideoUrl!, onFinished: () {
+              if (mounted) setState(() => _giftVideoUrl = null);
+            })),
+
           SafeArea(child: Column(children: [
             Padding(padding: const EdgeInsets.fromLTRB(10, 7, 10, 4),
               child: Row(children: [
