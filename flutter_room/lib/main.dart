@@ -1253,65 +1253,138 @@ class _RoomScreenState extends State<RoomScreen> {
   @override
   Widget build(BuildContext context) {
     final count = participants.length;
+    final hostName = room?.localParticipant?.name?.toString().trim();
+    final shownHostName = (hostName == null || hostName.isEmpty) ? 'SeMo Host' : hostName;
     return Scaffold(
-      appBar: AppBar(backgroundColor: _panel, titleSpacing: 12,
-        title: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('SeMo Chat  •  DS', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-          Text('غرفة صوتية عالمية', style: TextStyle(fontSize: 11, color: _muted))]),
-        actions: [
-          IconButton(tooltip: 'إعدادات Supabase', onPressed: showSettings, icon: const Icon(Icons.settings_outlined)),
-          IconButton(tooltip: 'إعدادات الغرفة', onPressed: showAdminRoomSettings, icon: const Icon(Icons.tune_rounded)),
-          IconButton(tooltip: 'مغادرة', onPressed: leave, icon: const Icon(Icons.close_rounded))]),
-      body: SafeArea(child: Column(children: [
-        Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 8), child: Container(width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFF493263))),
-          child: Row(children: [
-            const Icon(Icons.meeting_room_outlined, color: _pink), const SizedBox(width: 8),
-            Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700))),
-            Icon(locked ? Icons.lock : Icons.lock_open, color: _muted, size: 16), const SizedBox(width: 8),
-            Text(connecting ? 'اتصال...' : (connected ? '$count/$seatCount' : 'غير متصل'), style: const TextStyle(color: _muted, fontSize: 10))]))),
-        if (error != null) Padding(padding: const EdgeInsets.all(8), child: Text(error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.redAccent))),
-        Expanded(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(padding: const EdgeInsets.fromLTRB(5, 4, 5, 9),
+      backgroundColor: _bg,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const DecoratedBox(decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+              colors: [Color(0xFF24123B), Color(0xFF100B20), Color(0xFF090711)]))),
+          Positioned(top: -90, right: -70, child: Container(width: 240, height: 240,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: _purple.withOpacity(.14)))),
+          SafeArea(child: Column(children: [
+            Padding(padding: const EdgeInsets.fromLTRB(10, 7, 10, 4),
               child: Row(children: [
-                const Expanded(child: Text('المضيفون المشاركون',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700))),
-                Text('Co-Host', style: TextStyle(fontSize: 10, color: _pink)),
-              ])),
-            SizedBox(height: 125, child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                Container(width: 95, height: 115, margin: const EdgeInsetsDirectional.only(end: 10),
-                  decoration: BoxDecoration(color: const Color(0x332A2039),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.white24)),
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Container(width: 62, height: 62,
-                      decoration: BoxDecoration(shape: BoxShape.circle,
-                        border: Border.all(color: _purple, width: 2),
-                        color: const Color(0xFF302344)),
-                      child: const Icon(Icons.person_add_alt_1_rounded, size: 27, color: Colors.white70)),
-                    const SizedBox(height: 8),
-                    const Text('لا يوجد مضيفون', textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 9, color: _muted)),
+                Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+                  decoration: BoxDecoration(color: Colors.white.withOpacity(.10), borderRadius: BorderRadius.circular(24)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const CircleAvatar(radius: 15, backgroundColor: Color(0xFF493263),
+                      child: Icon(Icons.person, size: 17, color: Colors.white)),
+                    const SizedBox(width: 7),
+                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(shownHostName, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      Text('ID: ${room?.localParticipant?.identity ?? '—'}',
+                        style: const TextStyle(fontSize: 8, color: _muted)),
+                    ]),
                   ])),
-              ],
+                const SizedBox(width: 7),
+                Expanded(child: SizedBox(height: 42, child: participants.isEmpty
+                  ? const Align(alignment: Alignment.centerLeft, child: Text('لا يوجد مشاهدون بعد',
+                      style: TextStyle(fontSize: 10, color: _muted)))
+                  : ListView.separated(scrollDirection: Axis.horizontal,
+                      itemCount: participants.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 6),
+                      itemBuilder: (_, i) => CircleAvatar(radius: 16,
+                        backgroundColor: const Color(0xFF493263),
+                        child: Text((participants[i].name?.toString().isNotEmpty == true
+                          ? participants[i].name.toString().substring(0, 1) : 'م'),
+                          style: const TextStyle(fontSize: 11, color: Colors.white)))))),
+                IconButton(visualDensity: VisualDensity.compact, onPressed: showSettings,
+                  icon: const Icon(Icons.settings_outlined, size: 21)),
+                IconButton(visualDensity: VisualDensity.compact, onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('مشاركة الغرفة غير مربوطة بعد.')));
+                }, icon: const Icon(Icons.share_outlined, size: 20)),
+                IconButton(visualDensity: VisualDensity.compact, onPressed: leave,
+                  icon: const Icon(Icons.close_rounded, size: 22)),
+              ])),
+            Padding(padding: const EdgeInsets.fromLTRB(12, 2, 12, 5),
+              child: Row(children: [
+                Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+                Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(color: Colors.white.withOpacity(.10), borderRadius: BorderRadius.circular(14)),
+                  child: Row(children: [
+                    const Icon(Icons.leaderboard_rounded, size: 14, color: Color(0xFFFFD36A)),
+                    const SizedBox(width: 4), Text('$count/$seatCount',
+                      style: const TextStyle(fontSize: 10, color: Colors.white)),
+                  ])),
+                const SizedBox(width: 7),
+                Icon(locked ? Icons.lock_outline : Icons.lock_open_rounded, size: 15, color: _muted),
+              ])),
+            if (error != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+              child: Text(error!, maxLines: 2, textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.redAccent, fontSize: 11))),
+            const SizedBox(height: 3),
+            Container(width: 92, height: 92,
+              decoration: BoxDecoration(shape: BoxShape.circle,
+                border: Border.all(color: _purple, width: 2),
+                boxShadow: [BoxShadow(color: _purple.withOpacity(.30), blurRadius: 20, spreadRadius: 2)]),
+              child: const CircleAvatar(backgroundColor: Color(0xFF302344),
+                child: Icon(Icons.person_rounded, size: 43, color: Colors.white))),
+            const SizedBox(height: 4),
+            Text(shownHostName, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 3),
+            Text(connecting ? 'جاري الاتصال...' : (connected ? 'متصل • المضيف' : 'غير متصل'),
+              style: const TextStyle(fontSize: 9, color: _muted)),
+            const SizedBox(height: 8),
+            Expanded(child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.fromLTRB(7, 10, 7, 8),
+              decoration: BoxDecoration(color: const Color(0x441B112D),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0x334F3470))),
+              child: GridView.builder(
+                itemCount: seatCount,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 4, mainAxisSpacing: 7, crossAxisSpacing: 4, childAspectRatio: .88),
+                itemBuilder: (ctx, i) => Center(child: seat(i)),
+              ),
             )),
-            Container(padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),
-            decoration: BoxDecoration(color: const Color(0x661B112D), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0x334F3470))),
-            child: GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: seatCount,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 5, mainAxisSpacing: 10, crossAxisSpacing: 5, childAspectRatio: .76),
-              itemBuilder: (ctx, i) => seat(i)))),
-          ]),
-        ),
-        Container(padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
-          decoration: const BoxDecoration(color: _panel, border: Border(top: BorderSide(color: Color(0xFF493263)))),
-          child: FilledButton.icon(onPressed: connected && micAllowed && !micBusy ? toggleMic : null,
-            style: FilledButton.styleFrom(backgroundColor: micOn ? Colors.redAccent : _purple, padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 13)),
-            icon: Icon(micOn ? Icons.mic_off : Icons.mic),
-            label: Text(micBusy ? 'انتظر...' : (micOn ? 'كتم المايك' : 'افتح المايك')))),
-      ])));
+            SizedBox(height: 90, child: Align(alignment: Alignment.centerLeft,
+              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(connected ? 'الغرفة جاهزة للمحادثة' : 'بانتظار الاتصال بالغرفة',
+                  style: const TextStyle(fontSize: 10, color: _muted))))),
+            Container(padding: const EdgeInsets.fromLTRB(8, 7, 8, 9),
+              decoration: const BoxDecoration(color: Color(0xEE211638),
+                border: Border(top: BorderSide(color: Color(0xFF493263)))),
+              child: Row(children: [
+                Expanded(child: Container(height: 42,
+                  decoration: BoxDecoration(color: Colors.black.withOpacity(.22),
+                    borderRadius: BorderRadius.circular(24)),
+                  child: Row(children: [
+                    const Padding(padding: EdgeInsets.symmetric(horizontal: 10),
+                      child: Icon(Icons.chat_bubble_outline, size: 17, color: _muted)),
+                    const Expanded(child: TextField(
+                      minLines: 1, maxLines: 1,
+                      style: TextStyle(fontSize: 12, color: Colors.white),
+                      decoration: InputDecoration(border: InputBorder.none,
+                        hintText: 'اكتب تعليقًا...', hintStyle: TextStyle(fontSize: 11, color: _muted),
+                        contentPadding: EdgeInsets.symmetric(vertical: 12)))),
+                    IconButton(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('إرسال التعليقات يحتاج ربط خدمة الدردشة.'))),
+                      icon: const Icon(Icons.send_rounded, size: 18, color: _purple)),
+                  ]))),
+                const SizedBox(width: 5),
+                IconButton(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('نظام الهدايا غير مضاف في هذه النسخة بعد.'))),
+                  icon: const Icon(Icons.card_giftcard_rounded, color: _pink)),
+                IconButton(onPressed: showAdminRoomSettings,
+                  icon: const Icon(Icons.grid_view_rounded, color: Colors.white)),
+                const SizedBox(width: 3),
+                SizedBox(width: 48, height: 48, child: FilledButton(
+                  onPressed: connected && micAllowed && !micBusy ? toggleMic : null,
+                  style: FilledButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    backgroundColor: micOn ? Colors.redAccent : _purple,
+                    shape: const CircleBorder()),
+                  child: Icon(micOn ? Icons.mic_off_rounded : Icons.mic_rounded, size: 22))),
+              ])),
+          ])),
+        ],
+      ),
+    );
   }
 }
