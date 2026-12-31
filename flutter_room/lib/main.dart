@@ -1637,9 +1637,10 @@ class _RoomScreenState extends State<RoomScreen> {
   Widget seat(int i) {
     final list = participants, p = i < list.length ? list[i] : null;
     final mine = p != null && room?.localParticipant?.identity == p.identity;
-    final seated = p != null && p.permissions.canPublish;
-    final speaking = seated && p.isSpeaking == true;
-    final displayName = !seated ? 'فارغ' : (mine ? 'أنت' :
+    final occupied = p != null;
+    final canSpeak = p != null && p.permissions.canPublish;
+    final speaking = canSpeak && p.isSpeaking == true;
+    final displayName = !occupied ? 'فارغ' : (mine ? 'أنت' :
       (p.name?.toString().trim().isNotEmpty == true ? p.name.toString() : 'عضو'));
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -1654,21 +1655,21 @@ class _RoomScreenState extends State<RoomScreen> {
             boxShadow: speaking ? [BoxShadow(color: const Color(0xFF55E6A5).withOpacity(.42), blurRadius: 13, spreadRadius: 2)] : null)),
         Container(width: 56, height: 56,
           decoration: BoxDecoration(shape: BoxShape.circle,
-            gradient: !seated ? null : const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+            gradient: !occupied ? null : const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
               colors: [Color(0xFF9C5CEB), Color(0xFF4B2C79)]),
-            color: !seated ? const Color(0xFF2A2039) : null,
+            color: !occupied ? const Color(0xFF2A2039) : null,
             border: Border.all(color: mine ? const Color(0xFFFFD36A) : const Color(0xFFB98AFF), width: 1.5)),
-          child: !seated ? const Icon(Icons.mic_none_rounded, color: _muted, size: 27)
+          child: !occupied ? const Icon(Icons.mic_none_rounded, color: _muted, size: 27)
             : ClipOval(child: _avatarByIdentity[p.identity] != null
               ? Image.network(_avatarByIdentity[p.identity]!, fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, color: Colors.white, size: 27))
               : const Icon(Icons.person_rounded, color: Colors.white, size: 27))),
-        if (seated && mine && !micOn)
+        if (occupied && (!canSpeak || (mine && !micOn)))
           Positioned(right: 1, bottom: 1, child: Container(width: 21, height: 21,
             decoration: BoxDecoration(color: const Color(0xFF28152F), shape: BoxShape.circle,
               border: Border.all(color: _pink, width: 1.2)),
             child: const Icon(Icons.mic_off_rounded, size: 12, color: Colors.white))),
-        if (seated && mine && micOn)
+        if (canSpeak && mine && micOn)
           const Positioned(right: 1, bottom: 1, child: CircleAvatar(radius: 10,
             backgroundColor: Color(0xFF321C4C), child: Icon(Icons.mic_rounded, size: 12, color: Colors.white))),
       ]))),
@@ -1688,8 +1689,8 @@ class _RoomScreenState extends State<RoomScreen> {
     final target = index < current.length ? current[index] : null;
     final myIdentity = room?.localParticipant?.identity;
     final isMine = target != null && target.identity == myIdentity;
-    final isSeated = target != null && target.permissions.canPublish;
-    final isEmpty = target == null || !isSeated;
+    final hasMicPermission = target != null && target.permissions.canPublish;
+    final isEmpty = target == null;
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -1710,16 +1711,20 @@ class _RoomScreenState extends State<RoomScreen> {
               _seatActionButton(
                 icon: Icons.mic_rounded,
                 label: 'Take',
-                enabled: (isEmpty && (target == null || isMine)) && connected && !micBusy,
+                enabled: (isEmpty || (isMine && !micOn)) && connected && !micBusy,
                 onTap: () async {
                   Navigator.pop(sheetContext);
-                  await _takeMicAtSeat(index + 1);
+                  if (isMine) {
+                    if (!micOn) await toggleMic();
+                  } else {
+                    await _takeMicAtSeat(index + 1);
+                  }
                 },
               ),
               _seatActionButton(
                 icon: Icons.mic_off_rounded,
                 label: 'Mute',
-                enabled: isSeated && target != null && (isMine ? connected && !micBusy : isManager),
+                enabled: target != null && (isMine ? connected && !micBusy && micOn : hasMicPermission && isManager),
                 onTap: () async {
                   Navigator.pop(sheetContext);
                   if (isMine) {
@@ -1733,7 +1738,7 @@ class _RoomScreenState extends State<RoomScreen> {
               _seatActionButton(
                 icon: Icons.mail_outline_rounded,
                 label: 'Invite',
-                enabled: target != null && !isMine && !isSeated && isManager,
+                enabled: target != null && !isMine && !hasMicPermission && isManager,
                 onTap: () {
                   Navigator.pop(sheetContext);
                   _manageSeatAction(action: 'approve', target: target, seatNumber: index + 1);
@@ -1742,7 +1747,7 @@ class _RoomScreenState extends State<RoomScreen> {
               _seatActionButton(
                 icon: Icons.person_remove_alt_1_rounded,
                 label: 'Down',
-                enabled: target != null && !isMine && isSeated && isManager,
+                enabled: target != null && !isMine && hasMicPermission && isManager,
                 onTap: () {
                   Navigator.pop(sheetContext);
                   _manageSeatAction(action: 'revoke', target: target, seatNumber: index + 1);
