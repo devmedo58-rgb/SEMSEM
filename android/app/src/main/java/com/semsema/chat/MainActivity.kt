@@ -123,7 +123,7 @@ class MainActivity : Activity() {
                 if (target.scheme == "https" &&
                     target.host == "devmedo58-rgb.github.io" &&
                     target.path == "/SEMSEM/room.html") {
-                    val previewUrl = Uri.parse("https://devmedo58-rgb.github.io/SEMSEM/room-preview-test.html")
+                    val previewUrl = Uri.parse("https://raw.githubusercontent.com/devmedo58-rgb/SEMSEM/android-test-apk-v2/room-preview-test.html")
                         .buildUpon()
                         .encodedQuery(target.encodedQuery)
                         .fragment(target.fragment)
@@ -214,7 +214,7 @@ class MainActivity : Activity() {
                 // Android requires WebView permission decisions to be made on the UI thread.
                 runOnUiThread {
                     val origin = request.origin
-                    if (origin.scheme != "https" || origin.host != "devmedo58-rgb.github.io") {
+                    if (origin.scheme != "https" || (origin.host != "devmedo58-rgb.github.io" && origin.host != "raw.githubusercontent.com")) {
                         request.deny()
                         return@runOnUiThread
                     }
