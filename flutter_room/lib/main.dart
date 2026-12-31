@@ -904,7 +904,7 @@ class _RoomScreenState extends State<RoomScreen> {
                         } else if (name == 'Music') {
                           _showFeature(name, 'لوحة الموسيقى التجريبية');
                         } else if (name == 'Game Center') {
-                          _showFeature(name, 'مركز الألعاب التجريبي');
+                          _openRoulette();
                         } else if (name == 'Red Envelope') {
                           _openRedEnvelope();
                         } else if (name == 'Voice Effect') {
@@ -1117,6 +1117,115 @@ class _RoomScreenState extends State<RoomScreen> {
       }
     } catch (e) {
       if (mounted) setState(() => _notice = 'تعذر حفظ رمز الغرفة: $e');
+    }
+  }
+
+  Future<void> _openRoulette() async {
+    int amount = 1000;
+    String betType = 'color';
+    String betValue = 'red';
+    final amountController = TextEditingController(text: '1000');
+    List<String> valuesFor(String type) {
+      switch (type) {
+        case 'parity': return ['odd', 'even'];
+        case 'half': return ['low', 'high'];
+        case 'dozen': return ['1', '2', '3'];
+        case 'number': return List.generate(37, (i) => '$i');
+        case 'zero': return ['0'];
+        default: return ['red', 'black'];
+      }
+    }
+    final bet = await showDialog<Map<String, dynamic>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, update) {
+          final options = valuesFor(betType);
+          if (!options.contains(betValue)) betValue = options.first;
+          return AlertDialog(
+            backgroundColor: _panel,
+            title: const Text('🎯 Roulette • Xcoins'),
+            content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(
+                controller: amountController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'قيمة الرهان (10 إلى 1,000,000)'),
+                onChanged: (v) => amount = int.tryParse(v) ?? 0,
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: betType,
+                decoration: const InputDecoration(labelText: 'نوع الرهان'),
+                items: const [
+                  DropdownMenuItem(value: 'color', child: Text('اللون')),
+                  DropdownMenuItem(value: 'parity', child: Text('زوجي / فردي')),
+                  DropdownMenuItem(value: 'half', child: Text('النصف')),
+                  DropdownMenuItem(value: 'dozen', child: Text('الدستة')),
+                  DropdownMenuItem(value: 'number', child: Text('رقم محدد')),
+                  DropdownMenuItem(value: 'zero', child: Text('صفر')),
+                ],
+                onChanged: (v) => update(() { betType = v ?? 'color'; betValue = valuesFor(betType).first; }),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: betValue,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'اختيار الرهان'),
+                items: options.map((v) => DropdownMenuItem(
+                  value: v,
+                  child: Text({
+                    'red': 'أحمر', 'black': 'أسود', 'odd': 'فردي', 'even': 'زوجي',
+                    'low': '1–18', 'high': '19–36',
+                  }[v] ?? v),
+                )).toList(),
+                onChanged: (v) => update(() => betValue = v ?? options.first),
+              ),
+              const SizedBox(height: 8),
+              Text('رصيدك: $_xcoins Xcoins', style: const TextStyle(color: _mutedColor)),
+            ])),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+              FilledButton(
+                onPressed: amount < 10 || amount > 1000000
+                    ? null
+                    : () => Navigator.pop(dialogContext, {
+                        'amount': amount, 'betType': betType, 'betValue': betValue,
+                      }),
+                child: const Text('العب'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    amountController.dispose();
+    if (bet == null) return;
+    try {
+      final result = await _invokeWallet('roulette', {
+        'roundId': 'roulette-${_myIdentity ?? 'member'}-${DateTime.now().microsecondsSinceEpoch}',
+        'amount': bet['amount'],
+        'betType': bet['betType'],
+        'betValue': bet['betValue'],
+      });
+      await _loadWallet();
+      final won = result['won'] == true;
+      final number = result['result'] ?? '?';
+      final payout = result['payout'] ?? 0;
+      if (mounted) {
+        setState(() => _notice = won
+            ? '🎉 كسبت Roulette! الرقم $number • ربحك $payout Xcoins'
+            : 'الرقم $number — الجولة خسرت، جرّب تاني.');
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            backgroundColor: _panel,
+            title: Text(won ? '🎉 مبروك الفوز' : 'انتهت الجولة'),
+            content: Text('الرقم: $number\n${won ? 'المكسب' : 'الربح'}: $payout Xcoins\nالرصيد: ${result['balance'] ?? _xcoins}'),
+            actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('تمام'))],
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر لعب Roulette: $e');
     }
   }
 
