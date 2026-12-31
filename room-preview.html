@@ -5438,7 +5438,7 @@ html body .app > .stats .room-side-shortcuts button{
  }
  const settings=buildSheet("semoRoomSettingsSheet","إعدادات الغرفة");
  const photo=make("div","semo-room-photo-wrap");photo.append(make("div","semo-room-photo","🌌"));
- const photoEdit=make("button","semo-room-photo-edit","✎");photoEdit.type="button";photoEdit.title="تغيير صورة الغرفة";photoEdit.onclick=()=>window.updateStatus?.("تغيير صورة الغرفة غير مربوط حاليًا في نسخة التجربة.");photo.append(photoEdit);
+ const photoEdit=make("button","semo-room-photo-edit","✎");photoEdit.type="button";photoEdit.title="تغيير صورة الغرفة";photoEdit.onclick=()=>bridge.updateStatus?.("تغيير صورة الغرفة غير مربوط حاليًا في نسخة التجربة.");photo.append(photoEdit);
  settings.card.append(photo);
  const list=make("div","semo-settings-list");
  const addLabel=t=>list.append(make("small","semo-settings-label",t));
@@ -5454,7 +5454,7 @@ html body .app > .stats .room-side-shortcuts button{
  row("💬","رسالة الترحيب","تعديل رسالة الترحيب",()=>bridge.updateStatus("تعديل رسالة الترحيب غير مربوط حاليًا في نسخة التجربة."));
  row("🔒","كلمة مرور الغرفة","تعيين أو تحديث رمز الدخول",()=>{settings.overlay.classList.remove("show");passcode.overlay.classList.add("show");setTimeout(()=>passInput.focus(),80);});
  addLabel("إدارة الغرفة");
- row("🎙️","عدد مقاعد المايك","تغيير عدد المقاعد",()=>{settings.overlay.classList.remove("show");if(!bridge.bridge.isRoomOwner){bridge.updateStatus("تغيير عدد المايكات متاح لصاحب الغرفة فقط 👑");return;}bridge.openMicMode();},()=>String(typeof bridge.micSeatCount!=="undefined"?bridge.micSeatCount:20)+" كرسي");
+ row("🎙️","عدد مقاعد المايك","تغيير عدد المقاعد",()=>{settings.overlay.classList.remove("show");if(!bridge.isRoomOwner){bridge.updateStatus("تغيير عدد المايكات متاح لصاحب الغرفة فقط 👑");return;}bridge.openMicMode();},()=>String(typeof bridge.micSeatCount!=="undefined"?bridge.micSeatCount:20)+" كرسي");
  row("🛡️","قائمة المحظورين","عرض الأعضاء المحظورين وفك الحظر",async()=>{if(!bridge.isRoomOwner){bridge.updateStatus("قائمة المحظورين متاحة لصاحب الغرفة فقط 👑");return;}await showBans();});
  row("🚪","إغلاق الغرفة","إنهاء الغرفة",()=>bridge.updateStatus("إغلاق الغرفة بالكامل غير مربوط في نسخة التجربة."));
  row("🖼️","تغيير الخلفية","خلفية المايكات أو الغرفة بالكامل",()=>{settings.overlay.classList.remove("show");if(typeof bridge?.openRoomBackgroundChooser==="function")bridge.openRoomBackgroundChooser();else bridge.updateStatus("اختيار الخلفية غير متاح.");});
