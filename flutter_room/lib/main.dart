@@ -344,6 +344,11 @@ class _RoomScreenState extends State<RoomScreen> {
               icon: const Icon(Icons.share_outlined),
             ),
             IconButton(
+              tooltip: 'إعدادات',
+              onPressed: _openSettings,
+              icon: const Icon(Icons.settings_outlined),
+            ),
+            IconButton(
               tooltip: 'مغادرة',
               onPressed: _showLeaveDialog,
               icon: const Icon(Icons.close_rounded, color: Colors.white),
@@ -377,7 +382,7 @@ class _RoomScreenState extends State<RoomScreen> {
   Widget _seatGrid() => Container(
         padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),
         decoration: BoxDecoration(
-          color: const Color(0x661B112D),
+          color: [const Color(0x661B112D), const Color(0x66301A48), const Color(0x6620183D)][_backgroundChoice],
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: const Color(0x334F3470)),
         ),
@@ -500,8 +505,7 @@ class _RoomScreenState extends State<RoomScreen> {
                 () => setState(() => _notice = 'الرسائل داخل الغرفة قريباً')),
             _bottomAction(Icons.sports_esports, 'الألعاب',
                 () => setState(() => _notice = 'مركز الألعاب قريباً')),
-            _bottomAction(Icons.more_horiz, 'المزيد',
-                () => setState(() => _notice = 'أدوات الغرفة قريباً')),
+            _bottomAction(Icons.more_horiz, 'المزيد', _openSettings),
           ],
         ),
       );
