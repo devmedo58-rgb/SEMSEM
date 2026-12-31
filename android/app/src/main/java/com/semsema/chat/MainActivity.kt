@@ -123,7 +123,7 @@ class MainActivity : Activity() {
                 if (target.scheme == "https" &&
                     target.host == "devmedo58-rgb.github.io" &&
                     target.path == "/SEMSEM/room.html") {
-                    val previewUrl = Uri.parse("https://devmedo58-rgb.github.io/SEMSEM/room-preview.html")
+                    val previewUrl = Uri.parse("https://devmedo58-rgb.github.io/SEMSEM/room-preview-test.html")
                         .buildUpon()
                         .encodedQuery(target.encodedQuery)
                         .fragment(target.fragment)
