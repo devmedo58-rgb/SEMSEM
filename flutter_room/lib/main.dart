@@ -1727,7 +1727,7 @@ class _RoomScreenState extends State<RoomScreen> {
                     return;
                   }
                   await _manageSeatAction(
-                    action: 'set_seat_mute', target: target, seatNumber: index + 1);
+                    action: 'mute_member', target: target, seatNumber: index + 1);
                 },
               ),
               _seatActionButton(
