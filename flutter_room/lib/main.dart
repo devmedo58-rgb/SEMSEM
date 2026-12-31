@@ -420,6 +420,93 @@ class _RoomScreenState extends State<RoomScreen> {
     }
   }
 
+  Future<void> _openRedEnvelope() async {
+    int amount = 499;
+    int maxClaims = 5;
+    final create = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, update) => AlertDialog(
+          backgroundColor: _panel,
+          title: const Text('🧧 رمي صندوق عملات'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            DropdownButtonFormField<int>(
+              value: amount,
+              decoration: const InputDecoration(labelText: 'قيمة الصندوق'),
+              items: const [499, 999, 5999, 9999, 99999].map((v) =>
+                DropdownMenuItem(value: v, child: Text('$v Xcoins'))).toList(),
+              onChanged: (v) { if (v != null) update(() => amount = v); },
+            ),
+            const SizedBox(height: 12),
+            Text('عدد المستلمين: $maxClaims'),
+            Slider(value: maxClaims.toDouble(), min: 1, max: 30, divisions: 29,
+              label: '$maxClaims', onChanged: (v) => update(() => maxClaims = v.round())),
+            if (amount == 99999)
+              const Text('الصندوق الكبير يظهر كإعلان عام للغرفة.', style: TextStyle(color: _mutedColor, fontSize: 11)),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('ارمِ الصندوق')),
+          ],
+        ),
+      ),
+    );
+    if (create != true) return;
+    try {
+      await _invokeWallet('red_envelope_create', {'amount': amount, 'maxClaims': maxClaims});
+      if (mounted) setState(() => _notice = 'تم رمي صندوق $amount Xcoins 🧧');
+      await _showOpenEnvelopes();
+      await _loadWallet();
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر رمي الصندوق: $e');
+    }
+  }
+
+  Future<void> _showOpenEnvelopes() async {
+    try {
+      final data = await _invokeWallet('red_envelope_state');
+      final rows = (data['envelopes'] as List? ?? [])
+          .whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      if (!mounted) return;
+      await showModalBottomSheet<void>(
+        context: context, backgroundColor: _panel, showDragHandle: true,
+        builder: (sheetContext) => SafeArea(
+          child: rows.isEmpty
+            ? const Padding(padding: EdgeInsets.all(24), child: Text('لا توجد صناديق مفتوحة حالياً.', textAlign: TextAlign.center))
+            : ListView.builder(
+                shrinkWrap: true, itemCount: rows.length,
+                itemBuilder: (_, i) {
+                  final row = rows[i];
+                  final id = row['envelopeId'].toString();
+                  final claimed = row['claimed'] == true;
+                  return ListTile(
+                    leading: const Text('🧧', style: TextStyle(fontSize: 24)),
+                    title: Text('${row['total']} Xcoins'),
+                    subtitle: Text('المتبقي ${row['remaining']} • ${row['claimCount']}/${row['maxClaims']} مستلم'),
+                    trailing: claimed ? const Text('استلمته') : TextButton(
+                      onPressed: () async {
+                        try {
+                          final result = await _invokeWallet('red_envelope_claim', {'envelopeId': id});
+                          if (sheetContext.mounted) Navigator.pop(sheetContext);
+                          await _loadWallet();
+                          if (mounted) setState(() => _notice = 'استلمت ${result['amount'] ?? 'مكافأتك'} من الصندوق 🎉');
+                          await _showOpenEnvelopes();
+                        } catch (e) {
+                          if (mounted) setState(() => _notice = 'تعذر استلام الصندوق: $e');
+                        }
+                      },
+                      child: const Text('استلام'),
+                    ),
+                  );
+                },
+              ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر تحميل الصناديق: $e');
+    }
+  }
+
   Future<void> _showMicRequests() async {
     try {
       final data = await _invokeMic('list_requests');
@@ -714,7 +801,7 @@ class _RoomScreenState extends State<RoomScreen> {
                         } else if (name == 'Game Center') {
                           _showFeature(name, 'مركز الألعاب التجريبي');
                         } else if (name == 'Red Envelope') {
-                          _showFeature(name, 'إعدادات إرسال الظرف التجريبية');
+                          _openRedEnvelope();
                         } else if (name == 'Voice Effect') {
                           _showFeature(name, 'مؤثرات الصوت التجريبية');
                         } else if (name == 'Share') {
