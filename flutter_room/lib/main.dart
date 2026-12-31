@@ -213,7 +213,7 @@ class _RoomScreenState extends State<RoomScreen> {
   bool _microphoneAllowed = false;
   bool _connecting = true;
   Timer? _roomRefreshTimer;
-  StreamSubscription? _roomEventsSubscription;
+  Future<void> Function()? _roomEventsUnsubscribe;
   bool _refreshingRoom = false;
   bool _isOwner = false;
   bool _isManager = false;
@@ -734,8 +734,8 @@ class _RoomScreenState extends State<RoomScreen> {
         data['participantToken'] as String,
         roomOptions: const RoomOptions(adaptiveStream: true, dynacast: true),
       );
-      _roomEventsSubscription?.cancel();
-      _roomEventsSubscription = room.events.listen(_handleRoomEvent);
+      _roomEventsUnsubscribe?.call();
+      _roomEventsUnsubscribe = room.events.listen(_handleRoomEvent);
       if (!mounted) { await room.disconnect(); return; }
       final user = client.auth.currentUser;
       final profile = user == null ? null : await client.from('semsema_public_profiles')
@@ -799,7 +799,7 @@ class _RoomScreenState extends State<RoomScreen> {
   @override
   void dispose() {
     _roomRefreshTimer?.cancel();
-    _roomEventsSubscription?.cancel();
+    _roomEventsUnsubscribe?.call();
     _chatController.dispose();
     _liveKitRoom?.disconnect();
     super.dispose();
