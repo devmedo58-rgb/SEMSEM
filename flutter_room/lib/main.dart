@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:livekit_client/livekit_client.dart' hide ConnectionState;
@@ -211,6 +212,7 @@ class _RoomScreenState extends State<RoomScreen> {
   bool _microphoneAllowed = false;
   bool _connecting = true;
   Timer? _roomRefreshTimer;
+  StreamSubscription? _roomEventsSubscription;
   bool _refreshingRoom = false;
   bool _isOwner = false;
   bool _isManager = false;
@@ -246,6 +248,51 @@ class _RoomScreenState extends State<RoomScreen> {
       return data;
     }
     throw Exception('استجابة المحفظة غير مفهومة');
+  }
+
+  Future<void> _publishRoomData(Map<String, dynamic> payload) async {
+    final local = _liveKitRoom?.localParticipant;
+    if (local == null) return;
+    await local.publishData(utf8.encode(jsonEncode(payload)), reliable: true);
+  }
+
+  void _handleRoomEvent(dynamic event) {
+    if (event is! DataReceivedEvent) return;
+    try {
+      final decoded = jsonDecode(utf8.decode(event.data));
+      if (decoded is! Map) return;
+      final payload = Map<String, dynamic>.from(decoded);
+      final type = payload['type']?.toString();
+      if (type == 'MIC_SEAT_POSITION') {
+        final identity = (payload['identity'] ?? event.participantIdentity).toString();
+        final seat = (payload['seatNumber'] as num?)?.toInt() ?? 0;
+        if (!mounted || identity.isEmpty) return;
+        setState(() {
+          final oldSeats = _seatIds.entries.where((e) => e.value == identity).map((e) => e.key).toList();
+          for (final old in oldSeats) {
+            _seatIds.remove(old); _seatNames.remove(old); _occupied.remove(old);
+          }
+          if (seat > 0 && seat <= _seatCount) {
+            String label = 'عضو';
+            for (final member in _members) {
+              if (member['id'] == identity) { label = member['name'].toString(); break; }
+            }
+            _seatIds[seat] = identity;
+            _seatNames[seat] = label;
+            _occupied.add(seat);
+            if (identity == _myIdentity) _mySeat = seat;
+          } else if (identity == _myIdentity) {
+            _mySeat = null;
+          }
+        });
+      } else if (type == 'CHAT_MESSAGE') {
+        _loadRoomChat();
+      } else if (type == 'GIFT_SENT') {
+        if (mounted) setState(() => _notice = '🎁 وصلت هدية ${payload['gift'] ?? ''} من ${payload['senderName'] ?? 'عضو'}');
+      } else if (type == 'CLEAR_ROOM_TEXT') {
+        if (mounted) setState(() => _chatItems.clear());
+      }
+    } catch (_) {}
   }
 
   Future<void> _loadWallet() async {
@@ -288,6 +335,9 @@ class _RoomScreenState extends State<RoomScreen> {
         'message': text, 'participantSid': sid,
         'eventKey': 'message:$identity:${DateTime.now().microsecondsSinceEpoch}',
       });
+      await _publishRoomData({
+        'type': 'CHAT_MESSAGE', 'identity': identity, 'name': _myDisplayName, 'text': text,
+      });
       _chatController.clear();
       await _loadRoomChat();
     } catch (e) {
@@ -305,6 +355,15 @@ class _RoomScreenState extends State<RoomScreen> {
       final giftId = '${_myIdentity ?? 'user'}-${DateTime.now().microsecondsSinceEpoch}';
       await _invokeWallet('gift', {
         'giftId': giftId, 'giftName': giftName, 'recipientIdentity': recipientId,
+      });
+      String recipientName = 'عضو';
+      for (final member in _members) {
+        if (member['id'] == recipientId) { recipientName = member['name'].toString(); break; }
+      }
+      await _publishRoomData({
+        'type': 'GIFT_SENT', 'giftId': giftId, 'gift': giftName,
+        'senderName': _myDisplayName, 'recipientName': recipientName,
+        'recipientIdentity': recipientId,
       });
       await _loadWallet();
       if (mounted) setState(() {
@@ -395,6 +454,9 @@ class _RoomScreenState extends State<RoomScreen> {
           _muted = false; _mySeat = seat; _occupied.add(seat);
           _seatNames[seat] = _myDisplayName;
           _notice = 'المايك مفتوح. تم اختيار المقعد $seat على جهازك.';
+        });
+        await _publishRoomData({
+          'type': 'MIC_SEAT_POSITION', 'identity': _myIdentity, 'seatNumber': seat,
         });
       } else {
         await _invokeMic('request', {'displayName': _myDisplayName, 'seatNumber': seat});
@@ -596,6 +658,8 @@ class _RoomScreenState extends State<RoomScreen> {
         data['participantToken'] as String,
         roomOptions: const RoomOptions(adaptiveStream: true, dynacast: true),
       );
+      _roomEventsSubscription?.cancel();
+      _roomEventsSubscription = room.events.listen(_handleRoomEvent);
       if (!mounted) { await room.disconnect(); return; }
       final user = client.auth.currentUser;
       final profile = user == null ? null : await client.from('semsema_public_profiles')
@@ -657,6 +721,7 @@ class _RoomScreenState extends State<RoomScreen> {
   @override
   void dispose() {
     _roomRefreshTimer?.cancel();
+    _roomEventsSubscription?.cancel();
     _chatController.dispose();
     _liveKitRoom?.disconnect();
     super.dispose();
