@@ -277,7 +277,7 @@ button{cursor:pointer}
 <button id="globalCannonBanner" class="global-cannon-banner" type="button" aria-live="polite"></button>
 
 <div id="semsemaRoomOverlay" aria-hidden="true"><iframe id="semsemaRoomFrame" title="غرفة SemsemA الصوتية" allow="autoplay; microphone; camera; display-capture"></iframe></div>
-<button id="semsemaRoomBubble" type="button" aria-label="الرجوع إلى الغرفة المصغرة"><span class="room-bubble-fallback">DS</span><small>في الغرفة</small></button>
+<button id="semsemaRoomBubble" type="button" aria-label="الرجوع إلى الغرفة المصغرة"><span class="room-bubble-fallback">DS</span><span class="room-bubble-close" role="button" tabindex="0" aria-label="إغلاق الغرفة المصغرة">×</span><span class="room-bubble-animation" aria-hidden="true"></span></button>
 <div class="page">
 <header>
  <div class="brand"><div class="logo">DS</div><div><h1>SemsemA Chat</h1><small>VOICE • FRIENDS • ROOMS</small></div></div>
@@ -2213,6 +2213,10 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
 (()=>{
  const overlay=document.getElementById("semsemaRoomOverlay"),frame=document.getElementById("semsemaRoomFrame"),bubble=document.getElementById("semsemaRoomBubble");
  if(!overlay||!frame||!bubble)return;
+ const closeBubble=bubble.querySelector(".room-bubble-close");
+ const closeMiniRoom=(event)=>{event.preventDefault();event.stopPropagation();overlay.classList.remove("show");overlay.setAttribute("aria-hidden","true");bubble.classList.remove("show");frame.src="about:blank";frame.dataset.roomId="";frame.dataset.gameMode="";};
+ closeBubble?.addEventListener("click",closeMiniRoom);
+ closeBubble?.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){closeMiniRoom(event);}});
  const fallback=()=>{const img=bubble.querySelector("img");if(img)img.remove();let mark=bubble.querySelector(".room-bubble-fallback");if(!mark){mark=document.createElement("span");mark.className="room-bubble-fallback";bubble.prepend(mark);}mark.textContent="DS";};
  bubble.addEventListener("click",()=>{if(bubble.dataset.dragged==="1"){bubble.dataset.dragged="0";return;}overlay.classList.add("show");bubble.classList.remove("show");overlay.setAttribute("aria-hidden","false");});
  let dragState=null;
@@ -2631,3 +2635,17 @@ document.getElementById('createRoomModal').addEventListener('click',event=>{
 
 </body>
 </html>
+
+<style id="semsema-room-bubble-xml-style-v1">
+/* Web adaptation of the supplied Android floating-room layout. */
+#semsemaRoomBubble{width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important;padding:4px!important;overflow:visible!important;border-radius:50%!important;border:0!important;background:transparent!important;box-shadow:none!important;isolation:isolate!important}
+#semsemaRoomBubble::before{content:"";position:absolute;inset:3px;border-radius:50%;background:linear-gradient(145deg,#a020ff,#270b48);box-shadow:0 0 0 1px #ffd36a,0 0 17px #a020ff99;z-index:-1}
+#semsemaRoomBubble img,#semsemaRoomBubble .room-bubble-fallback{position:absolute;left:4px;top:4px;width:56px!important;height:56px!important;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:linear-gradient(145deg,#54227a,#160824);border:1px solid #a34bdd;z-index:1}
+#semsemaRoomBubble .room-bubble-fallback{font-size:21px!important;font-weight:900}
+#semsemaRoomBubble .room-bubble-animation{position:absolute;left:7px;top:7px;width:50px;height:50px;border-radius:50%;pointer-events:none;z-index:2;border:2px solid transparent;border-top-color:#ffe39a;border-right-color:#d66cff;filter:drop-shadow(0 0 4px #c34cff);animation:semsemaRoomKeepSpin 2.4s linear infinite}
+#semsemaRoomBubble .room-bubble-animation::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid #d68aff66;animation:semsemaRoomKeepPulse 1.8s ease-in-out infinite}
+#semsemaRoomBubble .room-bubble-close{position:absolute;right:-1px;top:-1px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:#eee;color:#555;border:1px solid #999;font:700 15px/1 Arial,sans-serif;z-index:5;box-shadow:0 1px 5px #0008;cursor:pointer;touch-action:manipulation}
+#semsemaRoomBubble small{display:none!important}
+@keyframes semsemaRoomKeepSpin{to{transform:rotate(360deg)}}
+@keyframes semsemaRoomKeepPulse{0%,100%{transform:scale(.92);opacity:.35}50%{transform:scale(1.12);opacity:.95}}
+</style>
