@@ -81,7 +81,7 @@ class RoomScreen extends StatefulWidget {
 }
 class _RoomScreenState extends State<RoomScreen> {
   Room? room;
-  StreamSubscription<RoomEvent>? events;
+  Future<void> Function()? events;
   bool connecting = true, connected = false, micAllowed = false, micOn = false, micBusy = false, locked = false;
   int seatCount = 20;
   String title = '𝑺𝒆𝑴𝒐 Management', description = 'غرفة صوتية عالمية';
@@ -171,7 +171,7 @@ class _RoomScreenState extends State<RoomScreen> {
     ]);
   }
   @override
-  void dispose() { events?.cancel(); room?.disconnect(); super.dispose(); }
+  void dispose() { events?.call(); room?.disconnect(); super.dispose(); }
   @override
   Widget build(BuildContext context) {
     final count = participants.length;
