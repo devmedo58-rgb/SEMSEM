@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:livekit_client/livekit_client.dart' hide ConnectionState;
+import 'package:share_plus/share_plus.dart';
 
 const _supabaseUrl = 'https://phjqluxvybldyfeqekaw.supabase.co';
 const _supabaseKey = 'sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK';
@@ -155,6 +156,13 @@ class _LoginScreenState extends State<LoginScreen> {
   final email = TextEditingController(), password = TextEditingController();
   bool busy = false;
   String? error;
+  final TextEditingController _commentController = TextEditingController();
+  final List<Map<String, dynamic>> _roomMessages = [];
+  final Map<String, String> _avatarByIdentity = {};
+  Timer? _chatRefreshTimer;
+  RealtimeChannel? _giftChannel;
+  String? _giftNotice;
+  Timer? _giftNoticeTimer;
   Future<void> login() async {
     if (email.text.trim().isEmpty || password.text.isEmpty) { setState(() => error = 'اكتب البريد الإلكتروني وكلمة المرور.'); return; }
     setState(() { busy = true; error = null; });
@@ -904,6 +912,23 @@ class _RoomScreenState extends State<RoomScreen> {
         roomOptions: const RoomOptions(adaptiveStream: true, dynacast: true));
       if (!mounted) { await liveRoom.disconnect(); return; }
       events = liveRoom.events.listen((_) { if (mounted) setState(() {}); });
+      await _loadRoomPresence();
+      await _loadRoomChat();
+      _chatRefreshTimer?.cancel();
+      _chatRefreshTimer = Timer.periodic(const Duration(seconds: 4), (_) => _loadRoomChat());
+      _giftChannel = client.channel('global-cannon-announcements')
+        .onBroadcast(event: 'gift_throw', callback: (payload) {
+          final data = payload['payload'];
+          if (data is Map && data['roomId'] == _roomId && mounted) {
+            final sender = data['senderName'] ?? 'عضو';
+            final gift = data['gift'] ?? 'هدية';
+            setState(() => _giftNotice = '$sender أرسل $gift');
+            _giftNoticeTimer?.cancel();
+            _giftNoticeTimer = Timer(const Duration(seconds: 5), () {
+              if (mounted) setState(() => _giftNotice = null);
+            });
+          }
+        }).subscribe();
       setState(() {
         room = liveRoom; connected = true; connecting = false; micAllowed = data['microphoneAllowed'] == true;
         title = (settings['title'] as String?)?.trim().isNotEmpty == true ? settings['title'] as String : title;
@@ -914,6 +939,139 @@ class _RoomScreenState extends State<RoomScreen> {
       if (mounted) setState(() { connecting = false; error = e.toString().replaceFirst('Exception: ', ''); });
     }
   }
+  Future<void> _loadRoomPresence() async {
+    try {
+      final result = await Supabase.instance.client.functions.invoke('room-presence',
+        body: {'roomIds': [_roomId]});
+      final data = result.data;
+      final presence = data is Map ? data['presence'] : null;
+      final roomData = presence is Map ? presence[_roomId] : null;
+      final members = roomData is Map ? roomData['members'] : null;
+      if (members is List && mounted) {
+        setState(() {
+          for (final member in members) {
+            if (member is Map && member['id'] != null && member['avatar'] is String) {
+              _avatarByIdentity[member['id'].toString()] = member['avatar'].toString();
+            }
+          }
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _loadRoomChat() async {
+    if (!connected || room?.localParticipant == null) return;
+    try {
+      final result = await Supabase.instance.client.functions.invoke('room-wallet',
+        body: {'action': 'room_chat_history', 'roomName': _roomId});
+      final data = result.data;
+      final eventsList = data is Map ? data['events'] : null;
+      if (eventsList is List && mounted) {
+        setState(() {
+          _roomMessages
+            ..clear()
+            ..addAll(eventsList.whereType<Map>().map((e) => Map<String, dynamic>.from(e))
+              .where((e) => e['event_type'] == 'message'));
+          if (_roomMessages.length > 60) {
+            _roomMessages.removeRange(0, _roomMessages.length - 60);
+          }
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _sendRoomComment() async {
+    final message = _commentController.text.trim();
+    final local = room?.localParticipant;
+    if (message.isEmpty || local == null || !connected) return;
+    _commentController.clear();
+    try {
+      final response = await Supabase.instance.client.functions.invoke('room-wallet',
+        body: {'action': 'room_chat_log', 'roomName': _roomId,
+          'eventType': 'message', 'actorId': Supabase.instance.client.auth.currentUser!.id,
+          'actorName': local.name ?? 'عضو', 'participantSid': local.sid,
+          'eventKey': 'flutter-${DateTime.now().microsecondsSinceEpoch}',
+          'message': message});
+      final data = response.data;
+      if (data is! Map || data['ok'] != true) {
+        throw Exception(data is Map ? (data['error'] ?? 'تعذر إرسال التعليق') : 'استجابة غير صالحة');
+      }
+      await _loadRoomChat();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر إرسال التعليق: $e')));
+    }
+  }
+
+  Future<void> _shareRoom() async {
+    await Share.share('تعال انضم لغرفة $title على SeMo Chat\nرمز الغرفة: $_roomId');
+  }
+
+  Future<void> _showGiftPicker() async {
+    final online = participants.where((p) => p.identity != room?.localParticipant?.identity).toList();
+    if (online.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا يوجد أعضاء لإرسال هدية لهم.')));
+      return;
+    }
+    final gifts = <Map<String, Object>>[
+      {'name': 'وردة', 'price': 10, 'icon': Icons.local_florist_rounded},
+      {'name': 'قلب', 'price': 20, 'icon': Icons.favorite_rounded},
+      {'name': 'تاج', 'price': 50, 'icon': Icons.workspace_premium_rounded},
+      {'name': 'نجمة', 'price': 100, 'icon': Icons.star_rounded},
+      {'name': 'ماسة', 'price': 500000, 'icon': Icons.diamond_rounded},
+    ];
+    dynamic recipient = online.first;
+    final chosen = await showModalBottomSheet<Map<String, Object>>(
+      context: context, backgroundColor: _panel, isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => StatefulBuilder(builder: (ctx, refresh) => SafeArea(
+        child: Padding(padding: const EdgeInsets.all(16), child: Column(
+          mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('إرسال هدية', textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<dynamic>(
+              value: recipient, isExpanded: true,
+              decoration: const InputDecoration(labelText: 'المستلم'),
+              items: online.map((p) => DropdownMenuItem(value: p,
+                child: Text(p.name?.toString().trim().isNotEmpty == true ? p.name.toString() : 'عضو'))).toList(),
+              onChanged: (v) { if (v != null) refresh(() => recipient = v); }),
+            const SizedBox(height: 12),
+            GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: 3, childAspectRatio: 1.2, children: gifts.map((gift) =>
+                InkWell(onTap: () => Navigator.pop(ctx, gift),
+                  child: Card(color: const Color(0xFF302344), child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(gift['icon'] as IconData, color: const Color(0xFFFFD36A), size: 25),
+                      Text(gift['name'] as String),
+                      Text('${gift['price']} Xcoins', style: const TextStyle(fontSize: 10, color: _muted)),
+                    ])))).toList()),
+          ]))));
+    if (chosen == null || !mounted) return;
+    try {
+      final giftId = 'flutter-${DateTime.now().microsecondsSinceEpoch}';
+      final response = await Supabase.instance.client.functions.invoke('room-wallet',
+        body: {'action': 'gift', 'roomName': _roomId, 'giftId': giftId,
+          'giftName': chosen['name'], 'recipientIdentity': recipient.identity});
+      final data = response.data;
+      if (data is! Map || data['ok'] == false || data['error'] != null) {
+        throw Exception(data is Map ? (data['error'] ?? 'تعذر إرسال الهدية') : 'استجابة غير صالحة');
+      }
+      if (mounted) {
+        setState(() => _giftNotice = 'تم إرسال ${chosen['name']}');
+        _giftNoticeTimer?.cancel();
+        _giftNoticeTimer = Timer(const Duration(seconds: 4), () {
+          if (mounted) setState(() => _giftNotice = null);
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تم إرسال ${chosen['name']} بنجاح.')));
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('فشل إرسال الهدية: $e')));
+    }
+  }
+
   Future<void> showAdminRoomSettings() async {
     await showModalBottomSheet<void>(context: context, isScrollControlled: true,
       backgroundColor: _panel, shape: const RoundedRectangleBorder(
@@ -1228,8 +1386,11 @@ class _RoomScreenState extends State<RoomScreen> {
               colors: [Color(0xFF9C5CEB), Color(0xFF4B2C79)]),
             color: p == null ? const Color(0xFF2A2039) : null,
             border: Border.all(color: mine ? const Color(0xFFFFD36A) : const Color(0xFFB98AFF), width: 1.5)),
-          child: Icon(p == null ? Icons.mic_none_rounded : Icons.person_rounded,
-            color: p == null ? _muted : Colors.white, size: 27)),
+          child: p == null ? const Icon(Icons.mic_none_rounded, color: _muted, size: 27)
+            : ClipOval(child: _avatarByIdentity[p.identity] != null
+              ? Image.network(_avatarByIdentity[p.identity]!, fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, color: Colors.white, size: 27))
+              : const Icon(Icons.person_rounded, color: Colors.white, size: 27))),
         if (mine && !micOn)
           Positioned(right: 1, bottom: 1, child: Container(width: 21, height: 21,
             decoration: BoxDecoration(color: const Color(0xFF28152F), shape: BoxShape.circle,
@@ -1249,7 +1410,13 @@ class _RoomScreenState extends State<RoomScreen> {
     ]);
   }
   @override
-  void dispose() { events?.call(); room?.disconnect(); super.dispose(); }
+  void dispose() {
+    _chatRefreshTimer?.cancel();
+    _giftNoticeTimer?.cancel();
+    if (_giftChannel != null) Supabase.instance.client.removeChannel(_giftChannel!);
+    _commentController.dispose();
+    events?.call(); room?.disconnect(); super.dispose();
+  }
   @override
   Widget build(BuildContext context) {
     final count = participants.length;
@@ -1265,6 +1432,10 @@ class _RoomScreenState extends State<RoomScreen> {
               colors: [Color(0xFF24123B), Color(0xFF100B20), Color(0xFF090711)]))),
           Positioned(top: -90, right: -70, child: Container(width: 240, height: 240,
             decoration: BoxDecoration(shape: BoxShape.circle, color: _purple.withOpacity(.14)))),
+          if (_giftNotice != null) Positioned(top: 52, left: 18, right: 18,
+            child: Material(color: const Color(0xEE39245A), borderRadius: BorderRadius.circular(14),
+              child: Padding(padding: const EdgeInsets.all(12), child: Text(_giftNotice!,
+                textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold))))),
           SafeArea(child: Column(children: [
             Padding(padding: const EdgeInsets.fromLTRB(10, 7, 10, 4),
               child: Row(children: [
@@ -1294,9 +1465,8 @@ class _RoomScreenState extends State<RoomScreen> {
                           style: const TextStyle(fontSize: 11, color: Colors.white)))))),
                 IconButton(visualDensity: VisualDensity.compact, onPressed: showSettings,
                   icon: const Icon(Icons.settings_outlined, size: 21)),
-                IconButton(visualDensity: VisualDensity.compact, onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('مشاركة الغرفة غير مربوطة بعد.')));
-                }, icon: const Icon(Icons.share_outlined, size: 20)),
+                IconButton(visualDensity: VisualDensity.compact, onPressed: _shareRoom,
+                  icon: const Icon(Icons.share_outlined, size: 20)),
                 IconButton(visualDensity: VisualDensity.compact, onPressed: leave,
                   icon: const Icon(Icons.close_rounded, size: 22)),
               ])),
@@ -1343,10 +1513,17 @@ class _RoomScreenState extends State<RoomScreen> {
                 itemBuilder: (ctx, i) => Center(child: seat(i)),
               ),
             )),
-            SizedBox(height: 90, child: Align(alignment: Alignment.centerLeft,
-              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(connected ? 'الغرفة جاهزة للمحادثة' : 'بانتظار الاتصال بالغرفة',
-                  style: const TextStyle(fontSize: 10, color: _muted))))),
+            SizedBox(height: 90, child: ListView.builder(
+              reverse: true, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              itemCount: _roomMessages.length,
+              itemBuilder: (ctx, index) {
+                final item = _roomMessages[_roomMessages.length - 1 - index];
+                return Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(
+                  '${item['actor_name'] ?? 'عضو'}: ${item['message'] ?? ''}',
+                  maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 10, color: Colors.white)));
+              })),
+
             Container(padding: const EdgeInsets.fromLTRB(8, 7, 8, 9),
               decoration: const BoxDecoration(color: Color(0xEE211638),
                 border: Border(top: BorderSide(color: Color(0xFF493263)))),
@@ -1357,19 +1534,17 @@ class _RoomScreenState extends State<RoomScreen> {
                   child: Row(children: [
                     const Padding(padding: EdgeInsets.symmetric(horizontal: 10),
                       child: Icon(Icons.chat_bubble_outline, size: 17, color: _muted)),
-                    const Expanded(child: TextField(
-                      minLines: 1, maxLines: 1,
-                      style: TextStyle(fontSize: 12, color: Colors.white),
-                      decoration: InputDecoration(border: InputBorder.none,
+                    Expanded(child: TextField(controller: _commentController,
+                      minLines: 1, maxLines: 1, onSubmitted: (_) => _sendRoomComment(),
+                      style: const TextStyle(fontSize: 12, color: Colors.white),
+                      decoration: const InputDecoration(border: InputBorder.none,
                         hintText: 'اكتب تعليقًا...', hintStyle: TextStyle(fontSize: 11, color: _muted),
                         contentPadding: EdgeInsets.symmetric(vertical: 12)))),
-                    IconButton(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('إرسال التعليقات يحتاج ربط خدمة الدردشة.'))),
+                    IconButton(onPressed: _sendRoomComment,
                       icon: const Icon(Icons.send_rounded, size: 18, color: _purple)),
                   ]))),
                 const SizedBox(width: 5),
-                IconButton(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('نظام الهدايا غير مضاف في هذه النسخة بعد.'))),
+                IconButton(onPressed: _showGiftPicker,
                   icon: const Icon(Icons.card_giftcard_rounded, color: _pink)),
                 IconButton(onPressed: showAdminRoomSettings,
                   icon: const Icon(Icons.grid_view_rounded, color: Colors.white)),
