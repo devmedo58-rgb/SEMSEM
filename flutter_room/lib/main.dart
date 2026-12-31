@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -915,7 +916,7 @@ class _RoomScreenState extends State<RoomScreen> {
   Timer? _giftNoticeTimer;
   Room? room;
   void Function()? events;
-  bool connecting = true, connected = false, micAllowed = false, micOn = false, micBusy = false, locked = false, isManager = false, isOwner = false;
+  bool connecting = true, connected = false, micAllowed = false, micOn = false, micBusy = false, locked = false, isManager = false;
   int seatCount = 20;
   String title = '𝑺𝒆𝑴𝒐 Management', description = 'غرفة صوتية عالمية';
   String? error;
@@ -962,8 +963,26 @@ class _RoomScreenState extends State<RoomScreen> {
         if (liveRoom.localParticipant != null) liveRoom.localParticipant!.identity,
         ...liveRoom.remoteParticipants.values.map((p) => p.identity),
       };
-      events = liveRoom.events.listen((_) {
+      events = liveRoom.events.listen((event) {
         if (!mounted) return;
+        if (event is DataReceivedEvent) {
+          try {
+            final payload = jsonDecode(utf8.decode(event.data));
+            if (payload is Map && payload['type'] == 'MIC_INVITE') {
+              setState(() => micAllowed = true);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('وصلك دعوة للمايك 💜 اضغط Take للصعود.')),
+              );
+            }
+          } catch (_) {}
+        }
+        if (event is ParticipantPermissionsUpdatedEvent &&
+            event.participant.identity == liveRoom.localParticipant?.identity) {
+          setState(() {
+            micAllowed = event.permissions.canPublish;
+            if (!micAllowed) micOn = false;
+          });
+        }
         final nowIds = {
           if (liveRoom.localParticipant != null) liveRoom.localParticipant!.identity,
           ...liveRoom.remoteParticipants.values.map((p) => p.identity),
@@ -1006,7 +1025,7 @@ class _RoomScreenState extends State<RoomScreen> {
         }).subscribe();
       setState(() {
         room = liveRoom; connected = true; connecting = false; micAllowed = data['microphoneAllowed'] == true;
-        isManager = data['isManager'] == true; isOwner = data['isOwner'] == true;
+        isManager = data['isManager'] == true;
         title = (settings['title'] as String?)?.trim().isNotEmpty == true ? settings['title'] as String : title;
         description = (settings['description'] as String?) ?? description; locked = isLocked;
         final n = settings['mic_seat_count']; seatCount = n is num ? n.toInt().clamp(1, 30).toInt() : 20;
@@ -1472,6 +1491,28 @@ class _RoomScreenState extends State<RoomScreen> {
     finally { if (mounted) setState(() => micBusy = false); }
   }
 
+  Future<void> _takeMicAtSeat(int seatNumber) async {
+    if (!connected || micBusy || room?.localParticipant == null) return;
+    if (micAllowed) {
+      await toggleMic();
+      return;
+    }
+    try {
+      await _callMicControl({
+        'action': 'request',
+        'seatNumber': seatNumber,
+        'displayName': room?.localParticipant?.name ?? '',
+      });
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم إرسال طلب الصعود للمايك إلى إدارة الغرفة.')),
+      );
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر طلب المايك: $e')),
+      );
+    }
+  }
+
   Future<Map<String, dynamic>> _callMicControl(Map<String, dynamic> payload) async {
     final response = await Supabase.instance.client.functions.invoke(
       'mic-control',
@@ -1629,9 +1670,6 @@ class _RoomScreenState extends State<RoomScreen> {
     final myIdentity = room?.localParticipant?.identity;
     final isMine = target != null && target.identity == myIdentity;
     final isEmpty = target == null;
-    final targetName = target?.name?.toString().trim().isNotEmpty == true
-        ? target.name.toString() : 'العضو';
-
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -1652,11 +1690,10 @@ class _RoomScreenState extends State<RoomScreen> {
               _seatActionButton(
                 icon: Icons.mic_rounded,
                 label: 'Take',
-                enabled: isEmpty && connected && micAllowed && !micBusy,
+                enabled: (isEmpty || isMine) && connected && !micBusy,
                 onTap: () async {
                   Navigator.pop(sheetContext);
-                  if (room == null || !micAllowed || micBusy) return;
-                  await toggleMic();
+                  await _takeMicAtSeat(index + 1);
                 },
               ),
               _seatActionButton(
