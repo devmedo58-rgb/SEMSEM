@@ -108,6 +108,7 @@ class _RoomScreenState extends State<RoomScreen> {
   bool _soundEnabled = true;
   bool _showEntranceEffects = true;
   bool _showGiftEffects = true;
+  bool _roomLocked = false;
 
   Future<void> _editWelcomeMessage() async {
     final controller = TextEditingController(text: _notice);
@@ -195,7 +196,7 @@ class _RoomScreenState extends State<RoomScreen> {
       {'icon': Icons.history, 'name': 'Kick Record'},
       {'icon': Icons.auto_awesome, 'name': 'Visual Effect'},
       {'icon': Icons.share, 'name': 'Share'},
-      {'icon': Icons.volume_up, 'name': 'Sound On'},
+      {'icon': Icons.volume_up, 'name': _soundEnabled ? 'Sound On' : 'Sound Off'},
       {'icon': Icons.emoji_events, 'name': 'Scoreboard'},
       {'icon': Icons.notifications_active, 'name': 'Notifications'},
     ];
@@ -244,13 +245,24 @@ class _RoomScreenState extends State<RoomScreen> {
                           _showFeature(name, 'مؤثرات الصوت التجريبية');
                         } else if (name == 'Share') {
                           _showFeature(name, 'مشاركة رابط الغرفة غير مربوطة بعد');
-                        } else if (name == 'Sound On') {
-                          setState(() => _soundEnabled = !_soundEnabled);
-                          setState(() => _notice = _soundEnabled
-                              ? 'تم تشغيل الصوت محلياً' : 'تم كتم الصوت محلياً');
+                        } else if (name == 'Sound On' || name == 'Sound Off') {
+                          setState(() {
+                            _soundEnabled = !_soundEnabled;
+                            _notice = _soundEnabled
+                                ? 'تم تشغيل الصوت على هذا الجهاز'
+                                : 'تم كتم الصوت على هذا الجهاز';
+                          });
+                        } else if (name == 'Lock Room') {
+                          setState(() {
+                            _roomLocked = !_roomLocked;
+                            _notice = _roomLocked
+                                ? 'تم قفل الغرفة: طلبات المايك متوقفة في هذه النسخة'
+                                : 'تم فتح الغرفة: طلبات المايك متاحة';
+                          });
+                        } else if (name == 'Clean Text') {
+                          setState(() => _notice = 'أهلاً بيكم في غرفة SeMo Chat ❤️');
                         } else if (name == 'Scoreboard' || name == 'Kick Record' ||
-                            name == 'PK' || name == 'Clean Text' ||
-                            name == 'Lock Room' || name == 'Notifications') {
+                            name == 'PK' || name == 'Notifications') {
                           _showFeature(name, 'الواجهة موجودة، والربط بالخدمات الحقيقية في المرحلة التالية');
                         }
                       },
@@ -438,6 +450,11 @@ class _RoomScreenState extends State<RoomScreen> {
                   Navigator.pop(sheetContext);
                   setState(() => _notice = 'تم اختيار المايك رقم $seat');
                 })
+              else if (_roomLocked)
+                _sheetAction(Icons.lock, 'الغرفة مقفولة حالياً', () {
+                  Navigator.pop(sheetContext);
+                  setState(() => _notice = 'الغرفة مقفولة، لا يمكن طلب المايك حالياً');
+                })
               else
                 _sheetAction(Icons.mic, 'اطلب المايك', () {
                   Navigator.pop(sheetContext);
@@ -576,6 +593,10 @@ class _RoomScreenState extends State<RoomScreen> {
             Expanded(
               child: Text(_roomName, style: TextStyle(fontWeight: FontWeight.w700)),
             ),
+            if (_roomLocked) ...[
+              const Icon(Icons.lock, color: _pink, size: 15),
+              const SizedBox(width: 5),
+            ],
             const Icon(Icons.people_alt_outlined, color: _mutedColor, size: 17),
             const SizedBox(width: 5),
             Text('${_occupied.length}/$_seatCount', style: const TextStyle(color: _mutedColor, fontSize: 12)),
@@ -629,7 +650,8 @@ class _RoomScreenState extends State<RoomScreen> {
                           : null,
                     ),
                     child: Icon(
-                      occupied ? (mine && _muted ? Icons.mic_off : Icons.person) : Icons.add,
+                      occupied ? (mine && _muted ? Icons.mic_off : Icons.person)
+                          : (_roomLocked ? Icons.lock : Icons.add),
                       color: occupied ? Colors.white : _mutedColor,
                       size: 23,
                     ),
