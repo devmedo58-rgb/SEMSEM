@@ -151,7 +151,50 @@ class _RoomScreenState extends State<RoomScreen> {
     backgroundColor: _panel, title: const Text('إعدادات الغرفة من Supabase'),
     content: Column(mainAxisSize: MainAxisSize.min, children: [
       setting('اسم الغرفة', title), setting('الوصف', description), setting('عدد المايكات', '$seatCount'), setting('الحالة', locked ? 'مقفولة' : 'مفتوحة')]),
-    actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق'))]));
+    actions: [
+      TextButton(onPressed: () { Navigator.pop(ctx); showRoomNameSheet(); }, child: const Text('تعديل الاسم')),
+      TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق'))]));
+
+  Future<void> showRoomNameSheet() async {
+    final controller = TextEditingController(text: title);
+    await showModalBottomSheet<void>(context: context, isScrollControlled: true,
+      backgroundColor: _panel, shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => SafeArea(child: Padding(
+        padding: EdgeInsets.fromLTRB(18, 12, 18, 18 + MediaQuery.of(ctx).viewInsets.bottom),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [const Spacer(), const Text('اسم الغرفة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            const Spacer(), IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close))]),
+          const SizedBox(height: 8),
+          TextField(controller: controller, autofocus: true, maxLength: 40, textDirection: TextDirection.rtl,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => saveRoomName(ctx, controller.text),
+            decoration: InputDecoration(hintText: 'اكتب اسم الغرفة', filled: true,
+              fillColor: const Color(0xFF302344), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none))),
+          const SizedBox(height: 12), SizedBox(width: double.infinity,
+            child: FilledButton(onPressed: () => saveRoomName(ctx, controller.text), child: const Text('حفظ'))),
+        ]))),
+    );
+    controller.dispose();
+  }
+
+  Future<void> saveRoomName(BuildContext sheetContext, String value) async {
+    final next = value.trim();
+    if (next.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب اسم الغرفة أولاً.')));
+      return;
+    }
+    try {
+      final row = await Supabase.instance.client.from('rooms').update({'title': next})
+        .eq('room_id', _roomId).select('room_id').maybeSingle();
+      if (row == null) throw Exception('لم يسمح Supabase بتعديل اسم الغرفة. تأكد من صلاحية المالك.');
+      if (mounted) setState(() => title = next);
+      if (sheetContext.mounted) Navigator.pop(sheetContext);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث اسم الغرفة.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ الاسم: $e')));
+    }
+  }
   Future<void> leave() async => Supabase.instance.client.auth.signOut();
   Widget seat(int i) {
     final list = participants, p = i < list.length ? list[i] : null;
