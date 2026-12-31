@@ -7,7 +7,7 @@ const _panel = Color(0xFF211638);
 const _panel2 = Color(0xFF2C1D45);
 const _purple = Color(0xFF9B63FF);
 const _pink = Color(0xFFE45CB5);
-const _muted = Color(0xFFB9A9D0);
+const _mutedColor = Color(0xFFB9A9D0);
 
 class SemoRoomApp extends StatelessWidget {
   const SemoRoomApp({super.key});
@@ -155,7 +155,7 @@ class _RoomScreenState extends State<RoomScreen> {
                   Text('SeMo Chat  •  DS',
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                   SizedBox(height: 2),
-                  Text('غرفة صوتية عالمية', style: TextStyle(color: _muted, fontSize: 11)),
+                  Text('غرفة صوتية عالمية', style: TextStyle(color: _mutedColor, fontSize: 11)),
                 ],
               ),
             ),
@@ -188,9 +188,9 @@ class _RoomScreenState extends State<RoomScreen> {
             const Expanded(
               child: Text('𝑺𝒆𝑴𝒐 Management', style: TextStyle(fontWeight: FontWeight.w700)),
             ),
-            const Icon(Icons.people_alt_outlined, color: _muted, size: 17),
+            const Icon(Icons.people_alt_outlined, color: _mutedColor, size: 17),
             const SizedBox(width: 5),
-            Text('${_occupied.length}/20', style: const TextStyle(color: _muted, fontSize: 12)),
+            Text('${_occupied.length}/20', style: const TextStyle(color: _mutedColor, fontSize: 12)),
           ],
         ),
       );
@@ -242,7 +242,7 @@ class _RoomScreenState extends State<RoomScreen> {
                     ),
                     child: Icon(
                       occupied ? (mine && _muted ? Icons.mic_off : Icons.person) : Icons.add,
-                      color: occupied ? Colors.white : _muted,
+                      color: occupied ? Colors.white : _mutedColor,
                       size: 23,
                     ),
                   ),
@@ -252,7 +252,7 @@ class _RoomScreenState extends State<RoomScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 9,
-                        color: occupied ? Colors.white : _muted,
+                        color: occupied ? Colors.white : _mutedColor,
                         fontWeight: mine ? FontWeight.bold : FontWeight.normal),
                   ),
                   Text('#$seat', style: const TextStyle(fontSize: 9, color: Color(0xFF9B87B5))),
@@ -337,7 +337,7 @@ class _RoomScreenState extends State<RoomScreen> {
             children: [
               Icon(icon, color: _purple, size: 22),
               const SizedBox(height: 3),
-              Text(label, style: const TextStyle(fontSize: 10, color: _muted)),
+              Text(label, style: const TextStyle(fontSize: 10, color: _mutedColor)),
             ],
           ),
         ),
@@ -355,7 +355,7 @@ class _Gift extends StatelessWidget {
         children: [
           Text(icon, style: const TextStyle(fontSize: 25)),
           Text(label, style: const TextStyle(fontSize: 10)),
-          Text(price, style: const TextStyle(fontSize: 9, color: _muted)),
+          Text(price, style: const TextStyle(fontSize: 9, color: _mutedColor)),
         ],
       );
 }
