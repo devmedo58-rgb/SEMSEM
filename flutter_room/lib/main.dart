@@ -204,6 +204,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _commentController = TextEditingController();
   final List<Map<String, dynamic>> _roomMessages = [];
   final Map<String, String> _avatarByIdentity = {};
+  Set<String> _lastParticipantIds = {};
   Timer? _chatRefreshTimer;
   RealtimeChannel? _giftChannel;
   String? _giftNotice;
@@ -957,12 +958,41 @@ class _RoomScreenState extends State<RoomScreen> {
       await liveRoom.connect(data['serverUrl'] as String, data['participantToken'] as String,
         roomOptions: const RoomOptions(adaptiveStream: true, dynacast: true));
       if (!mounted) { await liveRoom.disconnect(); return; }
-      events = liveRoom.events.listen((_) { if (mounted) setState(() {}); });
+      _lastParticipantIds = {
+        if (liveRoom.localParticipant != null) liveRoom.localParticipant!.identity,
+        ...liveRoom.remoteParticipants.values.map((p) => p.identity),
+      };
+      events = liveRoom.events.listen((_) {
+        if (!mounted) return;
+        final nowIds = {
+          if (liveRoom.localParticipant != null) liveRoom.localParticipant!.identity,
+          ...liveRoom.remoteParticipants.values.map((p) => p.identity),
+        };
+        final joined = nowIds.difference(_lastParticipantIds);
+        final left = _lastParticipantIds.difference(nowIds);
+        if (joined.isNotEmpty || left.isNotEmpty) {
+          final changedId = joined.isNotEmpty ? joined.first : left.first;
+          final changed = [...liveRoom.remoteParticipants.values,
+            if (liveRoom.localParticipant != null) liveRoom.localParticipant!]
+            .where((p) => p.identity == changedId).toList();
+          final changedName = changed.isNotEmpty && changed.first.name?.toString().trim().isNotEmpty == true
+            ? changed.first.name.toString() : 'عضو';
+          setState(() => _giftNotice = joined.isNotEmpty
+            ? '$changedName انضم إلى الغرفة' : '$changedName غادر الغرفة');
+          _giftNoticeTimer?.cancel();
+          _giftNoticeTimer = Timer(const Duration(seconds: 3), () {
+            if (mounted) setState(() => _giftNotice = null);
+          });
+          _lastParticipantIds = nowIds;
+          _loadRoomPresence();
+        }
+        setState(() {});
+      });
       await _loadRoomPresence();
       await _loadRoomChat();
       _chatRefreshTimer?.cancel();
       _chatRefreshTimer = Timer.periodic(const Duration(seconds: 4), (_) => _loadRoomChat());
-      _giftChannel = client.channel('global-cannon-announcements')
+      _giftChannel = client.channel('global-cannon-announcements', opts: const RealtimeChannelConfig(private: true))
         .onBroadcast(event: 'gift_throw', callback: (payload) {
           final data = payload['payload'];
           if (data is Map && data['roomId'] == _roomId && mounted) {
