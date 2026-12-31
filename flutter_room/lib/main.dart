@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -916,14 +917,44 @@ class _RoomScreenState extends State<RoomScreen> {
   Timer? _giftNoticeTimer;
   Room? room;
   void Function()? events;
-  bool connecting = true, connected = false, micAllowed = false, micOn = false, micBusy = false, locked = false, isManager = false;
+  bool connecting = true, connected = false, micAllowed = false, micOn = false, micBusy = false, locked = false, isManager = false, micOpenForAll = false;
   int seatCount = 20;
+  String? _myPublicId, _roomOwnerId, _roomBackgroundUrl;
+  final Map<String, int> _seatByIdentity = {};
+  final Map<String, String> _seatStatusByIdentity = {};
   String title = '𝑺𝒆𝑴𝒐 Management', description = 'غرفة صوتية عالمية';
   String? error;
   List<dynamic> get participants {
     final r = room;
     if (r == null) return const [];
     return [if (r.localParticipant != null) r.localParticipant!, ...r.remoteParticipants.values];
+  }
+
+  List<dynamic?> get seatParticipants {
+    final slots = List<dynamic?>.filled(seatCount, null);
+    final used = <String>{};
+    final all = participants;
+    bool eligible(dynamic p) {
+      final id = p.identity.toString();
+      final status = _seatStatusByIdentity[id];
+      return id == _roomOwnerId || status == 'approved' || status == 'muted' || p.permissions.canPublish == true;
+    }
+    for (final p in all) {
+      final id = p.identity.toString();
+      final number = _seatByIdentity[id];
+      if (eligible(p) && number != null && number >= 1 && number <= seatCount && slots[number - 1] == null) {
+        slots[number - 1] = p;
+        used.add(id);
+      }
+    }
+    for (final p in all) {
+      final id = p.identity.toString();
+      if (!used.contains(id) && eligible(p)) {
+        final free = slots.indexWhere((value) => value == null);
+        if (free >= 0) { slots[free] = p; used.add(id); }
+      }
+    }
+    return slots;
   }
   @override
   void initState() { super.initState(); connectRoom(); }
@@ -942,7 +973,7 @@ class _RoomScreenState extends State<RoomScreen> {
     try {
       final client = Supabase.instance.client;
       if (client.auth.currentSession == null) throw Exception('سجّل الدخول أولاً.');
-      final settings = await client.from('rooms').select('title,description,is_locked,mic_seat_count').eq('room_id', _roomId).maybeSingle();
+      final settings = await client.from('rooms').select('title,description,is_locked,mic_seat_count,owner_id,welcome_message').eq('room_id', _roomId).maybeSingle();
       if (settings == null) throw Exception('إعدادات الغرفة غير موجودة في Supabase.');
       final isLocked = settings['is_locked'] == true;
       var password = '';
@@ -1021,7 +1052,7 @@ class _RoomScreenState extends State<RoomScreen> {
       await _loadRoomPresence();
       await _loadRoomChat();
       _chatRefreshTimer?.cancel();
-      _chatRefreshTimer = Timer.periodic(const Duration(seconds: 4), (_) => _loadRoomChat());
+      _chatRefreshTimer = Timer.periodic(const Duration(seconds: 4), (_) { _loadRoomChat(); _loadSeatLayout(); });
       _giftChannel = client.channel('global-cannon-announcements', opts: const RealtimeChannelConfig(private: true))
         .onBroadcast(event: 'gift_throw', callback: (payload) {
           final data = payload['payload'] is Map ? payload['payload'] : payload;
@@ -1041,14 +1072,58 @@ class _RoomScreenState extends State<RoomScreen> {
       setState(() {
         room = liveRoom; connected = true; connecting = false; micAllowed = data['microphoneAllowed'] == true;
         isManager = data['isManager'] == true;
+        micOpenForAll = data['micOpenForAll'] == true;
+        _roomOwnerId = settings['owner_id']?.toString();
         title = (settings['title'] as String?)?.trim().isNotEmpty == true ? settings['title'] as String : title;
         description = (settings['description'] as String?) ?? description; locked = isLocked;
         final n = settings['mic_seat_count']; seatCount = n is num ? n.toInt().clamp(1, 30).toInt() : 20;
       });
+      await _loadRoomExtras();
+      await _loadSeatLayout();
     } catch (e) {
       if (mounted) setState(() { connecting = false; error = e.toString().replaceFirst('Exception: ', ''); });
     }
   }
+
+  Future<void> _loadRoomExtras() async {
+    final client = Supabase.instance.client;
+    final userId = client.auth.currentUser?.id;
+    try {
+      if (userId != null) {
+        final profile = await client.from('profiles').select('public_id').eq('id', userId).maybeSingle();
+        _myPublicId = profile?['public_id']?.toString();
+      }
+      final background = await client.from('room_backgrounds')
+        .select('image_url,full_image_url').eq('room_id', _roomId).maybeSingle();
+      final url = (background?['full_image_url'] ?? background?['image_url'])?.toString();
+      if (mounted) setState(() => _roomBackgroundUrl = (url?.isNotEmpty == true) ? url : null);
+    } catch (_) {}
+  }
+
+  Future<void> _loadSeatLayout() async {
+    if (!connected) return;
+    try {
+      final result = await _callMicControl({'action': 'seat_layout'});
+      final rows = result['seats'];
+      final nextSeats = <String, int>{};
+      final nextStatuses = <String, String>{};
+      if (rows is List) {
+        for (final row in rows) {
+          if (row is Map && row['user_id'] != null && row['seat_number'] is num) {
+            final id = row['user_id'].toString();
+            nextSeats[id] = (row['seat_number'] as num).toInt();
+            nextStatuses[id] = row['status']?.toString() ?? '';
+          }
+        }
+      }
+      if (mounted) setState(() {
+        _roomOwnerId = result['ownerId']?.toString() ?? _roomOwnerId;
+        _seatByIdentity..clear()..addAll(nextSeats);
+        _seatStatusByIdentity..clear()..addAll(nextStatuses);
+      });
+    } catch (_) {}
+  }
+
   Future<void> _loadRoomPresence() async {
     try {
       final result = await Supabase.instance.client.functions.invoke('room-presence',
@@ -1093,19 +1168,25 @@ class _RoomScreenState extends State<RoomScreen> {
   Future<void> _sendRoomComment() async {
     final message = _commentController.text.trim();
     final local = room?.localParticipant;
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    final participantSid = local?.sid.toString().trim() ?? '';
     if (message.isEmpty || local == null || !connected) return;
-    _commentController.clear();
+    if (userId == null || participantSid.isEmpty || participantSid == 'null') {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تحديد اتصال الغرفة، أعد الاتصال وحاول مرة أخرى.')));
+      return;
+    }
     try {
       final response = await Supabase.instance.client.functions.invoke('room-wallet',
         body: {'action': 'room_chat_log', 'roomName': _roomId,
-          'eventType': 'message', 'actorId': Supabase.instance.client.auth.currentUser!.id,
-          'actorName': local.name, 'participantSid': local.sid,
+          'eventType': 'message', 'actorId': userId,
+          'actorName': local.name ?? '', 'participantSid': participantSid,
           'eventKey': 'flutter-${DateTime.now().microsecondsSinceEpoch}',
           'message': message});
       final data = response.data;
       if (data is! Map || data['ok'] != true) {
         throw Exception(data is Map ? (data['error'] ?? 'تعذر إرسال التعليق') : 'استجابة غير صالحة');
       }
+      _commentController.clear();
       await _loadRoomChat();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -1309,10 +1390,9 @@ class _RoomScreenState extends State<RoomScreen> {
                 content: Text('إجراء إغلاق الغرفة يحتاج ربطًا آمنًا بصلاحية المالك.')));
             }),
           const Divider(color: Color(0x554F3470)),
-          _roomSettingRow('تغيير خلفية الغرفة', 'اختيار خلفية', Icons.wallpaper_outlined, () {
+          _roomSettingRow('تغيير خلفية الغرفة', 'اختيار صورة من جهازك', Icons.wallpaper_outlined, () {
             Navigator.pop(ctx);
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content: Text('رفع واختيار خلفية الغرفة لم يُربط بعد.')));
+            showRoomBackgroundPicker();
           }),
         ]),
       )),
@@ -1336,6 +1416,45 @@ class _RoomScreenState extends State<RoomScreen> {
       leading: Icon(icon, color: _muted), title: Text(label),
       subtitle: Text(detail, style: const TextStyle(color: _muted, fontSize: 12)),
       trailing: const Icon(Icons.chevron_right), onTap: onTap);
+
+  Future<void> showRoomBackgroundPicker() async {
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (userId == null) return;
+    try {
+      final file = await ImagePicker().pickImage(source: ImageSource.gallery,
+        imageQuality: 88, maxWidth: 2200, maxHeight: 2200);
+      if (file == null || !mounted) return;
+      final extension = file.name.toLowerCase().split('.').last;
+      const mimeTypes = {'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp'};
+      final mimeType = mimeTypes[extension];
+      if (mimeType == null) throw Exception('اختار صورة JPG أو PNG أو WEBP.');
+      final bytes = await file.readAsBytes();
+      if (bytes.length > 8 * 1024 * 1024) throw Exception('حجم الصورة أكبر من 8 ميجابايت.');
+      final client = Supabase.instance.client;
+      final old = await client.from('room_backgrounds').select('storage_path,full_storage_path')
+        .eq('room_id', _roomId).maybeSingle();
+      final path = '$_roomId/$userId/${DateTime.now().millisecondsSinceEpoch}.$extension';
+      await client.storage.from('room-backgrounds').uploadBinary(path, bytes,
+        fileOptions: FileOptions(contentType: mimeType, upsert: false));
+      final publicUrl = client.storage.from('room-backgrounds').getPublicUrl(path);
+      await client.from('room_backgrounds').upsert({
+        'room_id': _roomId, 'image_url': publicUrl, 'storage_path': path,
+        'full_image_url': publicUrl, 'full_storage_path': path,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      });
+      if (mounted) setState(() => _roomBackgroundUrl = publicUrl);
+      final oldPaths = <String>{
+        if (old?['storage_path'] is String) old!['storage_path'] as String,
+        if (old?['full_storage_path'] is String) old!['full_storage_path'] as String,
+      }..remove(path);
+      if (oldPaths.isNotEmpty) {
+        try { await client.storage.from('room-backgrounds').remove(oldPaths.toList()); } catch (_) {}
+      }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث خلفية الغرفة بنجاح.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر رفع خلفية الغرفة: $e')));
+    }
+  }
 
   Future<void> showWelcomeMessageSheet() async {
     final client = Supabase.instance.client;
@@ -1508,26 +1627,39 @@ class _RoomScreenState extends State<RoomScreen> {
 
   Future<void> _takeMicAtSeat(int seatNumber) async {
     if (!connected || micBusy || room?.localParticipant == null) return;
-    if (micAllowed) {
-      if (!micOn) await toggleMic();
-      else if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('الميك مفتوح بالفعل. استخدم Mute لإغلاقه.')),
-      );
-      return;
-    }
     try {
-      await _callMicControl({
-        'action': 'request',
-        'seatNumber': seatNumber,
-        'displayName': room?.localParticipant?.name ?? '',
-      });
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم إرسال طلب الصعود للمايك إلى إدارة الغرفة.')),
-      );
+      if (micAllowed || isManager || micOpenForAll) {
+        await _callMicControl({'action': 'move_seat', 'seatNumber': seatNumber,
+          'displayName': room?.localParticipant?.name ?? ''});
+        if (mounted) setState(() => micAllowed = true);
+        await _loadSeatLayout();
+        if (!micOn) await toggleMic();
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم نقلك للمايك اللي اخترته.')));
+      } else {
+        await _callMicControl({'action': 'request', 'seatNumber': seatNumber,
+          'displayName': room?.localParticipant?.name ?? ''});
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم إرسال طلب الصعود للمايك إلى إدارة الغرفة.')));
+      }
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر طلب المايك: $e')),
-      );
+        SnackBar(content: Text('تعذر تنفيذ Take: $e')));
+    }
+  }
+
+  Future<void> _leaveMicSeat() async {
+    if (!connected || room?.localParticipant == null) return;
+    try {
+      await _callMicControl({'action': 'leave_mic'});
+      try { await room!.localParticipant?.setMicrophoneEnabled(false); } catch (_) {}
+      if (mounted) setState(() { micAllowed = false; micOn = false; });
+      await _loadSeatLayout();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('نزلت من المايك ورجعت للمشاهدين.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر النزول من المايك: $e')));
     }
   }
 
@@ -1635,7 +1767,7 @@ class _RoomScreenState extends State<RoomScreen> {
   }
   Future<void> leave() async => Supabase.instance.client.auth.signOut();
   Widget seat(int i) {
-    final list = participants, p = i < list.length ? list[i] : null;
+    final list = seatParticipants, p = i < list.length ? list[i] : null;
     final mine = p != null && room?.localParticipant?.identity == p.identity;
     final occupied = p != null;
     final canSpeak = p != null && p.permissions.canPublish;
@@ -1685,7 +1817,7 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> showSeatActions(int index) async {
-    final current = participants;
+    final current = seatParticipants;
     final target = index < current.length ? current[index] : null;
     final myIdentity = room?.localParticipant?.identity;
     final isMine = target != null && target.identity == myIdentity;
@@ -1747,10 +1879,13 @@ class _RoomScreenState extends State<RoomScreen> {
               _seatActionButton(
                 icon: Icons.person_remove_alt_1_rounded,
                 label: 'Down',
-                enabled: target != null && !isMine && hasMicPermission && isManager,
+                enabled: target != null && (isMine
+                  ? (micAllowed || micOn || _seatByIdentity.containsKey(myIdentity ?? ''))
+                  : hasMicPermission && isManager),
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  _manageSeatAction(action: 'revoke', target: target, seatNumber: index + 1);
+                  if (isMine) { _leaveMicSeat(); }
+                  else { _manageSeatAction(action: 'revoke', target: target, seatNumber: index + 1); }
                 },
               ),
             ],
@@ -1806,6 +1941,11 @@ class _RoomScreenState extends State<RoomScreen> {
           const DecoratedBox(decoration: BoxDecoration(
             gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
               colors: [Color(0xFF24123B), Color(0xFF100B20), Color(0xFF090711)]))),
+          if (_roomBackgroundUrl != null) Positioned.fill(child: Image.network(
+            _roomBackgroundUrl!, fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+          if (_roomBackgroundUrl != null) const Positioned.fill(
+            child: ColoredBox(color: Color(0x99090014))),
           Positioned(top: -90, right: -70, child: Container(width: 240, height: 240,
             decoration: BoxDecoration(shape: BoxShape.circle, color: _purple.withOpacity(.14)))),
           if (_giftNotice != null) Positioned(top: 52, left: 18, right: 18,
@@ -1828,7 +1968,7 @@ class _RoomScreenState extends State<RoomScreen> {
                     const SizedBox(width: 7),
                     Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text((room?.localParticipant?.name?.toString().trim().isNotEmpty == true) ? room!.localParticipant!.name.toString() : '𓆩𝑫𝑨𝑹𝑲𓆪', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                      Text('ID: ${room?.localParticipant?.identity ?? '—'}',
+                      Text('ID: ${_myPublicId ?? '...'}',
                         style: const TextStyle(fontSize: 8, color: _muted)),
                     ]),
                   ])),
