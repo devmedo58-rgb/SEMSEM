@@ -157,16 +157,39 @@ class _RoomScreenState extends State<RoomScreen> {
     final list = participants, p = i < list.length ? list[i] : null;
     final mine = p != null && room?.localParticipant?.identity == p.identity;
     final speaking = p?.isSpeaking == true;
+    final displayName = p == null ? 'فارغ' : (mine ? 'أنت' :
+      (p.name?.toString().trim().isNotEmpty == true ? p.name.toString() : 'عضو'));
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      Container(width: 49, height: 49, decoration: BoxDecoration(shape: BoxShape.circle,
-        gradient: p == null ? null : const LinearGradient(colors: [Color(0xFF9C5CEB), Color(0xFF4B2C79)]),
-        color: p == null ? const Color(0xFF2A2039) : null,
-        border: Border.all(color: speaking ? const Color(0xFF55E6A5) : (mine ? const Color(0xFFFFD36A) : _purple), width: speaking || mine ? 2.4 : 1.2),
-        boxShadow: speaking ? [BoxShadow(color: const Color(0xFF55E6A5).withOpacity(.35), blurRadius: 12)] : null),
-        child: Icon(p == null ? Icons.mic_off_outlined : (speaking ? Icons.graphic_eq : Icons.person), color: p == null ? _muted : Colors.white, size: 23)),
-      const SizedBox(height: 4),
-      Text(p == null ? 'فارغ' : (mine ? 'أنت' : (p.name?.toString().isNotEmpty == true ? p.name.toString() : 'عضو')),
-        maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 9, color: p == null ? _muted : Colors.white)),
+      SizedBox(height: 70, child: Center(child: Stack(alignment: Alignment.center, children: [
+        AnimatedContainer(duration: const Duration(milliseconds: 220),
+          width: speaking ? 68 : 62, height: speaking ? 68 : 62,
+          decoration: BoxDecoration(shape: BoxShape.circle,
+            border: Border.all(color: speaking ? const Color(0xFF55E6A5) : _purple,
+              width: speaking ? 3 : 1.4),
+            boxShadow: speaking ? [BoxShadow(color: const Color(0xFF55E6A5).withOpacity(.42), blurRadius: 13, spreadRadius: 2)] : null)),
+        Container(width: 56, height: 56,
+          decoration: BoxDecoration(shape: BoxShape.circle,
+            gradient: p == null ? null : const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+              colors: [Color(0xFF9C5CEB), Color(0xFF4B2C79)]),
+            color: p == null ? const Color(0xFF2A2039) : null,
+            border: Border.all(color: mine ? const Color(0xFFFFD36A) : const Color(0xFFB98AFF), width: 1.5)),
+          child: Icon(p == null ? Icons.mic_none_rounded : Icons.person_rounded,
+            color: p == null ? _muted : Colors.white, size: 27)),
+        if (mine && !micOn)
+          Positioned(right: 1, bottom: 1, child: Container(width: 21, height: 21,
+            decoration: BoxDecoration(color: const Color(0xFF28152F), shape: BoxShape.circle,
+              border: Border.all(color: _pink, width: 1.2)),
+            child: const Icon(Icons.mic_off_rounded, size: 12, color: Colors.white))),
+        if (mine && micOn)
+          const Positioned(right: 1, bottom: 1, child: CircleAvatar(radius: 10,
+            backgroundColor: Color(0xFF321C4C), child: Icon(Icons.mic_rounded, size: 12, color: Colors.white))),
+      ]))),
+      const SizedBox(height: 2),
+      Container(constraints: const BoxConstraints(maxWidth: 76),
+        child: Text(displayName, maxLines: 1, overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 10, fontWeight: mine ? FontWeight.bold : FontWeight.w500,
+            color: p == null ? _muted : Colors.white))),
       Text('#' + (i + 1).toString(), style: const TextStyle(fontSize: 9, color: Color(0xFF9B87B5))),
     ]);
   }
