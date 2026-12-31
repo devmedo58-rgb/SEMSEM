@@ -1527,7 +1527,10 @@ class _RoomScreenState extends State<RoomScreen> {
     final speaking = p?.isSpeaking == true;
     final displayName = p == null ? 'فارغ' : (mine ? 'أنت' :
       (p.name?.toString().trim().isNotEmpty == true ? p.name.toString() : 'عضو'));
-    return Column(mainAxisSize: MainAxisSize.min, children: [
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showSeatActions(i),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
       SizedBox(height: 70, child: Center(child: Stack(alignment: Alignment.center, children: [
         AnimatedContainer(duration: const Duration(milliseconds: 220),
           width: speaking ? 68 : 62, height: speaking ? 68 : 62,
@@ -1562,8 +1565,113 @@ class _RoomScreenState extends State<RoomScreen> {
           style: TextStyle(fontSize: 10, fontWeight: mine ? FontWeight.bold : FontWeight.w500,
             color: p == null ? _muted : Colors.white))),
       Text('#' + (i + 1).toString(), style: const TextStyle(fontSize: 9, color: Color(0xFF9B87B5))),
-    ]);
+    ]),
+    );
   }
+
+  Future<void> showSeatActions(int index) async {
+    final current = participants;
+    final target = index < current.length ? current[index] : null;
+    final myIdentity = room?.localParticipant?.identity;
+    final isMine = target != null && target.identity == myIdentity;
+    final isEmpty = target == null;
+    final targetName = target?.name?.toString().trim().isNotEmpty == true
+        ? target.name.toString() : 'العضو';
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(.25),
+      isScrollControlled: false,
+      builder: (sheetContext) => SafeArea(
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 13),
+          decoration: BoxDecoration(
+            color: const Color(0xE82A1B3D),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0x668F63C8)),
+            boxShadow: [BoxShadow(color: Colors.black.withOpacity(.25), blurRadius: 18)],
+          ),
+          child: Row(
+            children: [
+              _seatActionButton(
+                icon: Icons.mic_rounded,
+                label: 'Take',
+                enabled: isEmpty && connected && micAllowed && !micBusy,
+                onTap: () async {
+                  Navigator.pop(sheetContext);
+                  if (room == null || !micAllowed || micBusy) return;
+                  await toggleMic();
+                },
+              ),
+              _seatActionButton(
+                icon: Icons.mic_off_rounded,
+                label: 'Mute',
+                enabled: isMine && connected && !micBusy,
+                onTap: () async {
+                  Navigator.pop(sheetContext);
+                  if (isMine && micOn) await toggleMic();
+                  else if (isMine && mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('المايك مكتوم بالفعل.')),
+                    );
+                  }
+                },
+              ),
+              _seatActionButton(
+                icon: Icons.mail_outline_rounded,
+                label: 'Invite',
+                enabled: target != null && !isMine,
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('إرسال دعوة إلى $targetName يحتاج ربط صلاحيات الدعوة بالخادم.')),
+                  );
+                },
+              ),
+              _seatActionButton(
+                icon: Icons.person_remove_alt_1_rounded,
+                label: 'Down',
+                enabled: target != null && !isMine,
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('تنزيل $targetName يحتاج صلاحية إدارة المايك من الخادم.')),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _seatActionButton({
+    required IconData icon,
+    required String label,
+    required bool enabled,
+    required VoidCallback onTap,
+  }) => Expanded(
+    child: Opacity(
+      opacity: enabled ? 1 : .38,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: enabled ? onTap : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 20, color: Colors.white),
+            const SizedBox(height: 5),
+            Text(label, style: const TextStyle(
+              fontSize: 11, color: Colors.white, fontWeight: FontWeight.w600)),
+          ]),
+        ),
+      ),
+    ),
+  );
+
   @override
   void dispose() {
     _chatRefreshTimer?.cancel();
@@ -1650,18 +1758,6 @@ class _RoomScreenState extends State<RoomScreen> {
             if (error != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
               child: Text(error!, maxLines: 2, textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.redAccent, fontSize: 11))),
-            const SizedBox(height: 3),
-            Container(width: 92, height: 92,
-              decoration: BoxDecoration(shape: BoxShape.circle,
-                border: Border.all(color: _purple, width: 2),
-                boxShadow: [BoxShadow(color: _purple.withOpacity(.30), blurRadius: 20, spreadRadius: 2)]),
-              child: const CircleAvatar(backgroundColor: Color(0xFF302344),
-                child: Icon(Icons.person_rounded, size: 43, color: Colors.white))),
-            const SizedBox(height: 4),
-            Text(shownHostName, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 3),
-            Text(connecting ? 'جاري الاتصال...' : (connected ? 'متصل • المضيف' : 'غير متصل'),
-              style: const TextStyle(fontSize: 9, color: _muted)),
             const SizedBox(height: 8),
             Expanded(child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 8),
