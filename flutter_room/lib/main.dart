@@ -925,10 +925,12 @@ class _RoomScreenState extends State<RoomScreen> {
                         } else if (name == 'Open/Close Mics') {
                           _toggleAllMics();
                         } else if (name == 'Clean Text') {
-                          setState(() => _notice = 'أهلاً بيكم في غرفة SeMo Chat ❤️');
+                          _clearRoomChat();
                         } else if (name == 'Kick Record') {
                           _showKickRecords();
-                        } else if (name == 'Scoreboard' || name == 'PK' || name == 'Notifications') {
+                        } else if (name == 'Scoreboard') {
+                          _showScoreboard();
+                        } else if (name == 'PK' || name == 'Notifications') {
                           _showFeature(name, 'الربط الكامل لهذه الأداة ضمن دفعة الترتيب والألعاب.');
                         }
                       },
@@ -1113,6 +1115,51 @@ class _RoomScreenState extends State<RoomScreen> {
       }
     } catch (e) {
       if (mounted) setState(() => _notice = 'تعذر حفظ رمز الغرفة: $e');
+    }
+  }
+
+  Future<void> _clearRoomChat() async {
+    if (!_isManager) {
+      setState(() => _notice = 'مسح الشات متاح للمالك والأدمن فقط.');
+      return;
+    }
+    try {
+      final result = await Supabase.instance.client.rpc(
+        'clear_room_chat_history', params: {'p_room_id': _liveKitRoomId});
+      if (result is Map && result['ok'] != true) {
+        throw Exception('لم يتم تأكيد مسح سجل الشات.');
+      }
+      await _publishRoomData({'type': 'CLEAR_ROOM_TEXT'});
+      if (mounted) setState(() { _chatItems.clear(); _notice = 'تم مسح شات الغرفة عند الجميع.'; });
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر مسح الشات: $e');
+    }
+  }
+
+  Future<void> _showScoreboard() async {
+    try {
+      final result = await Supabase.instance.client.rpc(
+        'get_room_gift_leaderboard', params: {'p_room_id': _liveKitRoomId});
+      final rows = (result as List? ?? []).whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e)).toList();
+      if (!mounted) return;
+      await showModalBottomSheet<void>(
+        context: context, backgroundColor: _panel, showDragHandle: true,
+        builder: (context) => SafeArea(
+          child: rows.isEmpty
+            ? const Padding(padding: EdgeInsets.all(24), child: Text('لا توجد هدايا مسجلة حتى الآن.', textAlign: TextAlign.center))
+            : ListView.builder(
+                shrinkWrap: true, itemCount: rows.length,
+                itemBuilder: (_, i) => ListTile(
+                  leading: CircleAvatar(child: Text('${i + 1}')),
+                  title: Text('${rows[i]['display_name'] ?? 'عضو'}'),
+                  trailing: Text('${rows[i]['total_received'] ?? 0}'),
+                ),
+              ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) setState(() => _notice = 'تعذر تحميل الترتيب: $e');
     }
   }
 
