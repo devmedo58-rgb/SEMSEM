@@ -201,15 +201,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final email = TextEditingController(), password = TextEditingController();
   bool busy = false;
   String? error;
-  final TextEditingController _commentController = TextEditingController();
-  final List<Map<String, dynamic>> _roomMessages = [];
-  final Map<String, String> _avatarByIdentity = {};
-  Set<String> _lastParticipantIds = {};
-  Timer? _chatRefreshTimer;
-  RealtimeChannel? _giftChannel;
-  String? _giftNotice;
-  String? _giftVideoUrl;
-  Timer? _giftNoticeTimer;
   Future<void> login() async {
     if (email.text.trim().isEmpty || password.text.isEmpty) { setState(() => error = 'اكتب البريد الإلكتروني وكلمة المرور.'); return; }
     setState(() { busy = true; error = null; });
@@ -913,8 +904,17 @@ class RoomScreen extends StatefulWidget {
   State<RoomScreen> createState() => _RoomScreenState();
 }
 class _RoomScreenState extends State<RoomScreen> {
+  final TextEditingController _commentController = TextEditingController();
+  final List<Map<String, dynamic>> _roomMessages = [];
+  final Map<String, String> _avatarByIdentity = {};
+  Set<String> _lastParticipantIds = {};
+  Timer? _chatRefreshTimer;
+  RealtimeChannel? _giftChannel;
+  String? _giftNotice;
+  String? _giftVideoUrl;
+  Timer? _giftNoticeTimer;
   Room? room;
-  Future<void> Function()? events;
+  StreamSubscription<dynamic>? events;
   bool connecting = true, connected = false, micAllowed = false, micOn = false, micBusy = false, locked = false;
   int seatCount = 20;
   String title = '𝑺𝒆𝑴𝒐 Management', description = 'غرفة صوتية عالمية';
@@ -972,11 +972,7 @@ class _RoomScreenState extends State<RoomScreen> {
         final left = _lastParticipantIds.difference(nowIds);
         if (joined.isNotEmpty || left.isNotEmpty) {
           final changedId = joined.isNotEmpty ? joined.first : left.first;
-          final changed = [...liveRoom.remoteParticipants.values,
-            if (liveRoom.localParticipant != null) liveRoom.localParticipant!]
-            .where((p) => p.identity == changedId).toList();
-          final changedName = changed.isNotEmpty && changed.first.name?.toString().trim().isNotEmpty == true
-            ? changed.first.name.toString() : 'عضو';
+          final changedName = changedId;
           setState(() => _giftNotice = joined.isNotEmpty
             ? '$changedName انضم إلى الغرفة' : '$changedName غادر الغرفة');
           _giftNoticeTimer?.cancel();
@@ -1099,9 +1095,12 @@ class _RoomScreenState extends State<RoomScreen> {
   Future<void> _showGiftPicker() async {
     final online = participants.where((p) => p.identity != room?.localParticipant?.identity).toList();
     if (online.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا يوجد أعضاء لإرسال هدية لهم.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('لا يوجد أعضاء لإرسال هدية لهم.')),
+      );
       return;
     }
+
     final gifts = <Map<String, Object>>[
       {'name': 'وردة', 'price': 10, 'icon': Icons.local_florist_rounded},
       {'name': 'قلب', 'price': 20, 'icon': Icons.favorite_rounded},
@@ -1114,42 +1113,97 @@ class _RoomScreenState extends State<RoomScreen> {
       {'name': 'Galaxy', 'price': 30000, 'icon': Icons.public_rounded},
       {'name': 'Tiger', 'price': 30000, 'icon': Icons.pets_rounded},
     ];
+
     dynamic recipient = online.first;
     final chosen = await showModalBottomSheet<Map<String, Object>>(
-      context: context, backgroundColor: _panel, isScrollControlled: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (ctx) => StatefulBuilder(builder: (ctx, refresh) => SafeArea(
-        child: Padding(padding: const EdgeInsets.all(16), child: Column(
-          mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('إرسال هدية', textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<dynamic>(
-              value: recipient, isExpanded: true,
-              decoration: const InputDecoration(labelText: 'المستلم'),
-              items: online.map((p) => DropdownMenuItem(value: p,
-                child: Text(p.name?.toString().trim().isNotEmpty == true ? p.name.toString() : 'عضو'))).toList(),
-              onChanged: (v) { if (v != null) refresh(() => recipient = v); }),
-            const SizedBox(height: 12),
-            GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 3, childAspectRatio: 1.2, children: gifts.map((gift) =>
-                InkWell(onTap: () => Navigator.pop(ctx, gift),
-                  child: Card(color: const Color(0xFF302344), child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(gift['icon'] as IconData, color: const Color(0xFFFFD36A), size: 25),
-                      Text(gift['name'] as String),
-                      Text('${gift['price']} Xcoins', style: const TextStyle(fontSize: 10, color: _muted)),
-                    ])))).toList()),
-          ]))));
+      context: context,
+      backgroundColor: _panel,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'إرسال هدية',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<dynamic>(
+                initialValue: recipient,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'المستلم'),
+                items: online.map<DropdownMenuItem<dynamic>>((p) {
+                  final name = p.name?.toString().trim();
+                  return DropdownMenuItem<dynamic>(
+                    value: p,
+                    child: Text(name == null || name.isEmpty ? 'عضو' : name),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  if (value != null) recipient = value;
+                },
+              ),
+              const SizedBox(height: 12),
+              GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisCount: 3,
+                childAspectRatio: 1.2,
+                children: gifts.map((gift) {
+                  return InkWell(
+                    onTap: () => Navigator.pop(ctx, gift),
+                    child: Card(
+                      color: const Color(0xFF302344),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            gift['icon'] as IconData,
+                            color: const Color(0xFFFFD36A),
+                            size: 25,
+                          ),
+                          Text(gift['name'] as String),
+                          Text(
+                            '${gift['price']} Xcoins',
+                            style: const TextStyle(fontSize: 10, color: _muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
     if (chosen == null || !mounted) return;
     try {
       final giftId = 'flutter-${DateTime.now().microsecondsSinceEpoch}';
-      final response = await Supabase.instance.client.functions.invoke('room-wallet',
-        body: {'action': 'gift', 'roomName': _roomId, 'giftId': giftId,
-          'giftName': chosen['name'], 'recipientIdentity': recipient.identity});
+      final response = await Supabase.instance.client.functions.invoke(
+        'room-wallet',
+        body: {
+          'action': 'gift',
+          'roomName': _roomId,
+          'giftId': giftId,
+          'giftName': chosen['name'],
+          'recipientIdentity': recipient.identity,
+        },
+      );
       final data = response.data;
       if (data is! Map || data['ok'] == false || data['error'] != null) {
-        throw Exception(data is Map ? (data['error'] ?? 'تعذر إرسال الهدية') : 'استجابة غير صالحة');
+        throw Exception(
+          data is Map ? (data['error'] ?? 'تعذر إرسال الهدية') : 'استجابة غير صالحة',
+        );
       }
       if (mounted) {
         setState(() {
@@ -1161,11 +1215,15 @@ class _RoomScreenState extends State<RoomScreen> {
           if (mounted) setState(() => _giftNotice = null);
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تم إرسال ${chosen['name']} بنجاح.')));
+          SnackBar(content: Text('تم إرسال ${chosen['name']} بنجاح.')),
+        );
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('فشل إرسال الهدية: $e')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('فشل إرسال الهدية: $e')),
+        );
+      }
     }
   }
 
@@ -1512,7 +1570,7 @@ class _RoomScreenState extends State<RoomScreen> {
     _giftNoticeTimer?.cancel();
     if (_giftChannel != null) Supabase.instance.client.removeChannel(_giftChannel!);
     _commentController.dispose();
-    events?.call(); room?.disconnect(); super.dispose();
+    events?.cancel(); room?.disconnect(); super.dispose();
   }
   @override
   Widget build(BuildContext context) {
