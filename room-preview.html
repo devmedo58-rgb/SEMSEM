@@ -5369,3 +5369,105 @@ html body .app > .stats .room-side-shortcuts button{
 }
 </style>
 
+
+
+<style id="semsema-xml-room-settings-bottom-v1">
+#semoRoomSettingsSheet,#semoRoomPasscodeSheet{position:fixed;inset:0;z-index:2147482000;display:none;align-items:flex-end;justify-content:center;background:#05020ce8;padding:0}
+#semoRoomSettingsSheet.show,#semoRoomPasscodeSheet.show{display:flex}
+.semo-bottom-card{width:min(520px,100%);max-height:88dvh;overflow:auto;padding:0 0 calc(18px + env(safe-area-inset-bottom));border:1px solid #754394;border-bottom:0;border-radius:24px 24px 0 0;background:linear-gradient(160deg,#28133c,#10091b 75%);box-shadow:0 -12px 45px #0009;color:#fff}
+.semo-bottom-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:center;min-height:52px;padding:8px 48px;border-bottom:1px solid #ffffff16;background:#361b49;border-radius:23px 23px 0 0;color:#fff;font-weight:900;font-size:15px}
+.semo-bottom-close{position:absolute;right:12px;top:9px;width:34px;height:34px;border:1px solid #ffffff25;border-radius:50%;background:#ffffff12;color:#fff;font-size:20px}
+.semo-room-photo-wrap{position:relative;width:112px;height:112px;margin:16px auto 12px;padding:5px;border:1px solid #c48be8;border-radius:24px;background:linear-gradient(140deg,#e6bdff,#7e3da6 50%,#f4cf7b);box-shadow:0 0 18px #a94be744}
+.semo-room-photo{width:100%;height:100%;display:grid;place-items:center;border-radius:19px;background:linear-gradient(145deg,#492264,#160b24);font-size:42px}
+.semo-room-photo-edit{position:absolute;bottom:-7px;left:calc(50% - 17px);width:34px;height:34px;border:2px solid #28133c;border-radius:50%;background:#9c54c6;color:white}
+.semo-settings-list{padding:3px 15px 0}
+.semo-settings-label{display:block;margin:12px 2px 6px;color:#bda9cc;font-size:11px}
+.semo-settings-row{width:100%;display:flex;align-items:center;gap:10px;min-height:48px;padding:9px 10px;margin:5px 0;border:1px solid #ffffff12;border-radius:12px;background:#ffffff08;color:#fff;text-align:right}
+.semo-settings-row:active{background:#ffffff18}
+.semo-settings-row .semo-row-icon{width:31px;height:31px;flex:0 0 31px;display:grid;place-items:center;border-radius:9px;background:#6d3b8b44;color:#f2d7ff;font-size:16px}
+.semo-settings-row .semo-row-copy{flex:1;min-width:0}
+.semo-settings-row b{display:block;font-size:12px;font-weight:800}
+.semo-settings-row small{display:block;margin-top:3px;color:#bda9cc;font-size:10px}
+.semo-settings-row .semo-row-value{color:#e7c6ff;font-size:10px;white-space:nowrap}
+.semo-settings-row .semo-chevron{color:#b89bc9;font-size:18px}
+.semo-settings-row.disabled{opacity:.48;cursor:default}
+.semo-settings-divider{height:1px;margin:9px 2px;background:#ffffff16}
+.semo-private-tag{width:max-content;margin:0 15px 10px auto;padding:5px 9px;border:1px solid #ffffff20;border-radius:8px;background:#ffffff0c;color:#e9d9f5;font-size:10px}
+.semo-passcode-body{padding:16px}
+.semo-passcode-hint{margin:8px 0 12px;color:#d8c7e5;font-size:12px}
+.semo-passcode-input{width:100%;height:48px;padding:0 14px;border:1px solid #8f65aa;border-radius:12px;background:#ffffff0c;color:#fff;font-size:18px;letter-spacing:8px;text-align:center;outline:none}
+.semo-passcode-input:focus{border-color:#e1b7ff;box-shadow:0 0 0 3px #a84be522}
+.semo-passcode-submit{width:100%;height:43px;margin-top:14px;border-radius:12px;background:linear-gradient(110deg,#a957d5,#6d32a1);color:white;font-weight:900;box-shadow:0 5px 15px #0005}
+.semo-passcode-submit:disabled{opacity:.6}
+.semo-bans-list{display:grid;gap:8px;padding:14px}
+.semo-ban-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid #ffffff18;border-radius:10px;background:#ffffff08;font-size:11px}
+.semo-ban-item button{padding:7px 10px;border-radius:9px;background:#5c3473;color:#fff;font-size:10px}
+@media(max-width:390px){.semo-bottom-card{max-height:91dvh}.semo-room-photo-wrap{width:100px;height:100px}.semo-settings-row{min-height:45px}}
+</style>
+<script id="semsema-xml-room-settings-bottom-v1-script">
+(()=>{
+ const byId=id=>document.getElementById(id);
+ const make=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
+ function buildSheet(id,title){
+  const overlay=make("div","");overlay.id=id;
+  const card=make("section","semo-bottom-card");
+  const head=make("div","semo-bottom-head",title);
+  const close=make("button","semo-bottom-close","×");close.type="button";close.setAttribute("aria-label","إغلاق");
+  close.onclick=()=>overlay.classList.remove("show");head.append(close);card.append(head);overlay.append(card);
+  overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.classList.remove("show");});
+  document.body.append(overlay);return {overlay,card,close};
+ }
+ const settings=buildSheet("semoRoomSettingsSheet","إعدادات الغرفة");
+ const photo=make("div","semo-room-photo-wrap");photo.append(make("div","semo-room-photo","🌌"));
+ const photoEdit=make("button","semo-room-photo-edit","✎");photoEdit.type="button";photoEdit.title="تغيير صورة الغرفة";photoEdit.onclick=()=>window.updateStatus?.("تغيير صورة الغرفة غير مربوط حاليًا في نسخة التجربة.");photo.append(photoEdit);
+ settings.card.append(photo);
+ const list=make("div","semo-settings-list");
+ const addLabel=t=>list.append(make("small","semo-settings-label",t));
+ function row(icon,title,sub,action,value=""){
+  const b=make("button","semo-settings-row");b.type="button";
+  const i=make("span","semo-row-icon",icon),copy=make("span","semo-row-copy");
+  copy.append(make("b","",title));if(sub)copy.append(make("small","",sub));
+  b.append(i,copy);if(value)b.append(make("span","semo-row-value",value));b.append(make("span","semo-chevron","‹"));
+  b.onclick=action;list.append(b);return b;
+ }
+ addLabel("معلومات الغرفة");
+ row("✏️","اسم الغرفة","تعديل اسم الغرفة",()=>{settings.overlay.classList.remove("show");if(typeof openRoomTitleEditor==="function")openRoomTitleEditor();else updateStatus("محرر اسم الغرفة غير متاح.");});
+ row("💬","رسالة الترحيب","تعديل رسالة الترحيب",()=>updateStatus("تعديل رسالة الترحيب غير مربوط حاليًا في نسخة التجربة."));
+ row("🔒","كلمة مرور الغرفة","تعيين أو تحديث رمز الدخول",()=>{settings.overlay.classList.remove("show");passcode.overlay.classList.add("show");setTimeout(()=>passInput.focus(),80);});
+ addLabel("إدارة الغرفة");
+ row("🎙️","عدد مقاعد المايك","تغيير عدد المقاعد",()=>{settings.overlay.classList.remove("show");if(!isRoomOwner){updateStatus("تغيير عدد المايكات متاح لصاحب الغرفة فقط 👑");return;}byId("micModePicker")?.classList.add("show");byId("micModeCurrent").textContent="العدد الحالي: "+micSeatCount+" مايك";micModeOptions.querySelectorAll("button").forEach(b=>b.classList.toggle("selected",Number(b.dataset.micCount)===micSeatCount));},()=>String(typeof micSeatCount!=="undefined"?micSeatCount:20)+" كرسي");
+ row("🛡️","قائمة المحظورين","عرض الأعضاء المحظورين وفك الحظر",async()=>{if(!isRoomOwner){updateStatus("قائمة المحظورين متاحة لصاحب الغرفة فقط 👑");return;}await showBans();});
+ row("🚪","إغلاق الغرفة","إنهاء الغرفة",()=>updateStatus("إغلاق الغرفة بالكامل غير مربوط في نسخة التجربة."));
+ row("🖼️","تغيير الخلفية","خلفية المايكات أو الغرفة بالكامل",()=>{settings.overlay.classList.remove("show");if(typeof openRoomBackgroundChooser==="function")openRoomBackgroundChooser();else updateStatus("اختيار الخلفية غير متاح.");});
+ settings.card.append(list);
+ const passcode=buildSheet("semoRoomPasscodeSheet","تحديث كلمة مرور الغرفة");
+ const passBody=make("div","semo-passcode-body");
+ passBody.append(make("div","semo-private-tag","🔒 غرفة خاصة"));
+ passBody.append(make("div","semo-passcode-hint","اكتب كلمة مرور جديدة من 3 أرقام."));
+ const passInput=make("input","semo-passcode-input");passInput.type="password";passInput.inputMode="numeric";passInput.maxLength=3;passInput.placeholder="•••";passInput.autocomplete="off";
+ const submit=make("button","semo-passcode-submit","حفظ كلمة المرور");submit.type="button";
+ passBody.append(passInput,submit);passcode.card.append(passBody);
+ passInput.addEventListener("input",()=>{passInput.value=passInput.value.replace(/\D/g,"").slice(0,3);});
+ submit.onclick=async()=>{
+  const value=passInput.value.trim();if(!/^\d{3}$/.test(value)){updateStatus("كلمة المرور لازم تكون 3 أرقام بالظبط.");passInput.focus();return;}
+  if(!joined||!isRoomOwner){updateStatus("تغيير كلمة المرور متاح لصاحب الغرفة فقط 👑");return;}
+  submit.disabled=true;submit.textContent="جاري الحفظ...";
+  try{const result=await callMicControl("set_room_lock",{locked:true,password:value});if(!result?.ok)throw new Error("لم يتم تأكيد حفظ كلمة المرور");roomIsLocked=true;passcode.overlay.classList.remove("show");passInput.value="";updateStatus("تم حفظ كلمة مرور الغرفة بنجاح 🔒");}
+  catch(error){updateStatus("تعذر حفظ كلمة المرور: "+(error?.message||"حاول مرة أخرى"));}
+  finally{submit.disabled=false;submit.textContent="حفظ كلمة المرور";}
+ };
+ async function showBans(){
+  const old=byId("semoBansSheet");old?.remove();
+  const view=buildSheet("semoBansSheet","قائمة المحظورين");
+  const wrap=make("div","semo-bans-list");wrap.append(make("p","","جاري تحميل القائمة..."));view.card.append(wrap);
+  settings.overlay.classList.remove("show");view.overlay.classList.add("show");
+  try{
+   const result=await callMicControl("list_bans");const bans=result.bans||[];wrap.replaceChildren();
+   if(!bans.length){wrap.append(make("p","","لا يوجد أعضاء محظورون حاليًا."));return;}
+   bans.forEach((ban,index)=>{const item=make("div","semo-ban-item");const label=make("span","",String(index+1)+". "+String(ban.user_id||"عضو"));const unban=make("button","","فك الحظر");unban.type="button";unban.onclick=async()=>{unban.disabled=true;try{await callMicControl("unban_member",{targetIdentity:ban.user_id});item.remove();updateStatus("تم فك الحظر عن العضو.");}catch(error){unban.disabled=false;updateStatus("تعذر فك الحظر: "+(error?.message||"حاول مرة أخرى"));}};item.append(label,unban);wrap.append(item);});
+  }catch(error){wrap.replaceChildren(make("p","", "تعذر تحميل المحظورين: "+(error?.message||"حاول مرة أخرى")));}
+ }
+ window.openSeMoRoomSettings=()=>{if(!joined){updateStatus("ادخل الغرفة الأول.");return;}settings.overlay.classList.add("show");};
+ byId("openRoomTools")?.addEventListener("click",e=>{e.stopImmediatePropagation();closeRoomTools?.();window.openSeMoRoomSettings();},true);
+})();
+</script>
