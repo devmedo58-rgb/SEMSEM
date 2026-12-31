@@ -303,6 +303,116 @@ class RoomRankListItem extends StatelessWidget {
   );
 }
 
+
+/// Floating room-user bubble based on the supplied item XML.
+/// The original room_keep Lottie asset was not supplied, so a native
+/// Flutter animated halo is used until that asset is added.
+class RoomFloatingUserBubble extends StatefulWidget {
+  const RoomFloatingUserBubble({
+    super.key,
+    required this.avatarUrl,
+    required this.onClose,
+    this.onTap,
+  });
+
+  final String? avatarUrl;
+  final VoidCallback onClose;
+  final VoidCallback? onTap;
+
+  @override
+  State<RoomFloatingUserBubble> createState() => _RoomFloatingUserBubbleState();
+}
+
+class _RoomFloatingUserBubbleState extends State<RoomFloatingUserBubble>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 76,
+    height: 76,
+    child: Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        AnimatedBuilder(
+          animation: _pulse,
+          builder: (context, child) => Container(
+            width: 53 + (_pulse.value * 5),
+            height: 53 + (_pulse.value * 5),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: _purple.withOpacity(.35 + (_pulse.value * .55)),
+                width: 2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: _purple.withOpacity(.12 + (_pulse.value * .22)),
+                  blurRadius: 9 + (_pulse.value * 8),
+                  spreadRadius: 1 + (_pulse.value * 2),
+                ),
+              ],
+            ),
+          ),
+        ),
+        GestureDetector(
+          onTap: widget.onTap,
+          child: Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withOpacity(.8), width: 1.5),
+            ),
+            child: ClipOval(
+              child: widget.avatarUrl != null && widget.avatarUrl!.trim().isNotEmpty
+                  ? Image.network(
+                      widget.avatarUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const ColoredBox(
+                        color: Color(0xFF493263),
+                        child: Icon(Icons.person_rounded, color: Colors.white, size: 28),
+                      ),
+                    )
+                  : const ColoredBox(
+                      color: Color(0xFF493263),
+                      child: Icon(Icons.person_rounded, color: Colors.white, size: 28),
+                    ),
+            ),
+          ),
+        ),
+        Positioned(
+          top: -1,
+          right: -1,
+          child: Material(
+            color: const Color(0xFFE6E1EB),
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: widget.onClose,
+              child: const SizedBox(
+                width: 19,
+                height: 19,
+                child: Icon(Icons.close_rounded, size: 14, color: Color(0xFF625B6B)),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class RoomScreen extends StatefulWidget {
   const RoomScreen({super.key});
   @override
