@@ -170,6 +170,13 @@ class MainActivity : Activity() {
                               }
                               hideAccountScreen();
                               console.log('SeMo test guest mode active.');
+                              // The homepage initially requests rooms before anonymous auth is ready.
+                              // Refresh the room list only after the guest session is established.
+                              if(typeof window.loadPublicRoomsNow==='function'){
+                                await window.loadPublicRoomsNow();
+                              }else if(typeof window.loadPublicRooms==='function'){
+                                window.loadPublicRooms();
+                              }
                             }catch(error){
                               console.error('SeMo test guest mode could not start:',error);
                               hideAccountScreen();
