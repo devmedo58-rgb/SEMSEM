@@ -938,7 +938,8 @@ class _RoomScreenState extends State<RoomScreen> {
       final id = p.identity.toString();
       final status = _seatStatusByIdentity[id];
       if (status == 'rejected') return false;
-      return id == _roomOwnerId || status == 'approved' || status == 'muted' || p.permissions.canPublish == true;
+      if (status == 'approved' || status == 'muted') return _seatByIdentity.containsKey(id);
+      return id == _roomOwnerId || p.permissions.canPublish == true;
     }
     for (final p in all) {
       final id = p.identity.toString();
@@ -1640,8 +1641,10 @@ class _RoomScreenState extends State<RoomScreen> {
 
   Future<void> _takeMicAtSeat(int seatNumber) async {
     if (!connected || micBusy || room?.localParticipant == null) return;
+    final myIdentity = room?.localParticipant?.identity;
+    final hasSavedMicApproval = myIdentity != null && _seatStatusByIdentity[myIdentity] == 'approved';
     try {
-      if (micAllowed || isManager || micOpenForAll) {
+      if (micAllowed || isManager || micOpenForAll || hasSavedMicApproval) {
         await _callMicControl({'action': 'move_seat', 'seatNumber': seatNumber,
           'displayName': room?.localParticipant?.name ?? ''});
         if (mounted) setState(() => micAllowed = true);
