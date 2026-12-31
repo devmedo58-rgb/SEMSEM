@@ -1820,6 +1820,53 @@ class _RoomScreenState extends State<RoomScreen> {
     );
   }
 
+  Future<void> _showTextInvitePicker(int seatNumber) async {
+    if (!isManager) return;
+    final seatedIds = seatParticipants.whereType<dynamic>()
+      .map((p) => p.identity.toString()).toSet();
+    final viewers = participants.where((p) =>
+      p.identity != room?.localParticipant?.identity &&
+      !seatedIds.contains(p.identity.toString())).toList();
+    if (viewers.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('مفيش أعضاء في قائمة المشاهدين لدعوتهم للمايك.')),
+      );
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context, backgroundColor: _panel, isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(child: SizedBox(
+        height: 320,
+        child: Column(children: [
+          const Padding(padding: EdgeInsets.all(14),
+            child: Text('اختار العضو اللي هتدعوه للمايك',
+              style: TextStyle(fontWeight: FontWeight.bold))),
+          Expanded(child: ListView.builder(
+            itemCount: viewers.length,
+            itemBuilder: (_, i) {
+              final member = viewers[i];
+              final name = member.name?.toString().trim().isNotEmpty == true
+                ? member.name.toString() : 'عضو';
+              return ListTile(
+                leading: const CircleAvatar(
+                  backgroundColor: Color(0xFF493263),
+                  child: Icon(Icons.person, color: Colors.white)),
+                title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                trailing: const Icon(Icons.mic_rounded, color: _purple),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _manageSeatAction(action: 'approve', target: member, seatNumber: seatNumber);
+                },
+              );
+            },
+          )),
+        ]),
+      )),
+    );
+  }
+
   Future<void> showSeatActions(int index) async {
     final current = seatParticipants;
     final target = index < current.length ? current[index] : null;
@@ -1874,10 +1921,14 @@ class _RoomScreenState extends State<RoomScreen> {
               _seatActionButton(
                 icon: Icons.mail_outline_rounded,
                 label: 'Invite',
-                enabled: target != null && !isMine && !hasMicPermission && isManager,
+                enabled: isManager && (isEmpty || (target != null && !isMine && !hasMicPermission)),
                 onTap: () {
                   Navigator.pop(sheetContext);
-                  _manageSeatAction(action: 'approve', target: target, seatNumber: index + 1);
+                  if (isEmpty) {
+                    _showTextInvitePicker(index + 1);
+                  } else {
+                    _manageSeatAction(action: 'approve', target: target, seatNumber: index + 1);
+                  }
                 },
               ),
               _seatActionButton(
