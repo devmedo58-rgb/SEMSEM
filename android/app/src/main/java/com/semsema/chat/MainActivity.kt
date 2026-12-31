@@ -81,7 +81,7 @@ class MainActivity : Activity() {
     private var backPressCount = 0
     private val backPressHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val resetBackPress = Runnable { backPressCount = 0 }
-    private val appUrl = "https://devmedo58-rgb.github.io/SEMSEM/?app_build=1.2.14-37"
+    private val appUrl = "https://devmedo58-rgb.github.io/SEMSEM/?app_build=1.2.15-test-38"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -118,7 +118,23 @@ class MainActivity : Activity() {
             setSupportMultipleWindows(false)
         }
 
-        webView.webViewClient = WebViewClient()
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean {
+                val target = request?.url ?: return false
+                if (target.scheme == "https" &&
+                    target.host == "devmedo58-rgb.github.io" &&
+                    target.path == "/SEMSEM/room.html") {
+                    val previewUrl = Uri.parse("https://devmedo58-rgb.github.io/SEMSEM/room-preview.html")
+                        .buildUpon()
+                        .encodedQuery(target.encodedQuery)
+                        .fragment(target.fragment)
+                        .build()
+                    view?.loadUrl(previewUrl.toString())
+                    return true
+                }
+                return false
+            }
+        }
         webView.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
                 webView: WebView?,
