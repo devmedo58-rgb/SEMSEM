@@ -23,8 +23,117 @@ class SeMoApp extends StatelessWidget {
     debugShowCheckedModeBanner: false, title: 'SeMo Chat',
     theme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: _bg,
       colorScheme: ColorScheme.fromSeed(seedColor: _purple, brightness: Brightness.dark), useMaterial3: true),
-    home: const AuthGate());
+    home: const BannerSplashScreen());
 }
+class BannerSplashScreen extends StatefulWidget {
+  const BannerSplashScreen({super.key});
+
+  @override
+  State<BannerSplashScreen> createState() => _BannerSplashScreenState();
+}
+
+class _BannerSplashScreenState extends State<BannerSplashScreen> {
+  Timer? _timer;
+  int _seconds = 3;
+  bool _leaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || _leaving) return;
+      if (_seconds <= 1) {
+        timer.cancel();
+        _openLogin();
+      } else {
+        setState(() => _seconds--);
+      }
+    });
+  }
+
+  void _openLogin() {
+    if (!mounted || _leaving) return;
+    _leaving = true;
+    _timer?.cancel();
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(builder: (_) => const AuthGate()),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Stack(fit: StackFit.expand, children: [
+      const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF321653), Color(0xFF160D2B), Color(0xFF080711)],
+          ),
+        ),
+      ),
+      Positioned(top: -100, left: -65, child: Container(
+        width: 300, height: 300,
+        decoration: BoxDecoration(shape: BoxShape.circle,
+          color: _purple.withOpacity(.22),
+          boxShadow: [BoxShadow(color: _purple.withOpacity(.2), blurRadius: 80, spreadRadius: 24)]),
+      )),
+      Positioned(bottom: -115, right: -75, child: Container(
+        width: 310, height: 310,
+        decoration: BoxDecoration(shape: BoxShape.circle,
+          color: _pink.withOpacity(.15),
+          boxShadow: [BoxShadow(color: _pink.withOpacity(.16), blurRadius: 85, spreadRadius: 20)]),
+      )),
+      Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 150, height: 150,
+          decoration: BoxDecoration(shape: BoxShape.circle,
+            border: Border.all(color: Colors.white.withOpacity(.22), width: 1.5),
+            gradient: RadialGradient(colors: [_purple.withOpacity(.42), _panel.withOpacity(.55)]),
+            boxShadow: [BoxShadow(color: _purple.withOpacity(.28), blurRadius: 38, spreadRadius: 5)]),
+          child: const Icon(Icons.graphic_eq_rounded, size: 82, color: Colors.white),
+        ),
+        const SizedBox(height: 24),
+        const Text('SeMo Chat',
+          style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800,
+            letterSpacing: 1.2, color: Colors.white)),
+        const SizedBox(height: 8),
+        const Text('غرفة صوتية عالمية',
+          style: TextStyle(fontSize: 14, color: Color(0xFFD4C5E8))),
+      ])),
+      SafeArea(child: Align(
+        alignment: AlignmentDirectional.topEnd,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(top: 18, end: 16),
+          child: Material(
+            color: const Color(0xAA211638),
+            borderRadius: BorderRadius.circular(24),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(24),
+              onTap: _openLogin,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text('تخطي  $_seconds',
+                    style: const TextStyle(fontSize: 12, color: Colors.white,
+                      fontWeight: FontWeight.w600)),
+                  const SizedBox(width: 6),
+                  const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: Colors.white),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      )),
+    ]),
+  );
+}
+
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
   @override
