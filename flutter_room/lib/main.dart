@@ -118,6 +118,99 @@ class _LoginScreenState extends State<LoginScreen> {
           ]))))),
     ]));
 }
+
+/// Profile loading placeholder based on the supplied shimmer_home layout.
+/// It is intentionally reusable; wire it to the profile fetch state when the
+/// actual profile screen/data flow is added.
+class ProfileShimmer extends StatefulWidget {
+  const ProfileShimmer({super.key});
+  @override
+  State<ProfileShimmer> createState() => _ProfileShimmerState();
+}
+
+class _ProfileShimmerState extends State<ProfileShimmer>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this, duration: const Duration(milliseconds: 1250),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget _block({double? width, double height = 14, double radius = 8}) =>
+      AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) => ShaderMask(
+          blendMode: BlendMode.srcATop,
+          shaderCallback: (bounds) {
+            final x = -1.5 + (_controller.value * 3);
+            return LinearGradient(
+              begin: Alignment(x, 0), end: Alignment(x + 1, 0),
+              colors: const [Color(0xFF282039), Color(0xFF514269), Color(0xFF282039)],
+              stops: const [0.1, 0.5, 0.9],
+            ).createShader(bounds);
+          },
+          child: child,
+        ),
+        child: Container(
+          width: width, height: height,
+          decoration: BoxDecoration(
+            color: const Color(0xFF393047),
+            borderRadius: BorderRadius.circular(radius),
+          ),
+        ),
+      );
+
+  Widget _circle(double size) => _block(width: size, height: size, radius: size);
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: _bg,
+    body: SafeArea(
+      child: Column(children: [
+        Expanded(child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(12, 18, 12, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              _circle(30), const SizedBox(width: 9),
+              Expanded(child: _block(height: 38, radius: 12)),
+              const SizedBox(width: 7), _block(width: 30, height: 30, radius: 9),
+              const SizedBox(width: 7), _block(width: 30, height: 30, radius: 9),
+            ]),
+            const SizedBox(height: 16),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              _block(width: 58, height: 20, radius: 10),
+              const SizedBox(width: 7), _block(width: 58, height: 20, radius: 10),
+              const SizedBox(width: 7), _block(width: 48, height: 20, radius: 10),
+            ]),
+            const SizedBox(height: 12),
+            _block(height: 130, radius: 18),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: _block(height: 36, radius: 10)),
+              const SizedBox(width: 8), Expanded(child: _block(height: 36, radius: 10)),
+              const SizedBox(width: 8), Expanded(child: _block(height: 36, radius: 10)),
+            ]),
+            const SizedBox(height: 14),
+            for (var row = 0; row < 2; row++) ...[
+              Row(children: [
+                Expanded(child: _block(height: 190, radius: 12)),
+                const SizedBox(width: 10),
+                Expanded(child: _block(height: 190, radius: 12)),
+              ]),
+              if (row == 0) const SizedBox(height: 10),
+            ],
+          ]),
+        )),
+        _block(height: 40, radius: 0),
+      ]),
+    ),
+  );
+}
+
 class RoomScreen extends StatefulWidget {
   const RoomScreen({super.key});
   @override
