@@ -1110,24 +1110,24 @@ class _RoomScreenState extends State<RoomScreen> {
       for (var i = 0; i < picked.files.length; i++) {
         final file = picked.files[i];
         final bytes = file.bytes;
-        if (bytes == null) throw Exception('تعذر قراءة الملف \${file.name}');
+        if (bytes == null) throw Exception('تعذر قراءة الملف ${file.name}');
         if (bytes.lengthInBytes > 30 * 1024 * 1024) {
-          throw Exception('حجم \${file.name} أكبر من 30 ميجا.');
+          throw Exception('حجم ${file.name} أكبر من 30 ميجا.');
         }
         final safeName = file.name.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
-        final path = '\$_liveKitRoomId/\${_myIdentity ?? 'user'}/\${DateTime.now().millisecondsSinceEpoch}-\$i-\$safeName';
+        final path = '$_liveKitRoomId/${_myIdentity ?? 'user'}/${DateTime.now().millisecondsSinceEpoch}-$i-$safeName';
         await storage.uploadBinary(path, bytes,
-          fileOptions: FileOptions(contentType: file.extension == 'mp3' ? 'audio/mpeg' : 'audio/\${file.extension ?? 'mpeg'}'));
+          fileOptions: FileOptions(contentType: file.extension == 'mp3' ? 'audio/mpeg' : 'audio/${file.extension ?? 'mpeg'}'));
         added.add({'title': file.name, 'url': storage.getPublicUrl(path)});
       }
       setState(() {
         _musicTracks = [..._musicTracks, ...added];
         if (_musicTracks.length == added.length) _musicIndex = 0;
-        _notice = 'تم رفع \${added.length} أغنية إلى Playlist.';
+        _notice = 'تم رفع ${added.length} أغنية إلى Playlist.';
       });
       await _saveMusicPlaylist();
     } catch (e) {
-      if (mounted) setState(() => _notice = 'تعذر إضافة الموسيقى: \$e');
+      if (mounted) setState(() => _notice = 'تعذر إضافة الموسيقى: $e');
     } finally {
       if (mounted) setState(() => _musicLoading = false);
     }
@@ -1145,9 +1145,9 @@ class _RoomScreenState extends State<RoomScreen> {
       await _musicPlayer.setVolume(_musicVolume);
       await _musicPlayer.play();
       await _saveMusicPlaylist();
-      if (mounted) setState(() => _notice = 'تشغيل محلي: \${_musicTracks[index]['title']}');
+      if (mounted) setState(() => _notice = 'تشغيل محلي: ${_musicTracks[index]['title']}');
     } catch (e) {
-      if (mounted) setState(() => _notice = 'تعذر تشغيل الملف الصوتي: \$e');
+      if (mounted) setState(() => _notice = 'تعذر تشغيل الملف الصوتي: $e');
     }
   }
 
