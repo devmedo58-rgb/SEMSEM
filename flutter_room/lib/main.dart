@@ -130,7 +130,7 @@ class _RoomScreenState extends State<RoomScreen> {
         room = liveRoom; connected = true; connecting = false; micAllowed = data['microphoneAllowed'] == true;
         title = (settings['title'] as String?)?.trim().isNotEmpty == true ? settings['title'] as String : title;
         description = (settings['description'] as String?) ?? description; locked = isLocked;
-        final n = settings['mic_seat_count']; seatCount = n is num ? n.toInt().clamp(1, 30) : 20;
+        final n = settings['mic_seat_count']; seatCount = n is num ? n.toInt().clamp(1, 30).toInt() : 20;
       });
     } catch (e) {
       if (mounted) setState(() { connecting = false; error = e.toString().replaceFirst('Exception: ', ''); });
