@@ -1,4 +1,5 @@
 name: Build SeMo Flutter Room APK
+# Rebuild after the Flutter color-name fix
 
 on:
   push:
