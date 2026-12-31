@@ -1477,6 +1477,147 @@ body{background:#080411!important;background-image:radial-gradient(ellipse at 50
   }
 }
 </style>
+
+<style id="semsema-reference-seat-ui-test-v1">
+/* Visual-only seat refresh based on the supplied item_seat.xml reference.
+   Keep the existing seat DOM and all LiveKit/Supabase behavior unchanged. */
+#seats{
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  align-items:start!important;
+  column-gap:6px!important;
+  row-gap:13px!important;
+  padding:12px 5px 14px!important;
+}
+#seats .seat{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  min-width:0!important;
+  min-height:88px!important;
+  padding:0 1px 2px!important;
+  margin:0!important;
+  background:transparent!important;
+  border:0!important;
+  overflow:visible!important;
+}
+#seats .seat .avatar,
+#seats .seat:not(.occupied) .avatar{
+  order:1!important;
+  flex:0 0 auto!important;
+  width:clamp(46px,13.8vw,56px)!important;
+  height:clamp(46px,13.8vw,56px)!important;
+  min-width:0!important;
+  min-height:0!important;
+  margin:0 auto!important;
+  border-radius:50%!important;
+  border:1.6px solid #b98bdc!important;
+  background:radial-gradient(circle at 35% 25%,#38204d,#130b20 75%)!important;
+  box-shadow:0 0 0 2px #ffffff0b,0 0 11px #a45bd044!important;
+  transform:none!important;
+  overflow:visible!important;
+}
+#seats .seat.occupied .avatar{
+  border:2px solid #e2c16f!important;
+  background:#160c22!important;
+  box-shadow:0 0 0 2px #e2c16f22,0 0 13px #e2c16f55!important;
+}
+#seats .seat .avatar img{
+  width:100%!important;height:100%!important;
+  object-fit:cover!important;object-position:center!important;
+  border-radius:50%!important;
+}
+#seats .seat:not(.occupied) .avatar:before,
+#seats .seat:not(.occupied) .avatar:after{
+  content:none!important;display:none!important;
+}
+#seats .seat .seat-num{
+  order:2!important;
+  position:static!important;
+  display:block!important;
+  transform:none!important;
+  min-width:0!important;
+  margin:4px auto 0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  color:#cbbbd8!important;
+  font-size:9px!important;
+  font-weight:700!important;
+  line-height:11px!important;
+}
+#seats .seat .seat-name{
+  order:3!important;
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-height:13px!important;
+  margin:2px auto 0!important;
+  padding:1px 2px!important;
+  border:0!important;
+  border-radius:5px!important;
+  background:transparent!important;
+  color:#eee5f5!important;
+  font-size:8px!important;
+  font-weight:600!important;
+  line-height:11px!important;
+  text-align:center!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+}
+#seats .seat:not(.occupied) .seat-name{
+  color:#b7a9c4!important;
+}
+#seats .seat .seat-counter{
+  order:4!important;
+  margin:2px auto 0!important;
+  padding:1px 3px!important;
+  border:1px solid #a8894d66!important;
+  border-radius:8px!important;
+  background:#160d20cc!important;
+  font-size:7px!important;
+  line-height:9px!important;
+}
+#seats .seat .mic-state{
+  top:auto!important;
+  right:calc(50% - 25px)!important;
+  bottom:26px!important;
+  z-index:8!important;
+  width:17px!important;
+  height:17px!important;
+  padding:0!important;
+  display:grid!important;
+  place-items:center!important;
+  border:1px solid #f0d7df!important;
+  border-radius:50%!important;
+  background:#421323!important;
+  font-size:9px!important;
+  line-height:1!important;
+}
+#seats .seat.occupied .avatar.sound-active{
+  border:3px solid #ff425e!important;
+  box-shadow:0 0 0 3px #ff425e33,0 0 13px 5px #ff294d99,0 0 23px 7px #ff294d66!important;
+}
+#seats .seat .vip-animated-avatar-frame{
+  top:-10px!important;
+  width:clamp(54px,16vw,65px)!important;
+  z-index:7!important;
+}
+#seats .seat .mic-effect-ring{z-index:6!important}
+@media(max-width:380px){
+  #seats{column-gap:3px!important;row-gap:10px!important;padding:9px 2px 11px!important}
+  #seats .seat{min-height:78px!important}
+  #seats .seat .avatar,#seats .seat:not(.occupied) .avatar{
+    width:clamp(42px,12.5vw,49px)!important;
+    height:clamp(42px,12.5vw,49px)!important;
+  }
+  #seats .seat .seat-name{font-size:7px!important;line-height:10px!important}
+  #seats .seat .seat-num{font-size:8px!important}
+}
+</style>
+
 </head>
 <body>
 
