@@ -914,7 +914,7 @@ class _RoomScreenState extends State<RoomScreen> {
   String? _giftVideoUrl;
   Timer? _giftNoticeTimer;
   Room? room;
-  StreamSubscription<dynamic>? events;
+  void Function()? events;
   bool connecting = true, connected = false, micAllowed = false, micOn = false, micBusy = false, locked = false;
   int seatCount = 20;
   String title = '𝑺𝒆𝑴𝒐 Management', description = 'غرفة صوتية عالمية';
@@ -1064,7 +1064,7 @@ class _RoomScreenState extends State<RoomScreen> {
       final response = await Supabase.instance.client.functions.invoke('room-wallet',
         body: {'action': 'room_chat_log', 'roomName': _roomId,
           'eventType': 'message', 'actorId': Supabase.instance.client.auth.currentUser!.id,
-          'actorName': local.name ?? 'عضو', 'participantSid': local.sid,
+          'actorName': local.name, 'participantSid': local.sid,
           'eventKey': 'flutter-${DateTime.now().microsecondsSinceEpoch}',
           'message': message});
       final data = response.data;
@@ -1568,9 +1568,12 @@ class _RoomScreenState extends State<RoomScreen> {
   void dispose() {
     _chatRefreshTimer?.cancel();
     _giftNoticeTimer?.cancel();
-    if (_giftChannel != null) Supabase.instance.client.removeChannel(_giftChannel!);
+    final giftChannel = _giftChannel;
+    if (giftChannel != null) Supabase.instance.client.removeChannel(giftChannel);
     _commentController.dispose();
-    events?.cancel(); room?.disconnect(); super.dispose();
+    events?.call();
+    room?.disconnect();
+    super.dispose();
   }
   @override
   Widget build(BuildContext context) {
