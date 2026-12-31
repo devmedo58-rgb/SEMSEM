@@ -61,6 +61,26 @@ jobs:
         working-directory: flutter_room
         run: flutter pub get
 
+      - name: Set Android plugin compile SDK
+        working-directory: flutter_room
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          cache = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
+          candidates = list(cache.glob("file_picker-*/android/build.gradle")) + list(cache.glob("file_picker-*/android/build.gradle.kts"))
+          if not candidates:
+              raise SystemExit("Could not locate file_picker Android Gradle file in Pub cache")
+          for path in candidates:
+              source = path.read_text()
+              updated = source.replace("compileSdkVersion 34", "compileSdkVersion 36")
+              updated = updated.replace("compileSdk = 34", "compileSdk = 36")
+              updated = updated.replace("compileSdkVersion = 34", "compileSdkVersion = 36")
+              if updated == source:
+                  raise SystemExit(f"Could not find compile SDK 34 setting in {path}")
+              path.write_text(updated)
+              print(f"Set file_picker compile SDK 36 in {path}")
+          PY
+
       - name: Build debug APK
         working-directory: flutter_room
         run: flutter build apk --debug
