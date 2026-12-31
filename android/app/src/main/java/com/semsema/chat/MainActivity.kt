@@ -152,7 +152,7 @@ class MainActivity : Activity() {
                           }
                           async function startGuestMode(){
                             hideAccountScreen();
-                            var client=window.supabaseClient;
+                            var client=(typeof supabaseClient!=='undefined'?supabaseClient:window.supabaseClient);
                             if(!client || !client.auth){
                               if(++attempts<40){setTimeout(startGuestMode,500);}
                               else console.error('SeMo guest mode: Supabase client did not initialize.');
