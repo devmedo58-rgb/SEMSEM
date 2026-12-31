@@ -322,231 +322,34 @@ class _RoomScreenState extends State<RoomScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (sheetContext) => StatefulBuilder(builder: (ctx, refresh) =>
         SafeArea(child: Padding(
-          padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 18 + MediaQuery.of(ctx).viewInsets.bottom),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Row(children: [const Spacer(), const Text('تغيير كلمة مرور الغرفة',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              const Spacer(), IconButton(onPressed: saving ? null : () => Navigator.pop(ctx),
+            Row(children: [Expanded(child: Text(title,
+              style: const TextStyle(color: _pink, fontWeight: FontWeight.w600))),
+              IconButton(onPressed: saving ? null : () => Navigator.pop(ctx),
                 icon: const Icon(Icons.close))]),
-            const SizedBox(height: 12),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(8)),
+              child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.lock, size: 15), SizedBox(width: 6), Text('غرفة خاصة', style: TextStyle(fontSize: 12))])),
+            const SizedBox(height: 14),
+            const Align(alignment: AlignmentDirectional.centerStart,
+              child: Text('كلمة مرور الغرفة', style: TextStyle(fontSize: 13))),
+            const SizedBox(height: 8),
             TextField(controller: controller, autofocus: true, keyboardType: TextInputType.number,
-              maxLength: 3, obscureText: true, textAlign: TextAlign.center,
+              maxLength: 6, obscureText: true, textAlign: TextAlign.start,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(hintText: 'اكتب كلمة المرور الجديدة (3 أرقام)',
+              decoration: InputDecoration(hintText: 'أدخل كلمة مرور من 1 إلى 6 أرقام',
                 filled: true, fillColor: const Color(0xFF302344),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none))),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             SizedBox(width: double.infinity, child: FilledButton(
               onPressed: saving ? null : () async {
                 final pass = controller.text.trim();
-                if (!RegExp(r'^\\d{3}
-    await showModalBottomSheet<void>(context: context, isScrollControlled: true,
-      backgroundColor: _panel, shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (sheetContext) => SafeArea(child: SizedBox(height: 400,
-        child: Column(children: [
-          Padding(padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-            child: Row(children: [const Spacer(), const Text('وضع المقاعد',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              const Spacer(), IconButton(onPressed: () => Navigator.pop(sheetContext),
-                icon: const Icon(Icons.close))])),
-          Expanded(child: ListView(
-            padding: const EdgeInsets.fromLTRB(15, 4, 15, 18),
-            children: [8, 12, 16].map((count) {
-              final selected = seatCount == count;
-              return Padding(padding: const EdgeInsets.only(bottom: 10),
-                child: InkWell(borderRadius: BorderRadius.circular(12),
-                  onTap: () async {
-                    try {
-                      final result = await Supabase.instance.client.from('rooms')
-                        .update({'mic_seat_count': count}).eq('room_id', _roomId)
-                        .select('room_id').maybeSingle();
-                      if (result == null) throw Exception('لا توجد صلاحية لتعديل إعدادات الغرفة.');
-                      if (mounted) setState(() => seatCount = count);
-                      if (sheetContext.mounted) Navigator.pop(sheetContext);
-                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('تم ضبط الغرفة على $count مقعد.')));
-                    } catch (e) {
-                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('تعذر حفظ وضع المقاعد: $e')));
-                    }
-                  },
-                  child: Container(height: count == 8 ? 145 : count == 12 ? 175 : 190,
-                    decoration: BoxDecoration(color: const Color(0xFF21172F),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: selected ? _purple : const Color(0x554F3470),
-                        width: selected ? 2 : 1)),
-                    child: Stack(children: [
-                      Positioned(left: 9, top: 8, child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                        decoration: BoxDecoration(color: Colors.black54,
-                          borderRadius: BorderRadius.circular(20)),
-                        child: Text('$count مقعد', style: const TextStyle(fontSize: 12)))),
-                      Center(child: Wrap(alignment: WrapAlignment.center,
-                        spacing: 12, runSpacing: 8,
-                        children: List.generate(count, (i) => Container(width: 23, height: 23,
-                          decoration: BoxDecoration(shape: BoxShape.circle,
-                            color: selected ? _purple : const Color(0xFF59436F),
-                            border: Border.all(color: Colors.white54)),
-                          child: const Icon(Icons.mic, size: 12, color: Colors.white)))),
-                      Positioned(bottom: 0, left: 0, right: 0,
-                        child: Container(height: 34, alignment: Alignment.center,
-                          decoration: const BoxDecoration(color: Colors.black54,
-                            borderRadius: BorderRadius.vertical(bottom: Radius.circular(11))),
-                          child: Text(selected ? 'مُستخدم حاليًا ✓' : 'استخدام',
-                            style: const TextStyle(fontWeight: FontWeight.w600)))),
-                    ]),
-                  )),
-              );
-            }).toList(),
-          )),
-        ]))),
-    );
-  }
-
-  Future<void> toggleMic() async {
-    if (room == null || !connected || !micAllowed || micBusy) return;
-    setState(() => micBusy = true);
-    try {
-      final next = !micOn; await room!.localParticipant?.setMicrophoneEnabled(next);
-      if (mounted) setState(() => micOn = next);
-    } catch (e) { if (mounted) setState(() => error = 'تعذر تغيير حالة المايك: $e'); }
-    finally { if (mounted) setState(() => micBusy = false); }
-  }
-  Widget setting(String label, String value) => Padding(padding: const EdgeInsets.symmetric(vertical: 5),
-    child: Row(children: [Expanded(child: Text(value, textAlign: TextAlign.left)), const SizedBox(width: 10), Text(label, style: const TextStyle(color: _muted))]));
-  void showSettings() => showDialog<void>(context: context, builder: (ctx) => AlertDialog(
-    backgroundColor: _panel, title: const Text('إعدادات الغرفة من Supabase'),
-    content: Column(mainAxisSize: MainAxisSize.min, children: [
-      setting('اسم الغرفة', title), setting('الوصف', description), setting('عدد المايكات', '$seatCount'), setting('الحالة', locked ? 'مقفولة' : 'مفتوحة')]),
-    actions: [
-      TextButton(onPressed: () { Navigator.pop(ctx); showRoomNameSheet(); }, child: const Text('تعديل الاسم')),
-      TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إغلاق'))]));
-
-  Future<void> showRoomNameSheet() async {
-    final controller = TextEditingController(text: title);
-    await showModalBottomSheet<void>(context: context, isScrollControlled: true,
-      backgroundColor: _panel, shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (ctx) => SafeArea(child: Padding(
-        padding: EdgeInsets.fromLTRB(18, 12, 18, 18 + MediaQuery.of(ctx).viewInsets.bottom),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [const Spacer(), const Text('اسم الغرفة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            const Spacer(), IconButton(onPressed: () => Navigator.pop(ctx), icon: const Icon(Icons.close))]),
-          const SizedBox(height: 8),
-          TextField(controller: controller, autofocus: true, maxLength: 40, textDirection: TextDirection.rtl,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => saveRoomName(ctx, controller.text),
-            decoration: InputDecoration(hintText: 'اكتب اسم الغرفة', filled: true,
-              fillColor: const Color(0xFF302344), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none))),
-          const SizedBox(height: 12), SizedBox(width: double.infinity,
-            child: FilledButton(onPressed: () => saveRoomName(ctx, controller.text), child: const Text('حفظ'))),
-        ]))),
-    );
-    controller.dispose();
-  }
-
-  Future<void> saveRoomName(BuildContext sheetContext, String value) async {
-    final next = value.trim();
-    if (next.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اكتب اسم الغرفة أولاً.')));
-      return;
-    }
-    try {
-      final row = await Supabase.instance.client.from('rooms').update({'title': next})
-        .eq('room_id', _roomId).select('room_id').maybeSingle();
-      if (row == null) throw Exception('لم يسمح Supabase بتعديل اسم الغرفة. تأكد من صلاحية المالك.');
-      if (mounted) setState(() => title = next);
-      if (sheetContext.mounted) Navigator.pop(sheetContext);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث اسم الغرفة.')));
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ الاسم: $e')));
-    }
-  }
-  Future<void> leave() async => Supabase.instance.client.auth.signOut();
-  Widget seat(int i) {
-    final list = participants, p = i < list.length ? list[i] : null;
-    final mine = p != null && room?.localParticipant?.identity == p.identity;
-    final speaking = p?.isSpeaking == true;
-    final displayName = p == null ? 'فارغ' : (mine ? 'أنت' :
-      (p.name?.toString().trim().isNotEmpty == true ? p.name.toString() : 'عضو'));
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      SizedBox(height: 70, child: Center(child: Stack(alignment: Alignment.center, children: [
-        AnimatedContainer(duration: const Duration(milliseconds: 220),
-          width: speaking ? 68 : 62, height: speaking ? 68 : 62,
-          decoration: BoxDecoration(shape: BoxShape.circle,
-            border: Border.all(color: speaking ? const Color(0xFF55E6A5) : _purple,
-              width: speaking ? 3 : 1.4),
-            boxShadow: speaking ? [BoxShadow(color: const Color(0xFF55E6A5).withOpacity(.42), blurRadius: 13, spreadRadius: 2)] : null)),
-        Container(width: 56, height: 56,
-          decoration: BoxDecoration(shape: BoxShape.circle,
-            gradient: p == null ? null : const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-              colors: [Color(0xFF9C5CEB), Color(0xFF4B2C79)]),
-            color: p == null ? const Color(0xFF2A2039) : null,
-            border: Border.all(color: mine ? const Color(0xFFFFD36A) : const Color(0xFFB98AFF), width: 1.5)),
-          child: Icon(p == null ? Icons.mic_none_rounded : Icons.person_rounded,
-            color: p == null ? _muted : Colors.white, size: 27)),
-        if (mine && !micOn)
-          Positioned(right: 1, bottom: 1, child: Container(width: 21, height: 21,
-            decoration: BoxDecoration(color: const Color(0xFF28152F), shape: BoxShape.circle,
-              border: Border.all(color: _pink, width: 1.2)),
-            child: const Icon(Icons.mic_off_rounded, size: 12, color: Colors.white))),
-        if (mine && micOn)
-          const Positioned(right: 1, bottom: 1, child: CircleAvatar(radius: 10,
-            backgroundColor: Color(0xFF321C4C), child: Icon(Icons.mic_rounded, size: 12, color: Colors.white))),
-      ]))),
-      const SizedBox(height: 2),
-      Container(constraints: const BoxConstraints(maxWidth: 76),
-        child: Text(displayName, maxLines: 1, overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 10, fontWeight: mine ? FontWeight.bold : FontWeight.w500,
-            color: p == null ? _muted : Colors.white))),
-      Text('#' + (i + 1).toString(), style: const TextStyle(fontSize: 9, color: Color(0xFF9B87B5))),
-    ]);
-  }
-  @override
-  void dispose() { events?.call(); room?.disconnect(); super.dispose(); }
-  @override
-  Widget build(BuildContext context) {
-    final count = participants.length;
-    return Scaffold(
-      appBar: AppBar(backgroundColor: _panel, titleSpacing: 12,
-        title: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('SeMo Chat  •  DS', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-          Text('غرفة صوتية عالمية', style: TextStyle(fontSize: 11, color: _muted))]),
-        actions: [
-          IconButton(tooltip: 'إعدادات Supabase', onPressed: showSettings, icon: const Icon(Icons.settings_outlined)),
-          IconButton(tooltip: 'إعدادات الغرفة', onPressed: showAdminRoomSettings, icon: const Icon(Icons.tune_rounded)),
-          IconButton(tooltip: 'مغادرة', onPressed: leave, icon: const Icon(Icons.close_rounded))]),
-      body: SafeArea(child: Column(children: [
-        Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 8), child: Container(width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFF493263))),
-          child: Row(children: [
-            const Icon(Icons.meeting_room_outlined, color: _pink), const SizedBox(width: 8),
-            Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700))),
-            Icon(locked ? Icons.lock : Icons.lock_open, color: _muted, size: 16), const SizedBox(width: 8),
-            Text(connecting ? 'اتصال...' : (connected ? '$count/$seatCount' : 'غير متصل'), style: const TextStyle(color: _muted, fontSize: 10))]))),
-        if (error != null) Padding(padding: const EdgeInsets.all(8), child: Text(error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.redAccent))),
-        Expanded(child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
-          child: Container(padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),
-            decoration: BoxDecoration(color: const Color(0x661B112D), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0x334F3470))),
-            child: GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: seatCount,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 5, mainAxisSpacing: 10, crossAxisSpacing: 5, childAspectRatio: .76),
-              itemBuilder: (ctx, i) => seat(i))))),
-        Container(padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
-          decoration: const BoxDecoration(color: _panel, border: Border(top: BorderSide(color: Color(0xFF493263)))),
-          child: FilledButton.icon(onPressed: connected && micAllowed && !micBusy ? toggleMic : null,
-            style: FilledButton.styleFrom(backgroundColor: micOn ? Colors.redAccent : _purple, padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 13)),
-            icon: Icon(micOn ? Icons.mic_off : Icons.mic),
-            label: Text(micBusy ? 'انتظر...' : (micOn ? 'كتم المايك' : 'افتح المايك')))),
-      ])));
-  }
-}
-).hasMatch(pass)) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('كلمة المرور لازم تكون 3 أرقام بالضبط.')));
+                if (!RegExp(r'^\d{1,6}$').hasMatch(pass)) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('أدخل كلمة مرور رقمية من 1 إلى 6 أرقام.')));
                   return;
                 }
                 refresh(() => saving = true);
@@ -561,7 +364,7 @@ class _RoomScreenState extends State<RoomScreen> {
                   if (mounted) setState(() => locked = true);
                   if (ctx.mounted) Navigator.pop(ctx);
                   if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('تم حفظ كلمة مرور الغرفة وتفعيل القفل.')));
+                    const SnackBar(content: Text('تم إرسال كلمة المرور للخادم.')));
                 } catch (e) {
                   if (mounted) ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text('تعذر تغيير كلمة المرور: $e')));
@@ -570,7 +373,7 @@ class _RoomScreenState extends State<RoomScreen> {
                 }
               },
               child: saving ? const SizedBox(width: 18, height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2)) : const Text('حفظ'),
+                child: CircularProgressIndicator(strokeWidth: 2)) : const Text('تأكيد'),
             )),
           ]),
         )),
@@ -583,64 +386,31 @@ class _RoomScreenState extends State<RoomScreen> {
     await showModalBottomSheet<void>(context: context, isScrollControlled: true,
       backgroundColor: _panel, shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (sheetContext) => SafeArea(child: SizedBox(height: 400,
-        child: Column(children: [
-          Padding(padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-            child: Row(children: [const Spacer(), const Text('وضع المقاعد',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              const Spacer(), IconButton(onPressed: () => Navigator.pop(sheetContext),
-                icon: const Icon(Icons.close))])),
-          Expanded(child: ListView(
-            padding: const EdgeInsets.fromLTRB(15, 4, 15, 18),
-            children: [8, 12, 16].map((count) {
-              final selected = seatCount == count;
-              return Padding(padding: const EdgeInsets.only(bottom: 10),
-                child: InkWell(borderRadius: BorderRadius.circular(12),
-                  onTap: () async {
-                    try {
-                      final result = await Supabase.instance.client.from('rooms')
-                        .update({'mic_seat_count': count}).eq('room_id', _roomId)
-                        .select('room_id').maybeSingle();
-                      if (result == null) throw Exception('لا توجد صلاحية لتعديل إعدادات الغرفة.');
-                      if (mounted) setState(() => seatCount = count);
-                      if (sheetContext.mounted) Navigator.pop(sheetContext);
-                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('تم ضبط الغرفة على $count مقعد.')));
-                    } catch (e) {
-                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('تعذر حفظ وضع المقاعد: $e')));
-                    }
-                  },
-                  child: Container(height: count == 8 ? 145 : count == 12 ? 175 : 190,
-                    decoration: BoxDecoration(color: const Color(0xFF21172F),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: selected ? _purple : const Color(0x554F3470),
-                        width: selected ? 2 : 1)),
-                    child: Stack(children: [
-                      Positioned(left: 9, top: 8, child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                        decoration: BoxDecoration(color: Colors.black54,
-                          borderRadius: BorderRadius.circular(20)),
-                        child: Text('$count مقعد', style: const TextStyle(fontSize: 12)))),
-                      Center(child: Wrap(alignment: WrapAlignment.center,
-                        spacing: 12, runSpacing: 8,
-                        children: List.generate(count, (i) => Container(width: 23, height: 23,
-                          decoration: BoxDecoration(shape: BoxShape.circle,
-                            color: selected ? _purple : const Color(0xFF59436F),
-                            border: Border.all(color: Colors.white54)),
-                          child: const Icon(Icons.mic, size: 12, color: Colors.white)))),
-                      Positioned(bottom: 0, left: 0, right: 0,
-                        child: Container(height: 34, alignment: Alignment.center,
-                          decoration: const BoxDecoration(color: Colors.black54,
-                            borderRadius: BorderRadius.vertical(bottom: Radius.circular(11))),
-                          child: Text(selected ? 'مُستخدم حاليًا ✓' : 'استخدام',
-                            style: const TextStyle(fontWeight: FontWeight.w600)))),
-                    ]),
-                  )),
-              );
-            }).toList(),
-          )),
-        ]))),
+      builder: (sheetContext) => SafeArea(child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [const Spacer(), const Text('وضع المقاعد',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            const Spacer(), IconButton(onPressed: () => Navigator.pop(sheetContext),
+              icon: const Icon(Icons.close))]),
+          ...[8, 12, 16].map((count) => ListTile(
+            title: Text('$count مقعد'),
+            trailing: seatCount == count ? const Icon(Icons.check_circle, color: _pink) : const Icon(Icons.chevron_right),
+            onTap: () async {
+              try {
+                final result = await Supabase.instance.client.from('rooms')
+                  .update({'mic_seat_count': count}).eq('room_id', _roomId)
+                  .select('room_id').maybeSingle();
+                if (result == null) throw Exception('لا توجد صلاحية لتعديل إعدادات الغرفة.');
+                if (mounted) setState(() => seatCount = count);
+                if (sheetContext.mounted) Navigator.pop(sheetContext);
+              } catch (e) {
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('تعذر حفظ وضع المقاعد: $e')));
+              }
+            })),
+        ]),
+      )),
     );
   }
 
