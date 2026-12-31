@@ -369,7 +369,7 @@ class _RoomScreenState extends State<RoomScreen> {
           children: [
             const Icon(Icons.meeting_room_outlined, color: _pink, size: 19),
             const SizedBox(width: 8),
-            const Expanded(
+            Expanded(
               child: Text(_roomName, style: TextStyle(fontWeight: FontWeight.w700)),
             ),
             const Icon(Icons.people_alt_outlined, color: _mutedColor, size: 17),
