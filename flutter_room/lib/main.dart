@@ -1561,7 +1561,7 @@ class _RoomScreenState extends State<RoomScreen> {
       final result = await _callMicControl({
         'action': action,
         'targetIdentity': target.identity.toString(),
-        if (action == 'set_seat_mute') 'seatNumber': seatNumber,
+        if (action == 'set_seat_mute' || action == 'approve') 'seatNumber': seatNumber,
         if (action == 'set_seat_mute') 'muted': true,
       });
       if (!mounted) return;
