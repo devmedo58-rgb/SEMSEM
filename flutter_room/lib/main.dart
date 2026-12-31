@@ -191,29 +191,7 @@ class _RoomScreenState extends State<RoomScreen> {
           ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.mic, color: _purple),
             title: const Text('عدد مقاعد المايك'), subtitle: Text('$seatCount مقعد'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
-              final selected = await showDialog<int>(context: ctx, builder: (dctx) => AlertDialog(
-                backgroundColor: _panel, title: const Text('اختيار عدد المايكات'),
-                content: SizedBox(width: 280, child: Wrap(spacing: 8, runSpacing: 8,
-                  children: [2, 5, 10, 15, 20, 25, 30].map((n) => ChoiceChip(
-                    label: Text('$n'), selected: seatCount == n,
-                    onSelected: (_) => Navigator.pop(dctx, n))).toList())),
-              ));
-              if (selected == null) return;
-              try {
-                final result = await Supabase.instance.client.from('rooms')
-                  .update({'mic_seat_count': selected}).eq('room_id', _roomId)
-                  .select('room_id').maybeSingle();
-                if (result == null) throw Exception('لا توجد صلاحية لتعديل إعدادات الغرفة.');
-                if (mounted) setState(() => seatCount = selected);
-                if (ctx.mounted) Navigator.pop(ctx);
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('تم تحديث عدد مقاعد المايك.')));
-              } catch (e) {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('تعذر حفظ عدد المقاعد: $e')));
-              }
-            }),
+            onTap: () => showSeatModeSheet(),
           const Divider(color: Color(0x554F3470)),
           ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.image_outlined, color: _muted),
             title: const Text('تغيير خلفية الغرفة'), subtitle: const Text('إعداد الخلفيات لم يُربط بعد'),
@@ -225,6 +203,71 @@ class _RoomScreenState extends State<RoomScreen> {
               const SnackBar(content: Text('قائمة الحظر لم تُربط بعد. صلاحية الحظر للمالك فقط.'))); }),
         ]),
       ))));
+  }
+
+  Future<void> showSeatModeSheet() async {
+    await showModalBottomSheet<void>(context: context, isScrollControlled: true,
+      backgroundColor: _panel, shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (sheetContext) => SafeArea(child: SizedBox(height: 400,
+        child: Column(children: [
+          Padding(padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+            child: Row(children: [const Spacer(), const Text('وضع المقاعد',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const Spacer(), IconButton(onPressed: () => Navigator.pop(sheetContext),
+                icon: const Icon(Icons.close))])),
+          Expanded(child: ListView(
+            padding: const EdgeInsets.fromLTRB(15, 4, 15, 18),
+            children: [8, 12, 16].map((count) {
+              final selected = seatCount == count;
+              return Padding(padding: const EdgeInsets.only(bottom: 10),
+                child: InkWell(borderRadius: BorderRadius.circular(12),
+                  onTap: () async {
+                    try {
+                      final result = await Supabase.instance.client.from('rooms')
+                        .update({'mic_seat_count': count}).eq('room_id', _roomId)
+                        .select('room_id').maybeSingle();
+                      if (result == null) throw Exception('لا توجد صلاحية لتعديل إعدادات الغرفة.');
+                      if (mounted) setState(() => seatCount = count);
+                      if (sheetContext.mounted) Navigator.pop(sheetContext);
+                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('تم ضبط الغرفة على $count مقعد.')));
+                    } catch (e) {
+                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('تعذر حفظ وضع المقاعد: $e')));
+                    }
+                  },
+                  child: Container(height: count == 8 ? 145 : count == 12 ? 175 : 190,
+                    decoration: BoxDecoration(color: const Color(0xFF21172F),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: selected ? _purple : const Color(0x554F3470),
+                        width: selected ? 2 : 1)),
+                    child: Stack(children: [
+                      Positioned(left: 9, top: 8, child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        decoration: BoxDecoration(color: Colors.black54,
+                          borderRadius: BorderRadius.circular(20)),
+                        child: Text('$count مقعد', style: const TextStyle(fontSize: 12)))),
+                      Center(child: Wrap(alignment: WrapAlignment.center,
+                        spacing: 12, runSpacing: 8,
+                        children: List.generate(count, (i) => Container(width: 23, height: 23,
+                          decoration: BoxDecoration(shape: BoxShape.circle,
+                            color: selected ? _purple : const Color(0xFF59436F),
+                            border: Border.all(color: Colors.white54)),
+                          child: const Icon(Icons.mic, size: 12, color: Colors.white)))),
+                      Positioned(bottom: 0, left: 0, right: 0,
+                        child: Container(height: 34, alignment: Alignment.center,
+                          decoration: const BoxDecoration(color: Colors.black54,
+                            borderRadius: BorderRadius.vertical(bottom: Radius.circular(11))),
+                          child: Text(selected ? 'مُستخدم حاليًا ✓' : 'استخدام',
+                            style: const TextStyle(fontWeight: FontWeight.w600)))),
+                    ]),
+                  )),
+              );
+            }).toList(),
+          )),
+        ]))),
+    );
   }
 
   Future<void> toggleMic() async {
