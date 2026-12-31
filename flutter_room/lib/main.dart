@@ -57,22 +57,65 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void dispose() { email.dispose(); password.dispose(); super.dispose(); }
   @override
-  Widget build(BuildContext context) => Scaffold(body: Center(child: SingleChildScrollView(
-    padding: const EdgeInsets.all(24), child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.nightlife, color: _pink, size: 64), const SizedBox(height: 12),
-        const Text('SeMo Chat', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 22),
-        TextField(controller: email, keyboardType: TextInputType.emailAddress, textDirection: TextDirection.ltr,
-          decoration: const InputDecoration(labelText: 'البريد الإلكتروني', border: OutlineInputBorder())),
-        const SizedBox(height: 12),
-        TextField(controller: password, obscureText: true, textDirection: TextDirection.ltr,
-          decoration: const InputDecoration(labelText: 'كلمة المرور', border: OutlineInputBorder())),
-        if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
-          child: Text(error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.redAccent))),
-        const SizedBox(height: 18),
-        SizedBox(width: double.infinity, child: FilledButton(onPressed: busy ? null : login, child: Text(busy ? 'جاري الدخول...' : 'دخول'))),
-      ])))));
+  Widget build(BuildContext context) => Scaffold(
+    body: Stack(children: [
+      Positioned.fill(child: DecoratedBox(decoration: const BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+          colors: [Color(0xFF281343), Color(0xFF100B20), Color(0xFF090711)])))),
+      Positioned(top: -95, left: -55, child: Container(width: 260, height: 260,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: _purple.withOpacity(.16)))),
+      Positioned(top: 55, right: -65, child: Container(width: 210, height: 210,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: _pink.withOpacity(.12)))),
+      SafeArea(child: LayoutBuilder(builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(26, 24, 26, 20),
+        child: ConstrainedBox(constraints: BoxConstraints(minHeight: constraints.maxHeight - 44),
+          child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Column(children: [
+              const SizedBox(height: 26),
+              SizedBox(height: 245, child: Stack(alignment: Alignment.center, children: [
+                Container(width: 205, height: 205, decoration: BoxDecoration(shape: BoxShape.circle,
+                  gradient: RadialGradient(colors: [_purple.withOpacity(.32), Colors.transparent]))),
+                Container(width: 142, height: 142, decoration: BoxDecoration(shape: BoxShape.circle,
+                  border: Border.all(color: _purple.withOpacity(.65), width: 1.5),
+                  boxShadow: [BoxShadow(color: _purple.withOpacity(.24), blurRadius: 30, spreadRadius: 8)]),
+                  child: const Icon(Icons.graphic_eq_rounded, size: 78, color: Colors.white)),
+                const Positioned(top: 22, right: 42, child: Icon(Icons.star_rounded, color: Color(0xFFFFD36A), size: 25)),
+                const Positioned(bottom: 24, left: 42, child: Icon(Icons.music_note_rounded, color: _pink, size: 28)),
+              ])),
+              const Text('Every Voice Matters', textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 27, fontWeight: FontWeight.w700, color: Colors.white)),
+              const SizedBox(height: 10),
+              const Text('Join voice rooms, meet new friends\\nand be yourself.',
+                textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.5, color: Color(0xFFBDAFCF))),
+            ]),
+            const SizedBox(height: 30),
+            Column(children: [
+              TextField(controller: email, keyboardType: TextInputType.emailAddress,
+                textDirection: TextDirection.ltr, style: const TextStyle(color: Colors.white),
+                decoration: InputDecoration(prefixIcon: const Icon(Icons.email_outlined),
+                  labelText: 'البريد الإلكتروني', filled: true, fillColor: Colors.white.withOpacity(.08),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide.none))),
+              const SizedBox(height: 12),
+              TextField(controller: password, obscureText: true, textDirection: TextDirection.ltr,
+                style: const TextStyle(color: Colors.white),
+                decoration: InputDecoration(prefixIcon: const Icon(Icons.lock_outline),
+                  labelText: 'كلمة المرور', filled: true, fillColor: Colors.white.withOpacity(.08),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(13), borderSide: BorderSide.none))),
+              if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
+                child: Text(error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.redAccent))),
+              const SizedBox(height: 18),
+              SizedBox(width: double.infinity, height: 50, child: FilledButton(
+                onPressed: busy ? null : login,
+                style: FilledButton.styleFrom(backgroundColor: _purple,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13))),
+                child: Text(busy ? 'جاري الدخول...' : 'تسجيل الدخول',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)))),
+              const SizedBox(height: 18),
+              const Text('بالمتابعة، أنت توافق على شروط الاستخدام وسياسة الخصوصية',
+                textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Color(0xFF9E8DB3))),
+            ]),
+          ]))))),
+    ]));
 }
 class RoomScreen extends StatefulWidget {
   const RoomScreen({super.key});
