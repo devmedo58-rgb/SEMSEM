@@ -106,45 +106,76 @@ class _RoomScreenState extends State<RoomScreen> {
   int _seatCount = 20;
   int _backgroundChoice = 0;
 
-  void _editWelcomeMessage() {
+  Future<void> _editWelcomeMessage() async {
     final controller = TextEditingController(text: _notice);
-    showModalBottomSheet<void>(
-      context: context, isScrollControlled: true, backgroundColor: _panel,
+    final value = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _panel,
       showDragHandle: true,
       builder: (sheetContext) => Padding(
-        padding: EdgeInsets.fromLTRB(18, 8, 18, MediaQuery.of(sheetContext).viewInsets.bottom + 22),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('رسالة ترحيب الغرفة', textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 14),
-          TextField(controller: controller, maxLines: 3, minLines: 2,
-            textAlign: TextAlign.right, decoration: const InputDecoration(
-              hintText: 'اكتب رسالة الترحيب', filled: true, border: OutlineInputBorder())),
-          const SizedBox(height: 14),
-          FilledButton(onPressed: () {
-            setState(() => _notice = controller.text.trim().isEmpty
-              ? 'أهلاً بيكم في غرفة SeMo Chat ❤️' : controller.text.trim());
-            Navigator.pop(sheetContext);
-          }, child: const Text('حفظ الرسالة')),
-        ]),
+        padding: EdgeInsets.fromLTRB(
+          18, 8, 18, MediaQuery.of(sheetContext).viewInsets.bottom + 22,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('رسالة ترحيب الغرفة', textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 14),
+            TextField(controller: controller, maxLines: 3, minLines: 2,
+              textAlign: TextAlign.right,
+              decoration: const InputDecoration(
+                hintText: 'اكتب رسالة الترحيب', filled: true,
+                border: OutlineInputBorder(),
+              )),
+            const SizedBox(height: 14),
+            FilledButton(
+              onPressed: () => Navigator.pop(sheetContext, controller.text),
+              child: const Text('حفظ الرسالة'),
+            ),
+          ],
+        ),
       ),
-    ).whenComplete(controller.dispose);
+    );
+    controller.dispose();
+    if (!mounted || value == null) return;
+    setState(() => _notice = value.trim().isEmpty
+        ? 'أهلاً بيكم في غرفة SeMo Chat ❤️' : value.trim());
   }
 
-  void _openSeatMode() {
-    showModalBottomSheet<void>(
-      context: context, backgroundColor: _panel, showDragHandle: true,
-      builder: (sheetContext) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Padding(padding: EdgeInsets.all(14), child: Text('عدد المايكات',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
-        for (final count in [10, 15, 20, 25, 30])
-          ListTile(title: Text('$count مايك'), trailing: _seatCount == count ? const Icon(Icons.check, color: _pink) : null,
-            onTap: () {
-              setState(() { _seatCount = count; _occupied.removeWhere((seat) => seat > count); if (_mySeat != null && _mySeat! > count) _mySeat = null; });
-              Navigator.pop(sheetContext);
-            }),
-      ])),
+  Future<void> _openSeatMode() async {
+    final count = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: _panel,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(14),
+              child: Text('عدد المايكات',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            ),
+            for (final option in [10, 15, 20, 25, 30])
+              ListTile(
+                title: Text('$option مايك'),
+                trailing: _seatCount == option
+                    ? const Icon(Icons.check, color: _pink) : null,
+                onTap: () => Navigator.pop(sheetContext, option),
+              ),
+          ],
+        ),
+      ),
     );
+    if (!mounted || count == null) return;
+    setState(() {
+      _seatCount = count;
+      _occupied.removeWhere((seat) => seat > count);
+      if (_mySeat != null && _mySeat! > count) _mySeat = null;
+    });
   }
 
   void _openSettings() {
@@ -192,31 +223,57 @@ class _RoomScreenState extends State<RoomScreen> {
     trailing: const Icon(Icons.chevron_left, color: _mutedColor), onTap: action,
   );
 
-  void _editRoomName() {
+  Future<void> _editRoomName() async {
     final controller = TextEditingController(text: _roomName);
-    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
-      backgroundColor: _panel, title: const Text('اسم الغرفة'),
-      content: TextField(controller: controller, textAlign: TextAlign.right, maxLength: 40),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
-        FilledButton(onPressed: () { setState(() { if (controller.text.trim().isNotEmpty) _roomName = controller.text.trim(); }); Navigator.pop(dialogContext); },
-          child: const Text('حفظ')),
-      ],
-    )).whenComplete(controller.dispose);
+    final value = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _panel,
+        title: const Text('اسم الغرفة'),
+        content: TextField(controller: controller,
+          textAlign: TextAlign.right, maxLength: 40),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('إلغاء')),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text),
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (!mounted || value == null || value.trim().isEmpty) return;
+    setState(() => _roomName = value.trim());
   }
 
-  void _editPasscode() {
+  Future<void> _editPasscode() async {
     final controller = TextEditingController(text: _roomPasscode);
-    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
-      backgroundColor: _panel, title: const Text('رمز دخول الغرفة'),
-      content: TextField(controller: controller, textAlign: TextAlign.right, keyboardType: TextInputType.number,
-        obscureText: true, decoration: const InputDecoration(hintText: 'أدخل رمز الدخول')),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
-        FilledButton(onPressed: () { setState(() => _roomPasscode = controller.text.trim()); Navigator.pop(dialogContext); },
-          child: const Text('حفظ')),
-      ],
-    )).whenComplete(controller.dispose);
+    final value = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _panel,
+        title: const Text('رمز دخول الغرفة'),
+        content: TextField(
+          controller: controller,
+          textAlign: TextAlign.right,
+          keyboardType: TextInputType.number,
+          obscureText: true,
+          decoration: const InputDecoration(hintText: 'أدخل رمز الدخول'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('إلغاء')),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text),
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (!mounted || value == null) return;
+    setState(() => _roomPasscode = value.trim());
   }
 
   void _openSeat(int seat) {
