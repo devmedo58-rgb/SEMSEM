@@ -937,7 +937,8 @@ class _RoomScreenState extends State<RoomScreen> {
     bool eligible(dynamic p) {
       final id = p.identity.toString();
       final status = _seatStatusByIdentity[id];
-      return (id == _roomOwnerId && status != 'rejected') || status == 'approved' || status == 'muted' || p.permissions.canPublish == true;
+      if (status == 'rejected') return false;
+      return id == _roomOwnerId || status == 'approved' || status == 'muted' || p.permissions.canPublish == true;
     }
     for (final p in all) {
       final id = p.identity.toString();
@@ -1109,10 +1110,13 @@ class _RoomScreenState extends State<RoomScreen> {
       final nextStatuses = <String, String>{};
       if (rows is List) {
         for (final row in rows) {
-          if (row is Map && row['user_id'] != null && row['seat_number'] is num) {
+          if (row is Map && row['user_id'] != null) {
             final id = row['user_id'].toString();
-            nextSeats[id] = (row['seat_number'] as num).toInt();
-            nextStatuses[id] = row['status']?.toString() ?? '';
+            final status = row['status']?.toString() ?? '';
+            nextStatuses[id] = status;
+            if (row['seat_number'] is num && (status == 'approved' || status == 'muted')) {
+              nextSeats[id] = (row['seat_number'] as num).toInt();
+            }
           }
         }
       }
