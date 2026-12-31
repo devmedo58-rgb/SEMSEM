@@ -105,6 +105,9 @@ class _RoomScreenState extends State<RoomScreen> {
   String _roomPasscode = '';
   int _seatCount = 20;
   int _backgroundChoice = 0;
+  bool _soundEnabled = true;
+  bool _showEntranceEffects = true;
+  bool _showGiftEffects = true;
 
   Future<void> _editWelcomeMessage() async {
     final controller = TextEditingController(text: _notice);
@@ -176,6 +179,145 @@ class _RoomScreenState extends State<RoomScreen> {
       _occupied.removeWhere((seat) => seat > count);
       if (_mySeat != null && _mySeat! > count) _mySeat = null;
     });
+  }
+
+  void _openRoomTools() {
+    final tools = <Map<String, Object>>[
+      {'icon': Icons.sports_martial_arts, 'name': 'PK'},
+      {'icon': Icons.card_giftcard, 'name': 'Red Envelope'},
+      {'icon': Icons.sports_esports, 'name': 'Game Center'},
+      {'icon': Icons.cleaning_services, 'name': 'Clean Text'},
+      {'icon': Icons.music_note, 'name': 'Music'},
+      {'icon': Icons.graphic_eq, 'name': 'Voice Effect'},
+      {'icon': Icons.lock_outline, 'name': 'Lock Room'},
+      {'icon': Icons.mic, 'name': 'Mic Mode'},
+      {'icon': Icons.wallpaper, 'name': 'Background'},
+      {'icon': Icons.history, 'name': 'Kick Record'},
+      {'icon': Icons.auto_awesome, 'name': 'Visual Effect'},
+      {'icon': Icons.share, 'name': 'Share'},
+      {'icon': Icons.volume_up, 'name': 'Sound On'},
+      {'icon': Icons.emoji_events, 'name': 'Scoreboard'},
+      {'icon': Icons.notifications_active, 'name': 'Notifications'},
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _panel,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('🧰 أدوات الغرفة',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              Flexible(
+                child: GridView.builder(
+                  shrinkWrap: true,
+                  itemCount: tools.length,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3, mainAxisSpacing: 8,
+                    crossAxisSpacing: 8, childAspectRatio: 1.18),
+                  itemBuilder: (context, index) {
+                    final item = tools[index];
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () {
+                        final name = item['name'] as String;
+                        Navigator.pop(sheetContext);
+                        if (name == 'Mic Mode') {
+                          _openSeatMode();
+                        } else if (name == 'Background') {
+                          setState(() => _backgroundChoice = (_backgroundChoice + 1) % 3);
+                          setState(() => _notice = 'تم تغيير خلفية الغرفة (محلياً)');
+                        } else if (name == 'Visual Effect') {
+                          _openVisualEffects();
+                        } else if (name == 'Music') {
+                          _showFeature(name, 'لوحة الموسيقى التجريبية');
+                        } else if (name == 'Game Center') {
+                          _showFeature(name, 'مركز الألعاب التجريبي');
+                        } else if (name == 'Red Envelope') {
+                          _showFeature(name, 'إعدادات إرسال الظرف التجريبية');
+                        } else if (name == 'Voice Effect') {
+                          _showFeature(name, 'مؤثرات الصوت التجريبية');
+                        } else if (name == 'Share') {
+                          _showFeature(name, 'مشاركة رابط الغرفة غير مربوطة بعد');
+                        } else if (name == 'Sound On') {
+                          setState(() => _soundEnabled = !_soundEnabled);
+                          setState(() => _notice = _soundEnabled
+                              ? 'تم تشغيل الصوت محلياً' : 'تم كتم الصوت محلياً');
+                        } else if (name == 'Scoreboard' || name == 'Kick Record' ||
+                            name == 'PK' || name == 'Clean Text' ||
+                            name == 'Lock Room' || name == 'Notifications') {
+                          _showFeature(name, 'الواجهة موجودة، والربط بالخدمات الحقيقية في المرحلة التالية');
+                        }
+                      },
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: _panel2,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFF493263))),
+                        padding: const EdgeInsets.all(8),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(item['icon'] as IconData, color: _pink, size: 25),
+                            const SizedBox(height: 6),
+                            Text(item['name'] as String, textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 10)),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openVisualEffects() {
+    showModalBottomSheet<void>(
+      context: context, backgroundColor: _panel, showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Padding(padding: EdgeInsets.all(14),
+            child: Text('✨ التحكم في المؤثرات',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold))),
+          SwitchListTile(
+            value: _showEntranceEffects,
+            title: const Text('مؤثرات الدخول'),
+            subtitle: const Text('إخفاء مؤثرات دخول الأعضاء على جهازك'),
+            onChanged: (v) => setState(() => _showEntranceEffects = v)),
+          SwitchListTile(
+            value: _showGiftEffects,
+            title: const Text('مؤثرات الهدايا'),
+            subtitle: const Text('إخفاء مؤثرات الهدايا على جهازك'),
+            onChanged: (v) => setState(() => _showGiftEffects = v)),
+          const SizedBox(height: 12),
+        ]),
+      ),
+    );
+  }
+
+  void _showFeature(String name, String message) {
+    setState(() => _notice = '$name: $message');
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _panel,
+        title: Text(name, textAlign: TextAlign.right),
+        content: Text(message, textAlign: TextAlign.right),
+        actions: [TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('تمام'))],
+      ),
+    );
   }
 
   void _openSettings() {
@@ -401,6 +543,11 @@ class _RoomScreenState extends State<RoomScreen> {
               icon: const Icon(Icons.share_outlined),
             ),
             IconButton(
+              tooltip: 'أدوات الغرفة',
+              onPressed: _openRoomTools,
+              icon: const Icon(Icons.grid_view_rounded),
+            ),
+            IconButton(
               tooltip: 'إعدادات',
               onPressed: _openSettings,
               icon: const Icon(Icons.settings_outlined),
@@ -562,7 +709,7 @@ class _RoomScreenState extends State<RoomScreen> {
                 () => setState(() => _notice = 'الرسائل داخل الغرفة قريباً')),
             _bottomAction(Icons.sports_esports, 'الألعاب',
                 () => setState(() => _notice = 'مركز الألعاب قريباً')),
-            _bottomAction(Icons.more_horiz, 'المزيد', _openSettings),
+            _bottomAction(Icons.more_horiz, 'أدوات الغرفة', _openRoomTools),
           ],
         ),
       );
