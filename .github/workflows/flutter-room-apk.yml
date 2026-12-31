@@ -61,28 +61,30 @@ jobs:
         working-directory: flutter_room
         run: flutter pub get
 
-      - name: Set Android plugin compile SDK
+      - name: Ensure Android plugin compile SDK
         working-directory: flutter_room
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
           cache = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
           candidates = list(cache.glob("file_picker-*/android/build.gradle")) + list(cache.glob("file_picker-*/android/build.gradle.kts"))
           if not candidates:
               raise SystemExit("Could not locate file_picker Android Gradle file in Pub cache")
-          changed = []
           for path in candidates:
               source = path.read_text()
-              updated, count = re.subn(r"(?m)^(\s*)compileSdkVersion\s+.*$", r"\g<1>compileSdkVersion 36", source)
-              if count == 0:
-                  updated, count = re.subn(r"(?m)^(\s*)compileSdk\s*=\s*.*$", r"\g<1>compileSdk = 36", source)
-              if count:
-                  path.write_text(updated)
-                  changed.append(str(path))
-          if not changed:
-              raise SystemExit("No compileSdk declaration found in file_picker Android Gradle file")
-          print("Updated plugin compile SDK to 36: " + ", ".join(changed))
+              if "compileSdkVersion" in source or "compileSdk" in source:
+                  print(f"compileSdk already declared in {path}; leaving it unchanged")
+                  continue
+              if path.suffix == ".kts":
+                  declaration = "    compileSdk = 36\\n"
+              else:
+                  declaration = "    compileSdkVersion 36\\n"
+              if "android {" in source:
+                  source = source.replace("android {", "android {\\n" + declaration, 1)
+              else:
+                  source += "\\nandroid {\\n" + declaration + "}\\n"
+              path.write_text(source)
+              print(f"Inserted compile SDK 36 into {path}")
           PY
 
       - name: Build debug APK
