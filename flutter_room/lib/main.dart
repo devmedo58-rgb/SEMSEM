@@ -179,6 +179,54 @@ class _RoomScreenState extends State<RoomScreen> {
       if (mounted) setState(() { connecting = false; error = e.toString().replaceFirst('Exception: ', ''); });
     }
   }
+  Future<void> showAdminRoomSettings() async {
+    await showModalBottomSheet<void>(context: context, isScrollControlled: true,
+      backgroundColor: _panel, shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => SafeArea(child: StatefulBuilder(builder: (ctx, refresh) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('إعدادات الغرفة', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 18),
+          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.mic, color: _purple),
+            title: const Text('عدد مقاعد المايك'), subtitle: Text('$seatCount مقعد'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              final selected = await showDialog<int>(context: ctx, builder: (dctx) => AlertDialog(
+                backgroundColor: _panel, title: const Text('اختيار عدد المايكات'),
+                content: SizedBox(width: 280, child: Wrap(spacing: 8, runSpacing: 8,
+                  children: [2, 5, 10, 15, 20, 25, 30].map((n) => ChoiceChip(
+                    label: Text('$n'), selected: seatCount == n,
+                    onSelected: (_) => Navigator.pop(dctx, n))).toList())),
+              ));
+              if (selected == null) return;
+              try {
+                final result = await Supabase.instance.client.from('rooms')
+                  .update({'mic_seat_count': selected}).eq('room_id', _roomId)
+                  .select('room_id').maybeSingle();
+                if (result == null) throw Exception('لا توجد صلاحية لتعديل إعدادات الغرفة.');
+                if (mounted) setState(() => seatCount = selected);
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('تم تحديث عدد مقاعد المايك.')));
+              } catch (e) {
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('تعذر حفظ عدد المقاعد: $e')));
+              }
+            }),
+          const Divider(color: Color(0x554F3470)),
+          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.image_outlined, color: _muted),
+            title: const Text('تغيير خلفية الغرفة'), subtitle: const Text('إعداد الخلفيات لم يُربط بعد'),
+            onTap: () { Navigator.pop(ctx); ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('هنضيف تغيير الخلفية بعد ربط ملفات الخلفيات.'))); }),
+          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.block_outlined, color: _muted),
+            title: const Text('قائمة المحظورين'), subtitle: const Text('إدارة الحظر للمالك فقط — الربط لم يُضف بعد'),
+            onTap: () { Navigator.pop(ctx); ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('قائمة الحظر لم تُربط بعد. صلاحية الحظر للمالك فقط.'))); }),
+        ]),
+      ))));
+  }
+
   Future<void> toggleMic() async {
     if (room == null || !connected || !micAllowed || micBusy) return;
     setState(() => micBusy = true);
@@ -291,6 +339,7 @@ class _RoomScreenState extends State<RoomScreen> {
           Text('غرفة صوتية عالمية', style: TextStyle(fontSize: 11, color: _muted))]),
         actions: [
           IconButton(tooltip: 'إعدادات Supabase', onPressed: showSettings, icon: const Icon(Icons.settings_outlined)),
+          IconButton(tooltip: 'إعدادات الغرفة', onPressed: showAdminRoomSettings, icon: const Icon(Icons.tune_rounded)),
           IconButton(tooltip: 'مغادرة', onPressed: leave, icon: const Icon(Icons.close_rounded))]),
       body: SafeArea(child: Column(children: [
         Padding(padding: const EdgeInsets.fromLTRB(12, 12, 12, 8), child: Container(width: double.infinity,
