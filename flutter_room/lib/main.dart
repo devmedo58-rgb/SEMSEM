@@ -937,7 +937,7 @@ class _RoomScreenState extends State<RoomScreen> {
     bool eligible(dynamic p) {
       final id = p.identity.toString();
       final status = _seatStatusByIdentity[id];
-      return id == _roomOwnerId || status == 'approved' || status == 'muted' || p.permissions.canPublish == true;
+      return (id == _roomOwnerId && status != 'rejected') || status == 'approved' || status == 'muted' || p.permissions.canPublish == true;
     }
     for (final p in all) {
       final id = p.identity.toString();
