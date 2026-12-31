@@ -413,6 +413,212 @@ class _RoomFloatingUserBubbleState extends State<RoomFloatingUserBubble>
   );
 }
 
+
+/// A real-data entry for the room contributor leaderboard.
+class RoomRankingEntry {
+  const RoomRankingEntry({
+    required this.name,
+    required this.coins,
+    this.avatarUrl,
+  });
+
+  final String name;
+  final int coins;
+  final String? avatarUrl;
+}
+
+/// Bottom-sheet content for daily, weekly, and monthly room rankings.
+/// Supply actual entries from Supabase; an empty period shows an empty state.
+class RoomRankingSheet extends StatefulWidget {
+  const RoomRankingSheet({
+    super.key,
+    required this.rankings,
+  });
+
+  /// Keys: daily, weekly, monthly. Each list must already be sorted by coins.
+  final Map<String, List<RoomRankingEntry>> rankings;
+
+  @override
+  State<RoomRankingSheet> createState() => _RoomRankingSheetState();
+}
+
+class _RoomRankingSheetState extends State<RoomRankingSheet> {
+  int selectedPeriod = 0;
+  static const _periodKeys = ['daily', 'weekly', 'monthly'];
+  static const _periodLabels = ['يومي', 'أسبوعي', 'شهري'];
+
+  List<RoomRankingEntry> get entries =>
+      widget.rankings[_periodKeys[selectedPeriod]] ?? const [];
+
+  String _formatCoins(int value) {
+    if ( value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)}M';
+    if (value >= 1000) return '${(value / 1000).toStringAsFixed(1)}K';
+    return value.toString();
+  }
+
+  Widget _podiumCard(RoomRankingEntry? entry, int place) {
+    final isFirst = place == 1;
+    final height = isFirst ? 178.0 : 158.0;
+    final width = isFirst ? 126.0 : 112.0;
+    final colors = place == 1
+        ? const [Color(0xFFB987FF), Color(0xFF6336A1)]
+        : place == 2
+            ? const [Color(0xFF9CA9C4), Color(0xFF46516D)]
+            : const [Color(0xFFC98A68), Color(0xFF70402F)];
+    return SizedBox(
+      width: width,
+      height: height,
+      child: Stack(
+        alignment: Alignment.topCenter,
+        children: [
+          Positioned(
+            top: 18,
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(7, 25, 7, 9),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors),
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(color: Colors.white.withOpacity(.24)),
+                boxShadow: [BoxShadow(color: colors.first.withOpacity(.2), blurRadius: 12)],
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircleAvatar(
+                    radius: isFirst ? 22 : 19,
+                    backgroundColor: const Color(0xFF322344),
+                    backgroundImage: entry?.avatarUrl != null && entry!.avatarUrl!.isNotEmpty
+                        ? NetworkImage(entry.avatarUrl!)
+                        : null,
+                    child: entry == null || entry.avatarUrl == null || entry.avatarUrl!.isEmpty
+                        ? const Icon(Icons.person_rounded, color: Colors.white)
+                        : null,
+                  ),
+                  const SizedBox(height: 5),
+                  Text(entry?.name ?? '—', maxLines: 1, overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 3),
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.monetization_on_rounded, color: Color(0xFFFFD36A), size: 12),
+                    const SizedBox(width: 3),
+                    Text(entry == null ? '—' : _formatCoins(entry.coins),
+                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                  ]),
+                ],
+              ),
+            ),
+          ),
+          Container(
+            width: 29, height: 29,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: colors.first,
+              border: Border.all(color: Colors.white, width: 1.5)),
+            alignment: Alignment.center,
+            child: Text('$place', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final top1 = entries.isNotEmpty ? entries[0] : null;
+    final top2 = entries.length > 1 ? entries[1] : null;
+    final top3 = entries.length > 2 ? entries[2] : null;
+    final rest = entries.length > 3 ? entries.sublist(3) : const <RoomRankingEntry>[];
+    return Container(
+      height: 650,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+          colors: [Color(0xFF302044), Color(0xFF160F25)]),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(children: [
+        const SizedBox(height: 18),
+        const Text('ترتيب مساهمي الغرفة',
+          style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(color: Colors.white.withOpacity(.12), borderRadius: BorderRadius.circular(18)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: List.generate(3, (i) {
+            final active = selectedPeriod == i;
+            return GestureDetector(
+              onTap: () => setState(() => selectedPeriod = i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 8),
+                decoration: BoxDecoration(
+                  color: active ? const Color(0xFFF1E9FF) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Text(_periodLabels[i],
+                  style: TextStyle(color: active ? const Color(0xFF38224F) : Colors.white70,
+                    fontSize: 12, fontWeight: active ? FontWeight.bold : FontWeight.w500)),
+              ),
+            );
+          })),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 184,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              _podiumCard(top2, 2),
+              const SizedBox(width: 3),
+              _podiumCard(top1, 1),
+              const SizedBox(width: 3),
+              _podiumCard(top3, 3),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Expanded(
+          child: rest.isEmpty
+              ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.leaderboard_outlined, color: Color(0xFF9B87B5), size: 34),
+                  const SizedBox(height: 8),
+                  Text(entries.isEmpty ? 'لا توجد بيانات ترتيب لهذه الفترة' : 'لا يوجد أعضاء آخرون في القائمة',
+                    style: const TextStyle(color: Color(0xFFB9A9D0), fontSize: 12)),
+                ]))
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+                  itemCount: rest.length,
+                  itemBuilder: (context, index) {
+                    final item = rest[index];
+                    return RoomRankListItem(
+                      rank: index + 4,
+                      name: item.name,
+                      diamonds: _formatCoins(item.coins),
+                      avatarUrl: item.avatarUrl,
+                    );
+                  },
+                ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Opens the room leaderboard as a draggable-style modal bottom sheet.
+Future<void> showRoomRankingSheet(
+  BuildContext context, {
+  required Map<String, List<RoomRankingEntry>> rankings,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => RoomRankingSheet(rankings: rankings),
+  );
+}
+
 class RoomScreen extends StatefulWidget {
   const RoomScreen({super.key});
   @override
