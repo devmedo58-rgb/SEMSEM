@@ -1494,7 +1494,10 @@ class _RoomScreenState extends State<RoomScreen> {
   Future<void> _takeMicAtSeat(int seatNumber) async {
     if (!connected || micBusy || room?.localParticipant == null) return;
     if (micAllowed) {
-      await toggleMic();
+      if (!micOn) await toggleMic();
+      else if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('الميك مفتوح بالفعل. استخدم Mute لإغلاقه.')),
+      );
       return;
     }
     try {
