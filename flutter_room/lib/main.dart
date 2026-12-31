@@ -211,6 +211,98 @@ class _ProfileShimmerState extends State<ProfileShimmer>
   );
 }
 
+
+/// Reusable room leaderboard row based on item_room_ranklist.xml.
+/// Values are supplied by the caller; this widget does not invent ranking data.
+class RoomRankListItem extends StatelessWidget {
+  const RoomRankListItem({
+    super.key,
+    required this.rank,
+    required this.name,
+    required this.diamonds,
+    this.level,
+    this.avatarUrl,
+    this.onTap,
+  });
+
+  final int rank;
+  final String name;
+  final String diamonds;
+  final int? level;
+  final String? avatarUrl;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    elevation: 0,
+    color: Colors.white.withOpacity(.08),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(children: [
+          SizedBox(
+            width: 28,
+            child: Text('$rank',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+          ),
+          const SizedBox(width: 10),
+          CircleAvatar(
+            radius: 22.5,
+            backgroundColor: const Color(0xFF493263),
+            backgroundImage: avatarUrl != null && avatarUrl!.trim().isNotEmpty
+                ? NetworkImage(avatarUrl!)
+                : null,
+            child: avatarUrl == null || avatarUrl!.trim().isEmpty
+                ? const Icon(Icons.person_rounded, color: Colors.white70, size: 24)
+                : null,
+          ),
+          const SizedBox(width: 16),
+          Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white)),
+              if (level != null) ...[
+                const SizedBox(height: 5),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF604080),
+                    borderRadius: BorderRadius.circular(8)),
+                  child: Text('Lv. $level',
+                    style: const TextStyle(fontSize: 10, color: Colors.white)),
+                ),
+              ],
+            ],
+          )),
+          const SizedBox(width: 8),
+          Container(
+            margin: const EdgeInsetsDirectional.only(end: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: BoxDecoration(
+              color: const Color(0x332B1B40),
+              borderRadius: BorderRadius.circular(8)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(Icons.diamond_rounded, size: 15, color: Color(0xFFFFD36A)),
+              const SizedBox(width: 4),
+              Text(diamonds,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFFFD36A))),
+            ]),
+          ),
+        ]),
+      ),
+    ),
+  );
+}
+
 class RoomScreen extends StatefulWidget {
   const RoomScreen({super.key});
   @override
