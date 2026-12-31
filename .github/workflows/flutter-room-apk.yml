@@ -61,50 +61,6 @@ jobs:
         working-directory: flutter_room
         run: flutter pub get
 
-      - name: Ensure Android plugin compile SDK
-        working-directory: flutter_room
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          cache = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
-          candidates = list(cache.glob("file_picker-*/android/build.gradle"))
-          if not candidates:
-              raise SystemExit("Could not locate file_picker Android build.gradle")
-
-          for path in candidates:
-              original = path.read_text()
-              lines = original.splitlines()
-              sdk_indexes = [
-                  i for i, line in enumerate(lines)
-                  if re.match(r"^\s*compileSdk(?:Version)?\s*(?:=)?\s*.+$", line)
-              ]
-              if sdk_indexes:
-                  for i in sdk_indexes:
-                      indent = re.match(r"^\s*", lines[i]).group(0)
-                      lines[i] = indent + "compileSdkVersion 36"
-              else:
-                  android_index = next(
-                      (i for i, line in enumerate(lines) if line.strip() == "android {"),
-                      None
-                  )
-                  if android_index is None:
-                      raise SystemExit(f"No android block found in {path}")
-                  lines.insert(android_index + 1, "    compileSdkVersion 36")
-
-              result = "\n".join(lines) + "\n"
-              if "compileSdkVersion 36" not in result:
-                  raise SystemExit(f"compileSdk patch missing in {path}")
-              if any("\\n" in line for line in lines):
-                  raise SystemExit(f"Literal backslash-n found in {path}")
-              path.write_text(result)
-              check = path.read_text()
-              if "\\n" in check or "compileSdkVersion 36" not in check:
-                  raise SystemExit(f"Gradle file verification failed: {path}")
-              print(f"Verified valid Gradle newlines and compileSdkVersion 36 in {path}")
-          PY
-
       - name: Build debug APK
         working-directory: flutter_room
         run: flutter build apk --debug
