@@ -197,7 +197,8 @@ jobs:
           test -f "$APK"
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$APKSIGNER" verify --print-certs "$APK" | tee /tmp/apk-cert.txt
-          grep -qi "30:1A:2F:8E:EF:51:88:5E:0F:ED:FB:62:EC:4C:BB:26:FE:5B:15:F4" /tmp/apk-cert.txt
+          CERT_SHA1=$(awk -F": " '/certificate SHA-1 digest/ { gsub(":", "", $2); print tolower($2) }' /tmp/apk-cert.txt)
+          test "$CERT_SHA1" = "301a2f8eef51885e0fedfb62ec4cbb26fe5b15f4"
 
       - name: Upload signed Shorebird APK
         uses: actions/upload-artifact@v4
