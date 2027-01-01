@@ -109,7 +109,10 @@ jobs:
                   "}\n\n"
               )
               if "val keystoreProperties = Properties()" not in content:
-                  content = loader + content
+                  if re.search(r"plugins\\s*\\{[^}]*\\}", content, flags=re.S):
+                      content = re.sub(r"(plugins\\s*\\{[^}]*\\})", lambda m: m.group(1) + "\\n" + loader, content, count=1, flags=re.S)
+                  else:
+                      content = loader + content
               signing = (
                   "    signingConfigs {\n"
                   "        create(\"release\") {\n"
@@ -141,7 +144,10 @@ jobs:
                   "}\n\n"
               )
               if "def keystoreProperties = new Properties()" not in content:
-                  content = loader + content
+                  if re.search(r"plugins\\s*\\{[^}]*\\}", content, flags=re.S):
+                      content = re.sub(r"(plugins\\s*\\{[^}]*\\})", lambda m: m.group(1) + "\\n" + loader, content, count=1, flags=re.S)
+                  else:
+                      content = loader + content
               signing = (
                   "    signingConfigs {\n"
                   "        release {\n"
