@@ -1647,6 +1647,20 @@ class _RoomScreenState extends State<RoomScreen> {
             Navigator.pop(ctx);
             showRoomBackgroundPicker();
           }),
+          const Divider(color: Color(0x554F3470)),
+          _roomSettingRow('Clear Text', 'مسح رسائل شات الغرفة للجميع', Icons.cleaning_services_rounded, () {
+            Navigator.pop(ctx); _clearRoomText();
+          }),
+          _roomSettingRow('Game Center', 'فتح مركز الألعاب', Icons.sports_esports_rounded, () {
+            Navigator.pop(ctx); _openGameCenter();
+          }),
+          _roomSettingRow('Voice Effect', 'أصوات الغرفة — إضافة الأصوات لاحقاً', Icons.graphic_eq_rounded, () {
+            Navigator.pop(ctx);
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('قسم Voice Effect جاهز لإضافة الأصوات التي ستحددها.')));
+          }),
+          _roomSettingRow('Visual Effect ✨', 'إخفاء الدخوليات والهدايا عندك', Icons.visibility_off_rounded, () {
+            Navigator.pop(ctx); _showVisualEffectOptions();
+          }),
         ]),
       )),
     );
@@ -2007,6 +2021,38 @@ class _RoomScreenState extends State<RoomScreen> {
   }
   Widget setting(String label, String value) => Padding(padding: const EdgeInsets.symmetric(vertical: 5),
     child: Row(children: [Expanded(child: Text(value, textAlign: TextAlign.left)), const SizedBox(width: 10), Text(label, style: const TextStyle(color: _muted))]));
+  Future<void> _clearRoomText() async {
+    try {
+      final result = await Supabase.instance.client.functions.invoke('room-wallet',
+        body: {'action': 'room_chat_clear', 'roomName': _roomId});
+      final data = result.data;
+      if (data is! Map || data['ok'] != true) throw Exception(data is Map ? data['error'] ?? 'فشل المسح' : 'استجابة غير صالحة');
+      await _loadRoomChat();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم مسح شات الغرفة للجميع.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر مسح الشات: $e')));
+    }
+  }
+
+  void _openGameCenter() {
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text('مركز الألعاب لم يتم ربط واجهته داخل Flutter بعد؛ لم أفتح شاشة وهمية.')));
+  }
+
+  Future<void> _showVisualEffectOptions() async {
+    await showModalBottomSheet<void>(context: context, backgroundColor: _panel,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setSheetState) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Padding(padding: EdgeInsets.all(16), child: Text('Visual Effect ✨', style: TextStyle(fontWeight: FontWeight.bold))),
+        SwitchListTile(title: const Text('إخفاء الدخوليات عندي'), value: _hideEntranceEffects,
+          onChanged: (v) { setSheetState(() => _hideEntranceEffects = v); if (mounted) setState(() => _hideEntranceEffects = v); }),
+        SwitchListTile(title: const Text('إخفاء الهدايا المرمية عندي'), value: _hideGiftEffects,
+          onChanged: (v) { setSheetState(() => _hideGiftEffects = v); if (mounted) setState(() => _hideGiftEffects = v); }),
+        const Padding(padding: EdgeInsets.all(12), child: Text('الإخفاء محلي على جهازك فقط.', style: TextStyle(color: _muted, fontSize: 11))),
+      ]))),
+    );
+  }
+
   void showSettings() => showDialog<void>(context: context, builder: (ctx) => AlertDialog(
     backgroundColor: _panel, title: const Text('إعدادات الغرفة'),
     content: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -2055,6 +2101,25 @@ class _RoomScreenState extends State<RoomScreen> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ الاسم: $e')));
     }
   }
+  Future<void> _showRoomExitOptions() async {
+    final choice = await showModalBottomSheet<String>(context: context, backgroundColor: _panel,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Padding(padding: EdgeInsets.all(16), child: Text('إغلاق الغرفة', style: TextStyle(fontWeight: FontWeight.bold))),
+        ListTile(leading: const Icon(Icons.picture_in_picture_alt_rounded, color: _purple),
+          title: const Text('تصغير الغرفة'), subtitle: const Text('سيتم تجهيز التصغير العائم مع استمرار الصوت في تحديث لاحق'),
+          onTap: () => Navigator.pop(ctx, 'minimize')),
+        ListTile(leading: const Icon(Icons.logout_rounded, color: Colors.redAccent),
+          title: const Text('خروج من الغرفة'), onTap: () => Navigator.pop(ctx, 'leave')),
+        const SizedBox(height: 8),
+      ])));
+    if (choice == 'leave') await leave();
+    if (choice == 'minimize' && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('التصغير العائم مع إبقاء الصوت يحتاج تعديل دورة حياة التطبيق؛ لم نغلق الغرفة.')));
+    }
+  }
+
   Future<void> leave() async {
     try { await room?.disconnect(); } catch (_) {}
     if (mounted) Navigator.of(context).pop();
@@ -2312,22 +2377,9 @@ class _RoomScreenState extends State<RoomScreen> {
               children: [
                 MemberUserActionRow(
               visible: true,
-              onChat: () {
-                Navigator.pop(sheetContext);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('المحادثة الخاصة هتتربط في مرحلة دمج الرسائل الخاصة.')));
-              },
-              onFollow: () {
-                Navigator.pop(sheetContext);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('ميزة المتابعة محتاجة ربط نظام الأصدقاء.')));
-              },
-              onRemind: () {
-                Navigator.pop(sheetContext);
-                _commentController.text = '@$name ';
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('تم تجهيز المنشن في مربع رسالة الغرفة.')));
-              },
+              onChat: () { Navigator.pop(sheetContext); _chatWithMember(member); },
+              onFollow: () { Navigator.pop(sheetContext); _followMember(member); },
+              onRemind: () { Navigator.pop(sheetContext); _remindMember(member); },
               onGift: () {
                 Navigator.pop(sheetContext);
                 _showGiftPicker();
@@ -2541,11 +2593,14 @@ class _RoomScreenState extends State<RoomScreen> {
                         child: Text((participants[i].name?.toString().isNotEmpty == true
                           ? participants[i].name.toString().substring(0, 1) : 'م'),
                           style: const TextStyle(fontSize: 11, color: Colors.white)))))),
+                IconButton(visualDensity: VisualDensity.compact, onPressed: _showRoomContributors,
+                  tooltip: 'متصدروا إرسال العملات',
+                  icon: const Icon(Icons.emoji_events_rounded, size: 20, color: Color(0xFFFFD36A))),
                 IconButton(visualDensity: VisualDensity.compact, onPressed: showSettings,
                   icon: const Icon(Icons.settings_outlined, size: 21)),
                 IconButton(visualDensity: VisualDensity.compact, onPressed: _shareRoom,
                   icon: const Icon(Icons.share_outlined, size: 20)),
-                IconButton(visualDensity: VisualDensity.compact, onPressed: leave,
+                IconButton(visualDensity: VisualDensity.compact, onPressed: _showRoomExitOptions,
                   icon: const Icon(Icons.close_rounded, size: 22)),
               ])),
             Padding(padding: const EdgeInsets.fromLTRB(12, 2, 12, 5),
