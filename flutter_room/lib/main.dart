@@ -235,20 +235,38 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
         return;
       }
       if (message.message != 'start') return;
-      final result = await const MethodChannel('semo/google_sign_in')
-          .invokeMapMethod<String, dynamic>('start');
-      final payload = jsonEncode(result ?? <String, dynamic>{
-        'status': 'error', 'message': 'تعذر فتح اختيار حساب Google.'
-      });
-      await _controller.runJavaScript(
-        'window.onNativeGoogleSignIn && window.onNativeGoogleSignIn(' + jsonEncode(payload) + ');'
-      );
+
+      // Prefer the hosted Supabase OAuth flow. Android Credential Manager can
+      // fail with "[16] Account reauth failed" on some devices even when the
+      // Google account is already present. Starting OAuth here also guarantees
+      // the fallback works with older cached versions of the hosted page.
+      await _controller.runJavaScript(r"""
+        (async function () {
+          try {
+            if (!window.supabaseClient) {
+              throw new Error('خدمة الحسابات غير متاحة حالياً. حدّث الصفحة وحاول مرة أخرى.');
+            }
+            const redirectTo = window.location.origin + window.location.pathname;
+            const { error } = await window.supabaseClient.auth.signInWithOAuth({
+              provider: 'google',
+              options: {
+                redirectTo: redirectTo,
+                queryParams: { prompt: 'select_account' }
+              }
+            });
+            if (error) throw error;
+          } catch (error) {
+            const status = document.getElementById('authStatus');
+            if (status) status.textContent = 'تعذر تسجيل الدخول باستخدام Google: ' + (error.message || 'حاول مرة أخرى.');
+            const button = document.getElementById('googleSignInButton');
+            if (button) button.disabled = false;
+          }
+        })();
+      """);
     } catch (error) {
-      final payload = jsonEncode(<String, dynamic>{
-        'status': 'error', 'message': error.toString()
-      });
       await _controller.runJavaScript(
-        'window.onNativeGoogleSignIn && window.onNativeGoogleSignIn(' + jsonEncode(payload) + ');'
+        "if (document.getElementById('authStatus')) document.getElementById('authStatus').textContent = " +
+        jsonEncode('تعذر بدء تسجيل الدخول باستخدام Google: ' + error.toString()) + ";"
       );
     }
   }
