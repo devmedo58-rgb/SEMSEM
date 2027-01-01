@@ -74,7 +74,7 @@ jobs:
               marker = "dependencies {"
               if marker not in content:
                   raise SystemExit(f"dependencies block not found in {path}")
-              content = content.replace(marker, marker + "\\n" + "\\n".join(missing), 1)
+              content = content.replace(marker, marker + "\n" + "\n".join(missing), 1)
               path.write_text(content)
           print(f"Configured Google sign-in dependencies in {path}")
           PY
