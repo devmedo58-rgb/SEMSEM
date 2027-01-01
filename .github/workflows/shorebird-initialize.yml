@@ -6,6 +6,7 @@ on:
       - flutter-full-integration
     paths:
       - ".github/workflows/shorebird-initialize.yml"
+      - "flutter_room/pubspec.yaml"
   workflow_dispatch:
 
 permissions:
