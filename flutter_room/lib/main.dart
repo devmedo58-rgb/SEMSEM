@@ -1987,12 +1987,20 @@ class _RoomScreenState extends State<RoomScreen> {
     final local = room!.localParticipant!;
     final myIdentity = local.identity;
     final hasSavedMicApproval = _seatStatusByIdentity[myIdentity] == 'approved';
+    final previousSeat = _seatByIdentity[myIdentity];
+    final previousStatus = _seatStatusByIdentity[myIdentity];
     try {
       final isRoomOwner = myIdentity == _roomOwnerId;
       if (micAllowed || isManager || micOpenForAll || hasSavedMicApproval || isRoomOwner) {
-        // The server persists the new seat before LiveKit and the room UI finish
-        // propagating the participant update. Do not show success after a fixed
-        // 250ms delay: wait until the authoritative seat layout confirms it.
+        // Optimistically render the selected seat immediately. The server save
+        // and LiveKit audio permission are confirmed independently in background.
+        if (mounted) {
+          setState(() {
+            _seatByIdentity[myIdentity] = seatNumber;
+            _seatStatusByIdentity[myIdentity] = 'approved';
+            micAllowed = true;
+          });
+        }
         final move = await _callMicControl({
           'action': 'move_seat',
           'seatNumber': seatNumber,
@@ -2002,42 +2010,23 @@ class _RoomScreenState extends State<RoomScreen> {
         if (move['seatNumber'] != seatNumber) {
           throw Exception('السيرفر لم يؤكد رقم المايك المطلوب.');
         }
-        if (mounted) setState(() => micAllowed = true);
+        // Refresh without blocking the visible seat update.
+        unawaited(_loadSeatLayout());
 
-        var moved = false;
-        for (var attempt = 0; attempt < 12; attempt++) {
-          await _loadSeatLayout();
-          if (_seatByIdentity[myIdentity] == seatNumber) {
-            moved = true;
-            break;
-          }
-          await Future<void>.delayed(const Duration(milliseconds: 250));
+        // Audio permission can arrive after the seat is already visible.
+        var attempts = 0;
+        while (mounted && !local.permissions.canPublish && attempts < 20) {
+          await Future<void>.delayed(const Duration(milliseconds: 150));
+          attempts++;
         }
-        if (!moved) {
-          // move_seat already returned a successful, authoritative save.
-          // Keep the confirmed seat visible locally if the follow-up layout
-          // snapshot is briefly stale; the next room refresh will reconcile it.
-          if (mounted) {
-            setState(() {
-              _seatByIdentity[myIdentity] = seatNumber;
-              _seatStatusByIdentity[myIdentity] = 'approved';
-            });
-          }
+        if (local.permissions.canPublish && !micOn) {
+          try { await toggleMic(); } catch (_) {}
         }
-
-        // LiveKit permission updates can arrive slightly after the database
-        // confirms the seat. Wait for publish permission before enabling audio.
-        for (var attempt = 0; attempt < 12 && !local.permissions.canPublish; attempt++) {
-          await Future<void>.delayed(const Duration(milliseconds: 250));
-        }
-        if (!local.permissions.canPublish) {
-          throw Exception('تم نقلك للمقعد، لكن صلاحية تشغيل المايك لم تصل من LiveKit بعد.');
-        }
-        if (!micOn) await toggleMic();
         if (mounted) {
           setState(() {});
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تم نقلك للمايك اللي اخترته.')));
+            SnackBar(content: Text(local.permissions.canPublish
+              ? 'طلعت على المايك.' : 'ظهرت على المايك، وجاري تفعيل الصوت من LiveKit.')));
         }
       } else {
         await _callMicControl({'action': 'request', 'seatNumber': seatNumber,
@@ -2046,8 +2035,22 @@ class _RoomScreenState extends State<RoomScreen> {
           const SnackBar(content: Text('تم إرسال طلب الصعود للمايك إلى إدارة الغرفة.')));
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر تنفيذ Take: $e')));
+      if (mounted) {
+        setState(() {
+          if (previousSeat == null) {
+            _seatByIdentity.remove(myIdentity);
+          } else {
+            _seatByIdentity[myIdentity] = previousSeat;
+          }
+          if (previousStatus == null) {
+            _seatStatusByIdentity.remove(myIdentity);
+          } else {
+            _seatStatusByIdentity[myIdentity] = previousStatus;
+          }
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تنفيذ Take: $e')));
+      }
     } finally {
       _takeInProgress = false;
     }
@@ -2274,14 +2277,14 @@ class _RoomScreenState extends State<RoomScreen> {
       // seat must always be an explicit user action, never an automatic tap side effect.
       onTap: () => showSeatActions(i),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-      SizedBox(height: 70, child: Center(child: Stack(alignment: Alignment.center, children: [
-        AnimatedContainer(duration: const Duration(milliseconds: 220),
-          width: speaking ? 68 : 62, height: speaking ? 68 : 62,
+      SizedBox(height: 66.5, child: Center(child: Stack(alignment: Alignment.center, children: [
+        Container(
+          width: 58.9, height: 58.9,
           decoration: BoxDecoration(shape: BoxShape.circle,
             border: Border.all(color: speaking ? const Color(0xFF55E6A5) : _purple,
               width: speaking ? 3 : 1.4),
             boxShadow: speaking ? [BoxShadow(color: const Color(0xFF55E6A5).withOpacity(.42), blurRadius: 13, spreadRadius: 2)] : null)),
-        Container(width: 56, height: 56,
+        Container(width: 53.2, height: 53.2,
           decoration: BoxDecoration(shape: BoxShape.circle,
             gradient: !occupied ? null : const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
               colors: [Color(0xFF9C5CEB), Color(0xFF4B2C79)]),
@@ -2305,7 +2308,7 @@ class _RoomScreenState extends State<RoomScreen> {
             backgroundColor: Color(0xFF321C4C), child: Icon(Icons.mic_rounded, size: 12, color: Colors.white))),
       ]))),
       const SizedBox(height: 2),
-      Container(constraints: const BoxConstraints(maxWidth: 76),
+      Container(constraints: const BoxConstraints(maxWidth: 72.2),
         child: Text(displayName, maxLines: 1, overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 10, fontWeight: mine ? FontWeight.bold : FontWeight.w500,
@@ -2533,16 +2536,17 @@ class _RoomScreenState extends State<RoomScreen> {
             bottomActions: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                MemberUserActionRow(
-              visible: true,
-              onChat: () { Navigator.pop(sheetContext); _chatWithMember(member); },
-              onFollow: () { Navigator.pop(sheetContext); _followMember(member); },
-              onRemind: () { Navigator.pop(sheetContext); _remindMember(member); },
-              onGift: () {
-                Navigator.pop(sheetContext);
-                _showGiftPicker();
-              },
-                ),
+                if (identity != room?.localParticipant?.identity)
+                  MemberUserActionRow(
+                    visible: true,
+                    onChat: () { Navigator.pop(sheetContext); _chatWithMember(member); },
+                    onFollow: () { Navigator.pop(sheetContext); _followMember(member); },
+                    onRemind: () { Navigator.pop(sheetContext); _remindMember(member); },
+                    onGift: () {
+                      Navigator.pop(sheetContext);
+                      _showGiftPicker();
+                    },
+                  ),
                 if (identity == room?.localParticipant?.identity &&
                     _seatByIdentity.containsKey(identity))
                   Padding(
@@ -2836,8 +2840,14 @@ class _RoomScreenState extends State<RoomScreen> {
                       icon: const Icon(Icons.send_rounded, size: 18, color: _purple)),
                   ]))),
                 const SizedBox(width: 5),
-                IconButton(onPressed: _showGiftPicker,
-                  icon: const Icon(Icons.card_giftcard_rounded, color: _pink)),
+                IconButton(
+                  tooltip: 'صندوق الهدايا',
+                  onPressed: () {
+                    FocusScope.of(context).unfocus();
+                    unawaited(_showGiftPicker());
+                  },
+                  icon: const Icon(Icons.card_giftcard_rounded, color: _pink, size: 25),
+                ),
                 IconButton(onPressed: showAdminRoomSettings,
                   icon: const Icon(Icons.grid_view_rounded, color: Colors.white)),
                 const SizedBox(width: 3),
