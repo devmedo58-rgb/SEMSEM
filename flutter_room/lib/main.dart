@@ -1508,7 +1508,7 @@ class _RoomScreenState extends State<RoomScreen> {
       {'name': 'قلب', 'price': 20, 'icon': Icons.favorite_rounded, 'category': 'Fire'},
       {'name': 'تاج', 'price': 50, 'icon': Icons.workspace_premium_rounded, 'category': 'Fire'},
       {'name': 'نجمة', 'price': 100, 'icon': Icons.star_rounded, 'category': 'Lucky'},
-      {'name': 'ماسة', 'price': 500000, 'icon': Icons.diamond_rounded, 'category': 'Country'},
+      {'name': 'ماسة', 'price': 500000, 'icon': Icons.diamond_rounded, 'category': 'World'},
       {'name': 'SEMO', 'price': 50000, 'icon': Icons.local_fire_department_rounded, 'category': 'Fire'},
       {'name': 'GIRL', 'price': 30000, 'icon': Icons.auto_awesome_rounded, 'category': 'Fire'},
       {'name': 'girl2', 'price': 30000, 'icon': Icons.favorite_border_rounded, 'category': 'Fire'},
@@ -1562,10 +1562,35 @@ class _RoomScreenState extends State<RoomScreen> {
                     style: TextStyle(color: _muted, fontSize: 11)),
                 ),
               const SizedBox(height: 12),
-              Wrap(spacing: 6, children: ['Fire', 'Lucky', 'Country', 'VIP', 'Customized'].map((category) => ChoiceChip(
-                label: Text(category), selected: selectedCategory == category,
-                onSelected: (_) => setGiftState(() => selectedCategory = category),
-              )).toList()),
+              Row(
+                children: ['Fire', 'Lucky', 'World', 'Customized'].map((category) =>
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => setGiftState(() => selectedCategory = category),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+                          decoration: BoxDecoration(
+                            color: selectedCategory == category
+                                ? _purple.withOpacity(.35)
+                                : const Color(0xFF302344),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: selectedCategory == category ? _purple : Colors.white12,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(category, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
+                              color: selectedCategory == category ? Colors.white : _muted)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ).toList(),
+              ),
               const SizedBox(height: 8),
               if (gifts.where((gift) => gift['category'] == selectedCategory).isEmpty)
                 Padding(padding: const EdgeInsets.all(18), child: Text(
@@ -1989,7 +2014,15 @@ class _RoomScreenState extends State<RoomScreen> {
           await Future<void>.delayed(const Duration(milliseconds: 250));
         }
         if (!moved) {
-          throw Exception('تم حفظ النقل لكن تحديث المقاعد لم يصل بعد. جرّب تحديث الغرفة.');
+          // move_seat already returned a successful, authoritative save.
+          // Keep the confirmed seat visible locally if the follow-up layout
+          // snapshot is briefly stale; the next room refresh will reconcile it.
+          if (mounted) {
+            setState(() {
+              _seatByIdentity[myIdentity] = seatNumber;
+              _seatStatusByIdentity[myIdentity] = 'approved';
+            });
+          }
         }
 
         // LiveKit permission updates can arrive slightly after the database
