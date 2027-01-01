@@ -18,6 +18,8 @@ import kotlinx.coroutines.launch
 import java.security.MessageDigest
 import java.security.SecureRandom
 import android.util.Base64
+import android.content.Intent
+import androidx.core.content.ContextCompat
 
 class MainActivity : FlutterActivity() {
     companion object {
@@ -30,6 +32,31 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "semo/room_audio")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "start" -> {
+                        try {
+                            val intent = Intent(this, RoomAudioService::class.java)
+                                .setAction(RoomAudioService.ACTION_START)
+                            ContextCompat.startForegroundService(this, intent)
+                            result.success(true)
+                        } catch (error: Exception) {
+                            result.error("ROOM_AUDIO_START_FAILED", error.message, null)
+                        }
+                    }
+                    "stop" -> {
+                        try {
+                            stopService(Intent(this, RoomAudioService::class.java))
+                            result.success(true)
+                        } catch (error: Exception) {
+                            result.error("ROOM_AUDIO_STOP_FAILED", error.message, null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
