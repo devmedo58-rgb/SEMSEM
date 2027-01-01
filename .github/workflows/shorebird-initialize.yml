@@ -1,6 +1,11 @@
 name: Initialize SeMo Chat with Shorebird
 
 on:
+  push:
+    branches:
+      - flutter-full-integration
+    paths:
+      - ".github/workflows/shorebird-initialize.yml"
   workflow_dispatch:
 
 permissions:
