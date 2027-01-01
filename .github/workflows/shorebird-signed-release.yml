@@ -57,6 +57,7 @@ jobs:
         run: |
           mkdir -p android/app/src/main/kotlin/com/semsemachat/semo_room
           cp native/MainActivity.kt android/app/src/main/kotlin/com/semsemachat/semo_room/MainActivity.kt
+          cp native/RoomBubbleService.kt android/app/src/main/kotlin/com/semsemachat/semo_room/RoomBubbleService.kt
 
       - name: Install background room audio service
         run: |
