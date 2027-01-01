@@ -43,6 +43,12 @@ jobs:
             flutter create --platforms=android --org com.semsemachat --project-name semo_room .
           fi
 
+      - name: Restore native Google sign-in activity after Flutter platform generation
+        shell: bash
+        run: |
+          mkdir -p android/app/src/main/kotlin/com/semsemachat/semo_room
+          cp native/MainActivity.kt android/app/src/main/kotlin/com/semsemachat/semo_room/MainActivity.kt
+
       - name: Configure native Google account picker
         shell: bash
         run: |
