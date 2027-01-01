@@ -1526,8 +1526,8 @@ class _RoomScreenState extends State<RoomScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
-      builder: (ctx) => StatefulBuilder(builder: (ctx, setGiftState) => FractionallySizedBox(
-        heightFactor: .78,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setGiftState) => SizedBox(
+        height: MediaQuery.of(ctx).size.height * .78,
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
@@ -2040,12 +2040,7 @@ class _RoomScreenState extends State<RoomScreen> {
         if (local.permissions.canPublish && !micOn) {
           try { await toggleMic(); } catch (_) {}
         }
-        if (mounted) {
-          setState(() {});
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(local.permissions.canPublish
-              ? 'طلعت على المايك.' : 'ظهرت على المايك، وجاري تفعيل الصوت من LiveKit.')));
-        }
+        if (mounted) setState(() {});
       } else {
         await _callMicControl({'action': 'request', 'seatNumber': seatNumber,
           'displayName': local.name ?? ''});
@@ -2075,18 +2070,43 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> _leaveMicSeat() async {
-    if (!connected || room?.localParticipant == null) return;
-    try {
-      await _callMicControl({'action': 'leave_mic'});
-      try { await room!.localParticipant?.setMicrophoneEnabled(false); } catch (_) {}
-      if (mounted) setState(() { micAllowed = false; micOn = false; });
-      await _loadSeatLayout();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('نزلت من المايك ورجعت للمشاهدين.')));
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر النزول من المايك: $e')));
+    final local = room?.localParticipant;
+    final identity = local?.identity;
+    if (!connected || local == null || identity == null) return;
+
+    // Remove the local seat immediately so the user is visibly returned to
+    // viewers, and prevent the room mic button from re-enabling publication.
+    if (mounted) {
+      setState(() {
+        _seatByIdentity.remove(identity);
+        _seatStatusByIdentity.remove(identity);
+        micAllowed = false;
+        micOn = false;
+      });
     }
+    try { await local.setMicrophoneEnabled(false); } catch (_) {}
+
+    try {
+      await _callMicControl({
+        'action': 'leave_mic',
+        'targetIdentity': identity,
+        if (_seatByIdentity[identity] != null) 'seatNumber': _seatByIdentity[identity],
+      });
+    } catch (_) {
+      // Compatibility fallback for servers that expose the join-cleanup action.
+      await _callMicControl({'action': 'clear_seat_on_join'});
+    }
+
+    // Clear local state again after the server response; refresh the other seats.
+    if (mounted) {
+      setState(() {
+        _seatByIdentity.remove(identity);
+        _seatStatusByIdentity.remove(identity);
+        micAllowed = false;
+        micOn = false;
+      });
+    }
+    unawaited(_loadSeatLayout());
   }
 
   Future<Map<String, dynamic>> _callMicControl(Map<String, dynamic> payload) async {
@@ -2632,7 +2652,7 @@ class _RoomScreenState extends State<RoomScreen> {
               _seatActionButton(
                 icon: Icons.mic_off_rounded,
                 label: 'Mute',
-                enabled: target != null && (isMine ? connected && !micBusy && micOn : hasMicPermission && isManager),
+                enabled: target != null && (isMine ? connected && !micBusy && micOn : isManager),
                 onTap: () async {
                   Navigator.pop(sheetContext);
                   if (isMine) {
@@ -2640,7 +2660,7 @@ class _RoomScreenState extends State<RoomScreen> {
                     return;
                   }
                   await _manageSeatAction(
-                    action: 'mute_member', target: target, seatNumber: index + 1);
+                    action: 'set_seat_mute', target: target, seatNumber: index + 1);
                 },
               ),
               _seatActionButton(
@@ -2715,6 +2735,7 @@ class _RoomScreenState extends State<RoomScreen> {
     final count = participants.length;
     return Scaffold(
       backgroundColor: _bg,
+      resizeToAvoidBottomInset: false,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -2840,7 +2861,11 @@ class _RoomScreenState extends State<RoomScreen> {
                   style: const TextStyle(fontSize: 10, color: Colors.white)));
               })),
 
-            Container(padding: const EdgeInsets.fromLTRB(8, 7, 8, 9),
+            AnimatedPadding(
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+              padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+              child: Container(padding: const EdgeInsets.fromLTRB(8, 7, 8, 9),
               decoration: const BoxDecoration(color: Color(0xEE211638),
                 border: Border(top: BorderSide(color: Color(0xFF493263)))),
               child: Row(children: [
@@ -2862,9 +2887,9 @@ class _RoomScreenState extends State<RoomScreen> {
                 const SizedBox(width: 5),
                 IconButton(
                   tooltip: 'صندوق الهدايا',
-                  onPressed: () {
-                    FocusScope.of(context).unfocus();
-                    unawaited(_showGiftPicker());
+                  onPressed: () async {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    await _showGiftPicker();
                   },
                   icon: const Icon(Icons.card_giftcard_rounded, color: _pink, size: 25),
                 ),
@@ -2880,7 +2905,7 @@ class _RoomScreenState extends State<RoomScreen> {
                     backgroundColor: micOn ? Colors.redAccent : _purple,
                     shape: const CircleBorder()),
                   child: Icon(micOn ? Icons.mic_off_rounded : Icons.mic_rounded, size: 22))),
-              ])),
+              ]))),
           ])),
         ],
       ),
