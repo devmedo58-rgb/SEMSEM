@@ -1,0 +1,192 @@
+name: Build signed SeMo Chat Shorebird release
+
+on:
+  push:
+    branches:
+      - flutter-full-integration
+    paths:
+      - ".github/workflows/shorebird-signed-release.yml"
+      - "flutter_room/pubspec.yaml"
+      - "flutter_room/lib/**"
+      - "flutter_room/native/**"
+      - "index.html"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: flutter_room
+    env:
+      SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+    steps:
+      - name: Checkout experimental branch
+        uses: actions/checkout@v4
+        with:
+          ref: flutter-full-integration
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform if missing
+        run: |
+          if [ ! -f android/gradlew ]; then
+            flutter create --platforms=android --org com.semsemachat --project-name semo_room .
+          fi
+
+      - name: Restore native Google sign-in activity
+        run: |
+          mkdir -p android/app/src/main/kotlin/com/semsemachat/semo_room
+          cp native/MainActivity.kt android/app/src/main/kotlin/com/semsemachat/semo_room/MainActivity.kt
+
+      - name: Configure native Google sign-in dependencies and fixed release signing
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          python3 - <<'PY'
+          import base64, os, re
+          from pathlib import Path
+
+          candidates = list(Path("android/app").glob("build.gradle*"))
+          if not candidates:
+              raise SystemExit("Android app Gradle file not found")
+          path = next((p for p in candidates if p.name in ("build.gradle.kts", "build.gradle")), candidates[0])
+          content = path.read_text()
+          coordinates = [
+              "androidx.credentials:credentials:1.6.0",
+              "androidx.credentials:credentials-play-services-auth:1.6.0",
+              "com.google.android.libraries.identity.googleid:googleid:1.1.1",
+              "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0",
+          ]
+          if path.suffix == ".kts":
+              lines = [f'    implementation("{item}")' for item in coordinates]
+          else:
+              lines = [f"    implementation '{item}'" for item in coordinates]
+          missing = [line for item, line in zip(coordinates, lines) if item not in content]
+          if missing:
+              pos = content.index("dependencies {") + len("dependencies {")
+              content = content[:pos] + "\\n" + "\\n".join(missing) + content[pos:]
+
+          key_bytes = base64.b64decode(os.environ["ANDROID_KEYSTORE_BASE64"], validate=True)
+          Path("android/app/semo-upload-key.jks").write_bytes(key_bytes)
+          Path("android/key.properties").write_text(
+              "storePassword=" + os.environ["ANDROID_KEYSTORE_PASSWORD"] + "\\n" +
+              "keyPassword=" + os.environ["ANDROID_KEY_PASSWORD"] + "\\n" +
+              "keyAlias=" + os.environ["ANDROID_KEY_ALIAS"] + "\\n" +
+              "storeFile=app/semo-upload-key.jks\\n"
+          )
+
+          if path.suffix == ".kts":
+              imports = "import java.io.FileInputStream\\nimport java.util.Properties\\n"
+              if "import java.util.Properties" not in content:
+                  content = imports + content
+              loader = (
+                  "val keystoreProperties = Properties()\\n"
+                  "val keystorePropertiesFile = rootProject.file(\\"key.properties\\")\\n"
+                  "if (keystorePropertiesFile.exists()) {\\n"
+                  "    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }\\n"
+                  "}\\n\\n"
+              )
+              if "val keystoreProperties = Properties()" not in content:
+                  content = loader + content
+              signing = (
+                  "    signingConfigs {\\n"
+                  "        create(\\"release\\") {\\n"
+                  "            keyAlias = keystoreProperties[\\"keyAlias\\"] as String\\n"
+                  "            keyPassword = keystoreProperties[\\"keyPassword\\"] as String\\n"
+                  "            storeFile = file(keystoreProperties[\\"storeFile\\"] as String)\\n"
+                  "            storePassword = keystoreProperties[\\"storePassword\\"] as String\\n"
+                  "        }\\n"
+                  "    }\\n"
+              )
+              if "create(\\"release\\")" not in content:
+                  content = re.sub(r"(android\\s*\\{)", r"\\1\\n" + signing, content, count=1)
+              content, count = re.subn(
+                  r'(getByName\\(\\"release\\"\\)\\s*\\{[^}]*?signingConfig\\s*=\\s*)signingConfigs\\.getByName\\(\\"debug\\"\\)',
+                  r'\\1signingConfigs.getByName(\\"release\\")', content, count=1, flags=re.S
+              )
+              if count == 0:
+                  content = re.sub(
+                      r'(getByName\\(\\"release\\"\\)\\s*\\{)',
+                      r'\\1\\n        signingConfig = signingConfigs.getByName(\\"release\\")',
+                      content, count=1
+                  )
+          else:
+              loader = (
+                  "def keystoreProperties = new Properties()\\n"
+                  "def keystorePropertiesFile = rootProject.file('key.properties')\\n"
+                  "if (keystorePropertiesFile.exists()) {\\n"
+                  "    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))\\n"
+                  "}\\n\\n"
+              )
+              if "def keystoreProperties = new Properties()" not in content:
+                  content = loader + content
+              signing = (
+                  "    signingConfigs {\\n"
+                  "        release {\\n"
+                  "            keyAlias keystoreProperties['keyAlias']\\n"
+                  "            keyPassword keystoreProperties['keyPassword']\\n"
+                  "            storeFile file(keystoreProperties['storeFile'])\\n"
+                  "            storePassword keystoreProperties['storePassword']\\n"
+                  "        }\\n"
+                  "    }\\n"
+              )
+              if "release {" not in content:
+                  content = re.sub(r"(android\\s*\\{)", r"\\1\\n" + signing, content, count=1)
+              content = re.sub(r"signingConfig\\s+signingConfigs\\.debug", "signingConfig signingConfigs.release", content)
+          if "signingConfigs" not in content or "semo-upload-key.jks" not in Path("android/key.properties").read_text():
+              raise SystemExit("Release signing configuration was not applied")
+          path.write_text(content)
+          print("Configured stable Android release signing and Google Credential Manager dependencies.")
+          PY
+
+      - name: Resolve Flutter packages
+        run: flutter pub get
+
+      - name: Analyze Dart code
+        run: flutter analyze --no-pub lib --no-fatal-infos --no-fatal-warnings
+
+      - name: Set up Shorebird
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Create signed Shorebird Android release
+        run: shorebird release android --artifact apk
+
+      - name: Verify APK signing certificate
+        run: |
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          test -f "$APK"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "$APK" | tee /tmp/apk-cert.txt
+          grep -qi "30:1A:2F:8E:EF:51:88:5E:0F:ED:FB:62:EC:4C:BB:26:FE:5B:15:F4" /tmp/apk-cert.txt
+
+      - name: Upload signed Shorebird APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SeMo-Chat-Shorebird-Signed-APK
+          path: flutter_room/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
