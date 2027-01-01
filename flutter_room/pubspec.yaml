@@ -1,0 +1,19 @@
+name: semo_room
+description: SeMo Chat Flutter room app
+publish_to: 'none'
+version: 0.1.0+1
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  supabase_flutter: ^2.18.6
+  livekit_client: ^2.16.0
+  share_plus: ^10.1.4
+  video_player: ^2.9.2
+  image_picker: ^1.1.2
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true

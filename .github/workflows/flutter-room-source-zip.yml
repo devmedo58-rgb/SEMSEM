@@ -1,0 +1,38 @@
+name: Package SeMo Flutter Room Source ZIP
+
+on:
+  push:
+    branches:
+      - flutter-room-prototype
+    paths:
+      - "flutter_room/**"
+      - ".github/workflows/flutter-room-source-zip.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create source ZIP
+        run: |
+          test -f flutter_room/pubspec.yaml
+          test -f flutter_room/lib/main.dart
+          zip -r SeMo-Chat-Flutter-Source.zip flutter_room \
+            -x "flutter_room/.dart_tool/*" \
+               "flutter_room/build/*" \
+               "flutter_room/.flutter-plugins*" \
+               "flutter_room/.packages"
+
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: semo-flutter-room-source
+          path: SeMo-Chat-Flutter-Source.zip
+          if-no-files-found: error
+          retention-days: 7
