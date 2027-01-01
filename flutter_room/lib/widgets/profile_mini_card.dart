@@ -120,12 +120,12 @@ class ProfileMiniCard extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Padding(
-          padding: const EdgeInsets.only(top: 100),
+          padding: const EdgeInsets.only(top: 76),
           child: ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             child: SizedBox(
               width: double.infinity,
-              height: MediaQuery.sizeOf(context).width * 375 / 250,
+              height: MediaQuery.sizeOf(context).width * 1.12,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -149,18 +149,18 @@ class ProfileMiniCard extends StatelessWidget {
         ),
         if (decoration != null)
           Positioned(
-            top: 78,
+            top: 58,
             left: 0,
             right: 0,
-            height: MediaQuery.sizeOf(context).width / 6,
+            height: MediaQuery.sizeOf(context).width / 7,
             child: Image(image: decoration!, fit: BoxFit.contain),
           ),
         Positioned(
-          top: 48,
+          top: 34,
           left: 0,
           right: 0,
           child: Center(
-            child: _avatar(120, avatar, decorated: true),
+            child: _avatar(92, avatar, decorated: true),
           ),
         ),
         if (isCp)
@@ -191,7 +191,7 @@ class ProfileMiniCard extends StatelessWidget {
           ),
         ),
         Positioned(
-          top: 184,
+          top: 142,
           left: 24,
           right: 24,
           child: Column(
@@ -204,7 +204,7 @@ class ProfileMiniCard extends StatelessWidget {
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600),
+                      style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
                     ),
                   ),
                   if (isVerified) const Padding(
