@@ -1879,22 +1879,55 @@ class _RoomScreenState extends State<RoomScreen> {
 
   Future<void> _takeMicAtSeat(int seatNumber) async {
     if (!connected || micBusy || room?.localParticipant == null) return;
-    final myIdentity = room?.localParticipant?.identity;
-    final hasSavedMicApproval = myIdentity != null && _seatStatusByIdentity[myIdentity] == 'approved';
+    final local = room!.localParticipant!;
+    final myIdentity = local.identity;
+    final hasSavedMicApproval = _seatStatusByIdentity[myIdentity] == 'approved';
     try {
       if (micAllowed || isManager || micOpenForAll || hasSavedMicApproval) {
-        await _callMicControl({'action': 'move_seat', 'seatNumber': seatNumber,
+        // The server persists the new seat before LiveKit and the room UI finish
+        // propagating the participant update. Do not show success after a fixed
+        // 250ms delay: wait until the authoritative seat layout confirms it.
+        final move = await _callMicControl({
+          'action': 'move_seat',
+          'seatNumber': seatNumber,
           'targetIdentity': myIdentity,
-          'displayName': room?.localParticipant?.name ?? ''});
+          'displayName': local.name ?? '',
+        });
+        if (move['seatNumber'] != seatNumber) {
+          throw Exception('السيرفر لم يؤكد رقم المايك المطلوب.');
+        }
         if (mounted) setState(() => micAllowed = true);
-        await Future<void>.delayed(const Duration(milliseconds: 250));
-        await _loadSeatLayout();
+
+        var moved = false;
+        for (var attempt = 0; attempt < 12; attempt++) {
+          await _loadSeatLayout();
+          if (_seatByIdentity[myIdentity] == seatNumber) {
+            moved = true;
+            break;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+        }
+        if (!moved) {
+          throw Exception('تم حفظ النقل لكن تحديث المقاعد لم يصل بعد. جرّب تحديث الغرفة.');
+        }
+
+        // LiveKit permission updates can arrive slightly after the database
+        // confirms the seat. Wait for publish permission before enabling audio.
+        for (var attempt = 0; attempt < 12 && !local.permissions.canPublish; attempt++) {
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+        }
+        if (!local.permissions.canPublish) {
+          throw Exception('تم نقلك للمقعد، لكن صلاحية تشغيل المايك لم تصل من LiveKit بعد.');
+        }
         if (!micOn) await toggleMic();
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم نقلك للمايك اللي اخترته.')));
+        if (mounted) {
+          setState(() {});
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تم نقلك للمايك اللي اخترته.')));
+        }
       } else {
         await _callMicControl({'action': 'request', 'seatNumber': seatNumber,
-          'displayName': room?.localParticipant?.name ?? ''});
+          'displayName': local.name ?? ''});
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('تم إرسال طلب الصعود للمايك إلى إدارة الغرفة.')));
       }
