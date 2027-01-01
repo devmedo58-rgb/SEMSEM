@@ -58,7 +58,7 @@ jobs:
           ]
           missing = [item for item in dependencies if item not in content]
           if missing:
-              content = content.replace("dependencies {", "dependencies {\\n" + "\\n".join(missing), 1)
+              content = content.replace("dependencies {", "dependencies {\n" + "\n".join(missing), 1)
               path.write_text(content)
           PY
 
