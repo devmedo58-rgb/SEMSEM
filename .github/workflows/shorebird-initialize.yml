@@ -74,9 +74,9 @@ jobs:
               marker = "dependencies {"
               if marker in content:
                   pos = content.index(marker) + len(marker)
-                  content = content[:pos] + "\\n" + "\\n".join(missing) + content[pos:]
+                  content = content[:pos] + "\n" + "\n".join(missing) + content[pos:]
               else:
-                  content = content.rstrip() + "\\n\\ndependencies {\\n" + "\\n".join(missing) + "\\n}\\n"
+                  content = content.rstrip() + "\n\ndependencies {\n" + "\n".join(missing) + "\n}\n"
               path.write_text(content)
           print(f"Configured Google sign-in dependencies in {path}")
           PY
