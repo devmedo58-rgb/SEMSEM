@@ -1488,7 +1488,7 @@ class _RoomScreenState extends State<RoomScreen> {
       {'name': 'قلب', 'price': 20, 'icon': Icons.favorite_rounded, 'category': 'Fire'},
       {'name': 'تاج', 'price': 50, 'icon': Icons.workspace_premium_rounded, 'category': 'Fire'},
       {'name': 'نجمة', 'price': 100, 'icon': Icons.star_rounded, 'category': 'Lucky'},
-      {'name': 'ماسة', 'price': 500000, 'icon': Icons.diamond_rounded, 'category': 'World'},
+      {'name': 'ماسة', 'price': 500000, 'icon': Icons.diamond_rounded, 'category': 'Country'},
       {'name': 'SEMO', 'price': 50000, 'icon': Icons.local_fire_department_rounded, 'category': 'World'},
       {'name': 'GIRL', 'price': 30000, 'icon': Icons.auto_awesome_rounded, 'category': 'World'},
       {'name': 'girl2', 'price': 30000, 'icon': Icons.favorite_border_rounded, 'category': 'World'},
@@ -1534,14 +1534,14 @@ class _RoomScreenState extends State<RoomScreen> {
                 },
               ),
               const SizedBox(height: 12),
-              Wrap(spacing: 6, children: ['Fire', 'Lucky', 'World', 'Costumized'].map((category) => ChoiceChip(
+              Wrap(spacing: 6, children: ['Fire', 'Lucky', 'Country', 'VIP', 'Customized'].map((category) => ChoiceChip(
                 label: Text(category), selected: selectedCategory == category,
                 onSelected: (_) => setGiftState(() => selectedCategory = category),
               )).toList()),
               const SizedBox(height: 8),
               if (gifts.where((gift) => gift['category'] == selectedCategory).isEmpty)
                 Padding(padding: const EdgeInsets.all(18), child: Text(
-                  selectedCategory == 'Costumized' ? 'هدايا Customized هنضيفها لما تحدد محتواها.' : 'مفيش هدايا في القسم ده حالياً.',
+                  selectedCategory == 'Customized' ? 'هدايا Customized هنضيفها لما تحدد محتواها.' : selectedCategory == 'VIP' ? 'هدايا VIP هتظهر هنا.' : 'مفيش هدايا في القسم ده حالياً.',
                   textAlign: TextAlign.center, style: const TextStyle(color: _muted))),
               if (gifts.where((gift) => gift['category'] == selectedCategory).isNotEmpty) GridView.count(
                 shrinkWrap: true,
@@ -2161,7 +2161,7 @@ class _RoomScreenState extends State<RoomScreen> {
       (p.name?.toString().trim().isNotEmpty == true ? p.name.toString() : 'عضو'));
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => showSeatActions(i),
+      onTap: () { if (p == null) { _takeMicAtSeat(i + 1); } else { showSeatActions(i); } },
       child: Column(mainAxisSize: MainAxisSize.min, children: [
       SizedBox(height: 70, child: Center(child: Stack(alignment: Alignment.center, children: [
         AnimatedContainer(duration: const Duration(milliseconds: 220),
@@ -2328,48 +2328,68 @@ class _RoomScreenState extends State<RoomScreen> {
 
   Future<void> _showRoomContributors() async {
     try {
-      final rows = await Supabase.instance.client.from('wallet_ledger').select('user_id,amount,created_at,kind')
-        .eq('room_id', _roomId).inFilter('kind', ['gift', 'lucky_gift'])
-        .gte('created_at', DateTime.now().subtract(const Duration(days: 30)).toUtc().toIso8601String())
-        .order('created_at', ascending: false).limit(1000);
-      final totals = <String, int>{};
-      for (final row in rows) {
-        final id = row['user_id']?.toString(), amount = row['amount'];
-        if (id != null && amount is num && amount < 0) totals[id] = (totals[id] ?? 0) + amount.abs().toInt();
-      }
-      final sorted = totals.entries.toList()..sort((a,b) => b.value.compareTo(a.value));
-      final ids = sorted.take(50).map((e) => e.key).toList();
-      final profiles = ids.isEmpty ? <dynamic>[] : await Supabase.instance.client
-        .from('semsema_public_profiles').select('id,display_name,avatar_url').inFilter('id', ids);
-      final byId = {for (final p in profiles) p['id'].toString(): p};
+      // wallet_ledger intentionally denies direct client reads. Use the
+      // SECURITY DEFINER RPC, which returns only the room leaderboard and
+      // applies the app's anonymous-ranking rules.
+      final response = await Supabase.instance.client.rpc(
+        'get_room_gift_leaderboard',
+        params: {'p_room_id': _roomId},
+      );
+      final rows = (response as List).cast<Map<String, dynamic>>();
       if (!mounted) return;
-      await showModalBottomSheet<void>(context: context, isScrollControlled: true, backgroundColor: _panel,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-        builder: (ctx) => SafeArea(child: SizedBox(height: 560, child: Column(children: [
-          const Padding(padding: EdgeInsets.all(16), child: Text('🏆 أكثر الأعضاء إرسالاً للعملات',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
-          const Text('آخر 30 يوم • هدايا الغرفة', style: TextStyle(color: _muted, fontSize: 11)),
-          Expanded(child: sorted.isEmpty ? const Center(child: Text('لا توجد هدايا مسجلة في الفترة دي.'))
-            : ListView.builder(itemCount: ids.length, itemBuilder: (_, i) {
-              final id = ids[i], profile = byId[id] ?? {};
-              dynamic liveMember;
-              for (final p in participants) { if (p.identity.toString() == id) { liveMember = p; break; } }
-              final avatar = profile['avatar_url']?.toString();
-              return ListTile(
-                leading: GestureDetector(onTap: liveMember == null ? null : () {
-                  Navigator.pop(ctx); showMemberMiniProfile(liveMember);
-                }, child: CircleAvatar(backgroundImage: avatar != null && avatar.isNotEmpty ? NetworkImage(avatar) : null,
-                  child: avatar == null || avatar.isEmpty ? const Icon(Icons.person) : null)),
-                title: Text(profile['display_name']?.toString() ?? liveMember?.name?.toString() ?? 'عضو'),
-                subtitle: Text('#${i+1} • ${_formatRoomCoins(sorted[i].value)} Xcoins'),
-                trailing: const Icon(Icons.emoji_events_rounded, color: Color(0xFFFFD36A)),
-                onTap: liveMember == null ? null : () { Navigator.pop(ctx); showMemberMiniProfile(liveMember); },
-              );
-            })),
-        ]))),
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: _panel,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        ),
+        builder: (ctx) => SafeArea(
+          child: SizedBox(
+            height: 560,
+            child: Column(children: [
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('🏆 أكثر الأعضاء استقبالاً للهدايا',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              ),
+              const Text('هدايا الغرفة',
+                style: TextStyle(color: _muted, fontSize: 11)),
+              Expanded(
+                child: rows.isEmpty
+                  ? const Center(child: Text('لا توجد هدايا مسجلة في الغرفة حالياً.'))
+                  : ListView.builder(
+                      itemCount: rows.length,
+                      itemBuilder: (_, i) {
+                        final row = rows[i];
+                        final name = row['display_name']?.toString() ?? 'عضو';
+                        final avatar = row['avatar_url']?.toString();
+                        final total = (row['total_received'] as num?)?.toInt() ?? 0;
+                        return ListTile(
+                          leading: CircleAvatar(
+                            backgroundImage: avatar != null && avatar.isNotEmpty
+                              ? NetworkImage(avatar) : null,
+                            child: avatar == null || avatar.isEmpty
+                              ? const Icon(Icons.person) : null,
+                          ),
+                          title: Text(name),
+                          subtitle: Text('#${i + 1} • ${_formatRoomCoins(total)} Xcoins'),
+                          trailing: const Icon(Icons.emoji_events_rounded,
+                            color: Color(0xFFFFD36A)),
+                        );
+                      },
+                    ),
+              ),
+            ]),
+          ),
+        ),
       );
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحميل سجل الهدايا: $e')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تحميل سجل الهدايا: $e')),
+        );
+      }
     }
   }
 
@@ -2617,8 +2637,8 @@ class _RoomScreenState extends State<RoomScreen> {
                       separatorBuilder: (_, __) => const SizedBox(width: 6),
                       itemBuilder: (_, i) => CircleAvatar(radius: 16,
                         backgroundColor: const Color(0xFF493263),
-                        child: Text((participants[i].name?.toString().isNotEmpty == true
-                          ? participants[i].name.toString().substring(0, 1) : 'م'),
+                        child: Text((participants[i].name?.toString().trim().isNotEmpty == true
+                          ? participants[i].name.toString().trim().substring(0, 1) : ''),
                           style: const TextStyle(fontSize: 11, color: Colors.white)))))),
                 IconButton(visualDensity: VisualDensity.compact, onPressed: _showRoomContributors,
                   tooltip: 'متصدروا إرسال العملات',
