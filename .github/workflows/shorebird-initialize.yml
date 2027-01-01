@@ -33,15 +33,16 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Shorebird
-        uses: shorebirdtech/setup-shorebird@v1
+      - name: Set up Flutter for Android platform generation
+        uses: subosito/flutter-action@v2
         with:
+          channel: stable
           cache: true
 
       - name: Generate missing Android platform files if needed
         run: |
           if [ ! -f android/gradlew ]; then
-            shorebird flutter create --platforms=android --org com.semsemachat --project-name semo_room .
+            flutter create --platforms=android --org com.semsemachat --project-name semo_room .
           fi
 
       - name: Restore native Google sign-in activity
@@ -73,15 +74,20 @@ jobs:
               marker = "dependencies {"
               if marker in content:
                   pos = content.index(marker) + len(marker)
-                  content = content[:pos] + "\n" + "\n".join(missing) + content[pos:]
+                  content = content[:pos] + "\\n" + "\\n".join(missing) + content[pos:]
               else:
-                  content = content.rstrip() + "\n\ndependencies {\n" + "\n".join(missing) + "\n}\n"
+                  content = content.rstrip() + "\\n\\ndependencies {\\n" + "\\n".join(missing) + "\\n}\\n"
               path.write_text(content)
           print(f"Configured Google sign-in dependencies in {path}")
           PY
 
       - name: Resolve Flutter packages
-        run: shorebird flutter pub get
+        run: flutter pub get
+
+      - name: Set up Shorebird
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
 
       - name: Initialize Shorebird app
         run: |
@@ -112,5 +118,5 @@ jobs:
         with:
           name: SeMo-Chat-Shorebird-Initial-APK
           path: flutter_room/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
