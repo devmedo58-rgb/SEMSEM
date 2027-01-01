@@ -2073,6 +2073,7 @@ class _RoomScreenState extends State<RoomScreen> {
     final local = room?.localParticipant;
     final identity = local?.identity;
     if (!connected || local == null || identity == null) return;
+    final previousSeatNumber = _seatByIdentity[identity];
 
     // Remove the local seat immediately so the user is visibly returned to
     // viewers, and prevent the room mic button from re-enabling publication.
@@ -2090,11 +2091,11 @@ class _RoomScreenState extends State<RoomScreen> {
       await _callMicControl({
         'action': 'leave_mic',
         'targetIdentity': identity,
-        if (_seatByIdentity[identity] != null) 'seatNumber': _seatByIdentity[identity],
+        if (previousSeatNumber != null) 'seatNumber': previousSeatNumber,
       });
     } catch (_) {
       // Compatibility fallback for servers that expose the join-cleanup action.
-      await _callMicControl({'action': 'clear_seat_on_join'});
+      try { await _callMicControl({'action': 'clear_seat_on_join'}); } catch (_) {}
     }
 
     // Clear local state again after the server response; refresh the other seats.
@@ -2889,7 +2890,12 @@ class _RoomScreenState extends State<RoomScreen> {
                   tooltip: 'صندوق الهدايا',
                   onPressed: () async {
                     FocusManager.instance.primaryFocus?.unfocus();
-                    await _showGiftPicker();
+                    try {
+                      await _showGiftPicker();
+                    } catch (e) {
+                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('تعذر فتح صندوق الهدايا: $e')));
+                    }
                   },
                   icon: const Icon(Icons.card_giftcard_rounded, color: _pink, size: 25),
                 ),
