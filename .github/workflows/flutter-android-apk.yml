@@ -54,18 +54,29 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          path = Path("android/app/build.gradle.kts")
+          candidates = list(Path("android/app").glob("build.gradle*"))
+          if not candidates:
+              raise SystemExit("Android app Gradle file not found")
+          path = next((p for p in candidates if p.name in ("build.gradle.kts", "build.gradle")), candidates[0])
           content = path.read_text()
-          dependencies = [
-              '    implementation("androidx.credentials:credentials:1.6.0")',
-              '    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")',
-              '    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")',
-              '    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")',
+          coordinates = [
+              "androidx.credentials:credentials:1.6.0",
+              "androidx.credentials:credentials-play-services-auth:1.6.0",
+              "com.google.android.libraries.identity.googleid:googleid:1.1.1",
+              "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0",
           ]
-          missing = [item for item in dependencies if item not in content]
+          if path.suffix == ".kts":
+              lines = [f'    implementation("{item}")' for item in coordinates]
+          else:
+              lines = [f"    implementation '{item}'" for item in coordinates]
+          missing = [line for item, line in zip(coordinates, lines) if item not in content]
           if missing:
-              content = content.replace("dependencies {", "dependencies {\n" + "\n".join(missing), 1)
+              marker = "dependencies {"
+              if marker not in content:
+                  raise SystemExit(f"dependencies block not found in {path}")
+              content = content.replace(marker, marker + "\\n" + "\\n".join(missing), 1)
               path.write_text(content)
+          print(f"Configured Google sign-in dependencies in {path}")
           PY
 
       - name: Resolve packages
