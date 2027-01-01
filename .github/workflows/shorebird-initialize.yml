@@ -41,7 +41,7 @@ jobs:
       - name: Generate missing Android platform files if needed
         run: |
           if [ ! -f android/gradlew ]; then
-            flutter create --platforms=android --org com.semsemachat --project-name semo_room .
+            shorebird flutter create --platforms=android --org com.semsemachat --project-name semo_room .
           fi
 
       - name: Restore native Google sign-in activity
@@ -73,15 +73,15 @@ jobs:
               marker = "dependencies {"
               if marker in content:
                   pos = content.index(marker) + len(marker)
-                  content = content[:pos] + "\\n" + "\\n".join(missing) + content[pos:]
+                  content = content[:pos] + "\n" + "\n".join(missing) + content[pos:]
               else:
-                  content = content.rstrip() + "\\n\\ndependencies {\\n" + "\\n".join(missing) + "\\n}\\n"
+                  content = content.rstrip() + "\n\ndependencies {\n" + "\n".join(missing) + "\n}\n"
               path.write_text(content)
           print(f"Configured Google sign-in dependencies in {path}")
           PY
 
       - name: Resolve Flutter packages
-        run: flutter pub get
+        run: shorebird flutter pub get
 
       - name: Initialize Shorebird app
         run: |
