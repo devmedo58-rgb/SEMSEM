@@ -3,7 +3,7 @@ name: Build SeMo Chat Android APK
 on:
   push:
     branches:
-      - flutter-room-prototype
+      - flutter-full-integration
     paths:
       - "flutter_room/**"
       - ".github/workflows/flutter-android-apk.yml"
@@ -22,7 +22,7 @@ jobs:
       - name: Checkout experimental branch
         uses: actions/checkout@v4
         with:
-          ref: flutter-room-prototype
+          ref: flutter-full-integration
 
       - name: Set up Java
         uses: actions/setup-java@v4
