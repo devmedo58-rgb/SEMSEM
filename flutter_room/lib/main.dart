@@ -1192,9 +1192,8 @@ class _RoomScreenState extends State<RoomScreen> {
       final status = _seatStatusByIdentity[id];
       if (status == 'rejected') return false;
       // A LiveKit publish permission is not proof that a participant took a seat.
-      // Only the room owner or an explicitly approved seat assignment belongs
-      // in the mic grid; everyone else stays in the viewer list.
-      if (id == _roomOwnerId) return true;
+      // No participant, including the owner, is seated automatically on entry.
+      // A mic seat requires an explicit approved seat assignment.
       return (status == 'approved' || status == 'muted') &&
           _seatByIdentity.containsKey(id);
     }
