@@ -1909,7 +1909,18 @@ class _RoomScreenState extends State<RoomScreen> {
     if (room == null || !connected || !micAllowed || micBusy) return;
     setState(() => micBusy = true);
     try {
-      final next = !micOn; await room!.localParticipant?.setMicrophoneEnabled(next);
+      final next = !micOn;
+      await room!.localParticipant?.setMicrophoneEnabled(next);
+      if (next) {
+        // Start the Android foreground service while the app is visible so
+        // Android can keep the LiveKit microphone session alive in background.
+        try {
+          await const MethodChannel('semo/room_audio').invokeMethod<bool>('start');
+        } catch (_) {
+          // The in-room microphone remains usable even if the notification service
+          // cannot start on a device with restricted background permissions.
+        }
+      }
       if (mounted) setState(() => micOn = next);
     } catch (e) { if (mounted) setState(() => error = 'تعذر تغيير حالة المايك: $e'); }
     finally { if (mounted) setState(() => micBusy = false); }
@@ -2139,15 +2150,23 @@ class _RoomScreenState extends State<RoomScreen> {
       ])));
     if (choice == 'leave') await leave();
     if (choice == 'minimize' && mounted) {
-      RoomScreen.roomMinimized = true;
-      await Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => const HomeWebViewScreen()));
-      if (mounted) setState(() {});
+      await _minimizeRoomToHome();
     }
+  }
+
+  Future<void> _minimizeRoomToHome() async {
+    if (!mounted) return;
+    RoomScreen.roomMinimized = true;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => const HomeWebViewScreen()));
+    if (mounted) setState(() {});
   }
 
   Future<void> leave() async {
     RoomScreen.roomMinimized = false;
+    try {
+      await const MethodChannel('semo/room_audio').invokeMethod<bool>('stop');
+    } catch (_) {}
     try { await room?.disconnect(); } catch (_) {}
     if (mounted) Navigator.of(context).pop();
   }
@@ -2596,6 +2615,25 @@ class _RoomScreenState extends State<RoomScreen> {
             child: ColoredBox(color: Color(0x99090014))),
           Positioned(top: -90, right: -70, child: Container(width: 240, height: 240,
             decoration: BoxDecoration(shape: BoxShape.circle, color: _purple.withOpacity(.14)))),
+          // Swipe inward from either screen edge to minimize the room.
+          Positioned(
+            left: 0, top: 110, bottom: 110, width: 18,
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragEnd: (details) {
+                if ((details.primaryVelocity ?? 0) > 450) _minimizeRoomToHome();
+              },
+            ),
+          ),
+          Positioned(
+            right: 0, top: 110, bottom: 110, width: 18,
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragEnd: (details) {
+                if ((details.primaryVelocity ?? 0) < -450) _minimizeRoomToHome();
+              },
+            ),
+          ),
           if (_giftNotice != null) Positioned(top: 52, left: 18, right: 18,
             child: Material(color: const Color(0xEE39245A), borderRadius: BorderRadius.circular(14),
               child: Padding(padding: const EdgeInsets.all(12), child: Text(_giftNotice!,
