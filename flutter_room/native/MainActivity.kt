@@ -19,6 +19,9 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import android.util.Base64
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.core.content.ContextCompat
 
 class MainActivity : FlutterActivity() {
@@ -57,6 +60,38 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "semo/room_bubble")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "show" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+                            val settingsIntent = Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:$packageName")
+                            )
+                            startActivity(settingsIntent)
+                            result.success(false)
+                        } else {
+                            val intent = Intent(this, RoomBubbleService::class.java)
+                                .setAction(RoomBubbleService.ACTION_SHOW)
+                                .putExtra(RoomBubbleService.EXTRA_ROOM_TITLE, call.argument<String>("roomTitle") ?: "SeMo Chat")
+                                .putExtra(RoomBubbleService.EXTRA_IMAGE_URL, call.argument<String>("imageUrl") ?: "")
+                            try {
+                                startService(intent)
+                                result.success(true)
+                            } catch (error: Exception) {
+                                result.error("ROOM_BUBBLE_START_FAILED", error.message, null)
+                            }
+                        }
+                    }
+                    "hide" -> {
+                        stopService(Intent(this, RoomBubbleService::class.java))
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -65,6 +100,17 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra("semo_restore_room", false)) {
+            flutterEngine?.let { engine ->
+                MethodChannel(engine.dartExecutor.binaryMessenger, "semo/room_bubble")
+                    .invokeMethod("restoreRoom", null)
+            }
+        }
     }
 
     private fun startGoogleSignIn(result: MethodChannel.Result) {
