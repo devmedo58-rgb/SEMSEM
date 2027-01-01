@@ -1336,6 +1336,10 @@ class _RoomScreenState extends State<RoomScreen> {
         final n = settings['mic_seat_count']; seatCount = n is num ? n.toInt().clamp(1, 30).toInt() : 20;
       });
       await _loadRoomExtras();
+      // Clear a persisted seat from a previous session so every re-entry starts
+      // in the viewer list. Keep the member's approved/rejected/muted status.
+      await _callMicControl({'action': 'clear_seat_on_join'});
+      if (mounted) setState(() { micAllowed = false; micOn = false; });
       await _loadSeatLayout();
     } catch (e) {
       if (mounted) setState(() { connecting = false; error = e.toString().replaceFirst('Exception: ', ''); });
@@ -1928,7 +1932,11 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> toggleMic() async {
-    if (room == null || !connected || !micAllowed || micBusy) return;
+    final identity = room?.localParticipant?.identity;
+    if (room == null || !connected || !micAllowed || micBusy ||
+        identity == null || !_seatByIdentity.containsKey(identity)) {
+      return;
+    }
     setState(() => micBusy = true);
     try {
       final next = !micOn;
@@ -2801,7 +2809,9 @@ class _RoomScreenState extends State<RoomScreen> {
                   icon: const Icon(Icons.grid_view_rounded, color: Colors.white)),
                 const SizedBox(width: 3),
                 SizedBox(width: 48, height: 48, child: FilledButton(
-                  onPressed: connected && micAllowed && !micBusy ? toggleMic : null,
+                  onPressed: connected && micAllowed && !micBusy &&
+                      _seatByIdentity.containsKey(room?.localParticipant?.identity ?? '')
+                    ? toggleMic : null,
                   style: FilledButton.styleFrom(
                     padding: EdgeInsets.zero,
                     backgroundColor: micOn ? Colors.redAccent : _purple,
