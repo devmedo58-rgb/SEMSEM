@@ -2330,12 +2330,17 @@ class _RoomScreenState extends State<RoomScreen> {
                   child: Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
                   decoration: BoxDecoration(color: Colors.white.withOpacity(.10), borderRadius: BorderRadius.circular(24)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const CircleAvatar(radius: 15, backgroundColor: Color(0xFF493263),
-                      child: Icon(Icons.person, size: 17, color: Colors.white)),
+                    CircleAvatar(radius: 15, backgroundColor: const Color(0xFF493263),
+                      backgroundImage: _roomOwnerAvatarUrl?.isNotEmpty == true
+                          ? NetworkImage(_roomOwnerAvatarUrl!) : null,
+                      child: _roomOwnerAvatarUrl?.isNotEmpty == true
+                          ? null : const Icon(Icons.person, size: 17, color: Colors.white)),
                     const SizedBox(width: 7),
                     Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text((room?.localParticipant?.name?.toString().trim().isNotEmpty == true) ? room!.localParticipant!.name.toString() : '𓆩𝑫𝑨𝑹𝑲𓆪', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                      Text('ID: ${_myPublicId ?? '...'}',
+                      Text(_roomOwnerName?.trim().isNotEmpty == true
+                          ? _roomOwnerName! : 'صاحب الغرفة',
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      Text('ID: ${_roomOwnerPublicId ?? '...'}',
                         style: const TextStyle(fontSize: 8, color: _muted)),
                     ]),
                   ])),
