@@ -54,9 +54,11 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+
           candidates = list(Path("android/app").glob("build.gradle*"))
           if not candidates:
               raise SystemExit("Android app Gradle file not found")
+
           path = next((p for p in candidates if p.name in ("build.gradle.kts", "build.gradle")), candidates[0])
           content = path.read_text()
           coordinates = [
@@ -65,17 +67,30 @@ jobs:
               "com.google.android.libraries.identity.googleid:googleid:1.1.1",
               "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0",
           ]
+
           if path.suffix == ".kts":
               lines = [f'    implementation("{item}")' for item in coordinates]
           else:
               lines = [f"    implementation '{item}'" for item in coordinates]
+
           missing = [line for item, line in zip(coordinates, lines) if item not in content]
           if missing:
-              marker = "dependencies {"
-              if marker not in content:
-                  raise SystemExit(f"dependencies block not found in {path}")
-              content = content.replace(marker, marker + "\n" + "\n".join(missing), 1)
+              # New Flutter templates may not create a dependencies block at all.
+              # Append one instead of assuming a specific generated Gradle layout.
+              if "dependencies" in content:
+                  import re
+                  match = re.search(r"(?m)^\\s*dependencies\\s*\\{", content)
+              else:
+                  match = None
+
+              if match:
+                  insert_at = match.end()
+                  content = content[:insert_at] + "\\n" + "\\n".join(missing) + content[insert_at:]
+              else:
+                  content = content.rstrip() + "\\n\\ndependencies {\\n" + "\\n".join(missing) + "\\n}\\n"
+
               path.write_text(content)
+
           print(f"Configured Google sign-in dependencies in {path}")
           PY
 
