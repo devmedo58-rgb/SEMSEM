@@ -481,6 +481,23 @@ const supabaseClient = window.supabase
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
   : null;
 
+// Expose a narrow bridge for the Flutter WebView. The Supabase client is
+// intentionally kept in this page's lexical scope rather than on window.
+window.startSeMoGoogleOAuth = async function () {
+  if (!supabaseClient) {
+    throw new Error('خدمة الحسابات غير متاحة حالياً. تأكد من تحميل Supabase ثم حاول مرة أخرى.');
+  }
+  const redirectTo = window.location.origin + window.location.pathname;
+  const { error } = await supabaseClient.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo,
+      queryParams: { prompt: 'select_account' }
+    }
+  });
+  if (error) throw error;
+};
+
 let semsemaOnlinePresenceTimer=null;
 async function syncCreateRoomButton(session=null){
  const button=document.getElementById('createRoomLaunchBtn');
