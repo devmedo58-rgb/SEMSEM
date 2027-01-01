@@ -16,6 +16,7 @@ import android.os.Looper
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.io.File
 
 class AppUpdateController(private val activity: Activity) {
     companion object {
@@ -128,6 +129,28 @@ class AppUpdateController(private val activity: Activity) {
         val uri = downloadManager.getUriForDownloadedFile(downloadId)
         if (uri == null) {
             AlertDialog.Builder(activity).setMessage("لم نتمكن من فتح ملف التحديث.").setPositiveButton("حسنًا", null).show()
+            return
+        }
+        val apkFile = File(activity.cacheDir, "semo-update-check.apk")
+        try {
+            activity.contentResolver.openInputStream(uri)?.use { input ->
+                apkFile.outputStream().use { output -> input.copyTo(output) }
+            } ?: throw IllegalStateException("Downloaded APK stream unavailable")
+            val archive = activity.packageManager.getPackageArchiveInfo(apkFile.absolutePath, 0)
+            val downloadedVersion = if (Build.VERSION.SDK_INT >= 28) archive?.longVersionCode ?: 0L else {
+                @Suppress("DEPRECATION")
+                archive?.versionCode?.toLong() ?: 0L
+            }
+            if (archive == null || archive.packageName != activity.packageName || downloadedVersion <= installedVersionCode()) {
+                throw IllegalStateException("Downloaded APK is not a newer SeMo Chat package")
+            }
+        } catch (_: Exception) {
+            AlertDialog.Builder(activity)
+                .setTitle("تعذر تثبيت التحديث")
+                .setMessage("ملف التحميل لا يطابق تطبيق SeMo Chat أو ليس إصدارًا أحدث. لم يتم تثبيت أي شيء.")
+                .setPositiveButton("حسنًا", null)
+                .show()
+            downloadId = -1L
             return
         }
         pendingInstallUri = uri
