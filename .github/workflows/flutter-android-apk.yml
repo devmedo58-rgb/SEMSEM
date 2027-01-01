@@ -49,6 +49,7 @@ jobs:
         run: |
           mkdir -p android/app/src/main/kotlin/com/semsemachat/semo_room
           cp native/MainActivity.kt android/app/src/main/kotlin/com/semsemachat/semo_room/MainActivity.kt
+          cp native/AppUpdateController.kt android/app/src/main/kotlin/com/semsemachat/semo_room/AppUpdateController.kt
           cp native/RoomBubbleService.kt android/app/src/main/kotlin/com/semsemachat/semo_room/RoomBubbleService.kt
 
       - name: Install background room audio service
@@ -65,6 +66,7 @@ jobs:
               '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
               '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />',
               '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+              '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
               '    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />',
           ]
           for permission in permissions:
