@@ -1747,11 +1747,26 @@ async function signUp(){
   if(data.session){showMessage('تم إنشاء الحساب وتسجيل الدخول بنجاح ❤️');}
   else{showMessage('تم إنشاء الحساب. افتح بريدك واضغط رابط التأكيد، ثم ارجع وسجل الدخول.');}
 }
+async function startGoogleOAuthFallback(button){
+  showMessage('هنفتح اختيار حساب Google بالطريقة البديلة...');
+  const redirectTo=window.location.origin+window.location.pathname;
+  const {error}=await supabaseClient.auth.signInWithOAuth({
+    provider:'google',
+    options:{redirectTo,queryParams:{prompt:'select_account'}}
+  });
+  if(error){
+    if(button)button.disabled=false;
+    showMessage('تعذر تسجيل الدخول باستخدام Google: '+error.message);
+  }
+}
 window.onNativeGoogleSignIn=async function(payload){
   const button=document.getElementById('googleSignInButton');
   try{
     const result=JSON.parse(payload);
-    if(result.status!=='success') throw new Error(result.message||'تعذر اختيار حساب Google.');
+    if(result.status!=='success'){
+      await startGoogleOAuthFallback(button);
+      return;
+    }
     const {error}=await supabaseClient.auth.signInWithIdToken({
       provider:'google',
       token:result.idToken,
@@ -1774,10 +1789,7 @@ async function signInWithGoogle(){
     window.SemsemGoogleSignIn.start();
     return;
   }
-  showMessage('جاري تحويلك إلى Google لتسجيل الدخول...');
-  const redirectTo=window.location.origin+window.location.pathname;
-  const {error}=await supabaseClient.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});
-  if(error){if(button)button.disabled=false;showMessage('تعذر تسجيل الدخول باستخدام Google: '+error.message);}
+  await startGoogleOAuthFallback(button);
 }
 async function signIn(){
   if(!supabaseClient){showMessage('خدمة الحسابات غير متاحة حالياً.');return;}
