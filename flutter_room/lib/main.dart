@@ -7,6 +7,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:livekit_client/livekit_client.dart' hide ConnectionState;
 import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
+import 'widgets/profile_mini_card.dart';
+import 'widgets/member_user_action_row.dart';
 
 const _supabaseUrl = 'https://phjqluxvybldyfeqekaw.supabase.co';
 const _supabaseKey = 'sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK';
@@ -1808,10 +1810,13 @@ class _RoomScreenState extends State<RoomScreen> {
             color: !occupied ? const Color(0xFF2A2039) : null,
             border: Border.all(color: mine ? const Color(0xFFFFD36A) : const Color(0xFFB98AFF), width: 1.5)),
           child: !occupied ? const Icon(Icons.mic_none_rounded, color: _muted, size: 27)
-            : ClipOval(child: _avatarByIdentity[p.identity] != null
-              ? Image.network(_avatarByIdentity[p.identity]!, fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, color: Colors.white, size: 27))
-              : const Icon(Icons.person_rounded, color: Colors.white, size: 27))),
+            : GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => showMemberMiniProfile(p),
+                child: ClipOval(child: _avatarByIdentity[p.identity] != null
+                  ? Image.network(_avatarByIdentity[p.identity]!, fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, color: Colors.white, size: 27))
+                  : const Icon(Icons.person_rounded, color: Colors.white, size: 27)))),
         if (occupied && (!canSpeak || (mine && !micOn)))
           Positioned(right: 1, bottom: 1, child: Container(width: 21, height: 21,
             decoration: BoxDecoration(color: const Color(0xFF28152F), shape: BoxShape.circle,
@@ -1876,6 +1881,55 @@ class _RoomScreenState extends State<RoomScreen> {
           )),
         ]),
       )),
+    );
+  }
+
+  Future<void> showMemberMiniProfile(dynamic member) async {
+    final identity = member.identity.toString();
+    final name = member.name?.toString().trim().isNotEmpty == true
+        ? member.name.toString().trim() : 'عضو';
+    final avatarUrl = _avatarByIdentity[identity];
+    final ImageProvider? avatar = avatarUrl != null && avatarUrl.isNotEmpty
+        ? NetworkImage(avatarUrl) : null;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => FractionallySizedBox(
+        heightFactor: .82,
+        child: ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+          child: ProfileMiniCard(
+            name: name,
+            uid: identity,
+            avatar: avatar,
+            backgroundColor: _panel,
+            bottomActions: MemberUserActionRow(
+              visible: true,
+              onChat: () {
+                Navigator.pop(sheetContext);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('المحادثة الخاصة هتتربط في مرحلة دمج الرسائل الخاصة.')));
+              },
+              onFollow: () {
+                Navigator.pop(sheetContext);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('ميزة المتابعة محتاجة ربط نظام الأصدقاء.')));
+              },
+              onRemind: () {
+                Navigator.pop(sheetContext);
+                _commentController.text = '@$name ';
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('تم تجهيز المنشن في مربع رسالة الغرفة.')));
+              },
+              onGift: () {
+                Navigator.pop(sheetContext);
+                _showGiftPicker();
+              },
+            ),
+          ),
+        ),
+      ),
     );
   }
 
