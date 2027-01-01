@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   release:
@@ -57,6 +57,7 @@ jobs:
         run: |
           mkdir -p android/app/src/main/kotlin/com/semsemachat/semo_room
           cp native/MainActivity.kt android/app/src/main/kotlin/com/semsemachat/semo_room/MainActivity.kt
+          cp native/AppUpdateController.kt android/app/src/main/kotlin/com/semsemachat/semo_room/AppUpdateController.kt
           cp native/RoomBubbleService.kt android/app/src/main/kotlin/com/semsemachat/semo_room/RoomBubbleService.kt
 
       - name: Install background room audio service
@@ -71,6 +72,7 @@ jobs:
               '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
               '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />',
               '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+              '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
           ]
           for permission in permissions:
               name = permission.split('"')[1]
@@ -236,3 +238,54 @@ jobs:
           path: flutter_room/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Read app version
+        id: app_version
+        run: |
+          VERSION="$(sed -n 's/^version: *//p' pubspec.yaml | head -1)"
+          VERSION_NAME="${VERSION%%+*}"
+          VERSION_CODE="${VERSION##*+}"
+          if [ -z "$VERSION_NAME" ] || [ -z "$VERSION_CODE" ] || [ "$VERSION_CODE" = "$VERSION" ]; then
+            echo "Could not read Flutter version from pubspec.yaml: $VERSION"
+            exit 1
+          fi
+          echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "tag=${VERSION_NAME//./-}-$VERSION_CODE" >> "$GITHUB_OUTPUT"
+
+      - name: Publish signed APK for in-app updates
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: semo-${{ steps.app_version.outputs.tag }}
+          name: SeMo Chat ${{ steps.app_version.outputs.name }}
+          body: "تحديث SeMo Chat ${{ steps.app_version.outputs.name }}"
+          files: flutter_room/build/app/outputs/flutter-apk/app-release.apk#SeMo-Chat.apk
+          make_latest: true
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update in-app update manifest
+        env:
+          VERSION_NAME: ${{ steps.app_version.outputs.name }}
+          VERSION_CODE: ${{ steps.app_version.outputs.code }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          data = {
+              "versionCode": int(os.environ["VERSION_CODE"]),
+              "versionName": os.environ["VERSION_NAME"],
+              "apkUrl": "https://github.com/devmedo58-rgb/SEMSEM/releases/latest/download/SeMo-Chat.apk",
+              "releaseNotes": "إصدار جديد من SeMo Chat مع تحسينات وإصلاحات."
+          }
+          with open("update.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, ensure_ascii=False, indent=2)
+              f.write("\\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update SeMo Chat in-app update manifest"
+            git push origin HEAD:flutter-full-integration
+          fi
