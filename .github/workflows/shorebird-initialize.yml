@@ -1,12 +1,6 @@
 name: Initialize SeMo Chat with Shorebird
 
 on:
-  push:
-    branches:
-      - flutter-full-integration
-    paths:
-      - ".github/workflows/shorebird-initialize.yml"
-      - "flutter_room/pubspec.yaml"
   workflow_dispatch:
 
 permissions:
@@ -27,97 +21,45 @@ jobs:
         with:
           ref: flutter-full-integration
           fetch-depth: 0
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
-
-      - name: Set up Flutter for Android platform generation
+      - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
       - name: Generate missing Android platform files if needed
         run: |
           if [ ! -f android/gradlew ]; then
             flutter create --platforms=android --org com.semsemachat --project-name semo_room .
           fi
-
       - name: Restore native Google sign-in activity
         run: |
           mkdir -p android/app/src/main/kotlin/com/semsemachat/semo_room
           cp native/MainActivity.kt android/app/src/main/kotlin/com/semsemachat/semo_room/MainActivity.kt
-
-      - name: Configure native Google sign-in dependencies
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          candidates = list(Path("android/app").glob("build.gradle*"))
-          if not candidates:
-              raise SystemExit("Android app Gradle file not found")
-          path = next((p for p in candidates if p.name in ("build.gradle.kts", "build.gradle")), candidates[0])
-          content = path.read_text()
-          coordinates = [
-              "androidx.credentials:credentials:1.6.0",
-              "androidx.credentials:credentials-play-services-auth:1.6.0",
-              "com.google.android.libraries.identity.googleid:googleid:1.1.1",
-              "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0",
-          ]
-          if path.suffix == ".kts":
-              lines = [f'    implementation("{item}")' for item in coordinates]
-          else:
-              lines = [f"    implementation '{item}'" for item in coordinates]
-          missing = [line for item, line in zip(coordinates, lines) if item not in content]
-          if missing:
-              marker = "dependencies {"
-              if marker in content:
-                  pos = content.index(marker) + len(marker)
-                  content = content[:pos] + "\n" + "\n".join(missing) + content[pos:]
-              else:
-                  content = content.rstrip() + "\n\ndependencies {\n" + "\n".join(missing) + "\n}\n"
-              path.write_text(content)
-          print(f"Configured Google sign-in dependencies in {path}")
-          PY
-
       - name: Resolve Flutter packages
         run: flutter pub get
-
       - name: Set up Shorebird
         uses: shorebirdtech/setup-shorebird@v1
         with:
           cache: true
-
-      - name: Initialize Shorebird app
+      - name: Initialize Shorebird app if needed
         run: |
           if [ ! -f shorebird.yaml ]; then
             shorebird init --display-name "SeMo Chat"
           else
-            echo "shorebird.yaml already exists; keeping the existing app ID."
+            echo "Existing Shorebird app configuration found."
           fi
-
       - name: Commit Shorebird configuration
         working-directory: .
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add flutter_room/shorebird.yaml flutter_room/pubspec.yaml
+          git add flutter_room/shorebird.yaml
           if ! git diff --cached --quiet; then
-            git commit -m "Initialize Shorebird code push"
+            git commit -m "Initialize Shorebird app configuration"
             git push origin HEAD:flutter-full-integration
-          else
-            echo "No Shorebird configuration changes to commit."
           fi
-
-      - name: Create first Shorebird Android release
-        run: shorebird release android --artifact apk
-
-      - name: Upload Shorebird release APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: SeMo-Chat-Shorebird-Initial-APK
-          path: flutter_room/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-          retention-days: 14
