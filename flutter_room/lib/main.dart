@@ -7,12 +7,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:livekit_client/livekit_client.dart' hide ConnectionState;
 import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import 'widgets/profile_mini_card.dart';
 import 'widgets/member_user_action_row.dart';
 
 const _supabaseUrl = 'https://phjqluxvybldyfeqekaw.supabase.co';
 const _supabaseKey = 'sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK';
-const _roomId = 'semsema-lobby';
 const _bg = Color(0xFF100B20), _panel = Color(0xFF211638);
 const _purple = Color(0xFF9B63FF), _pink = Color(0xFFE45CB5), _muted = Color(0xFFB9A9D0);
 
@@ -29,7 +29,7 @@ class SeMoApp extends StatelessWidget {
     debugShowCheckedModeBanner: false, title: 'SeMo Chat',
     theme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: _bg,
       colorScheme: ColorScheme.fromSeed(seedColor: _purple, brightness: Brightness.dark), useMaterial3: true),
-    home: const BannerSplashScreen());
+    home: const HomeWebViewScreen());
 }
 class BannerSplashScreen extends StatefulWidget {
   const BannerSplashScreen({super.key});
@@ -138,6 +138,172 @@ class _BannerSplashScreenState extends State<BannerSplashScreen> {
       )),
     ]),
   );
+}
+
+
+class HomeWebViewScreen extends StatefulWidget {
+  const HomeWebViewScreen({super.key});
+
+  @override
+  State<HomeWebViewScreen> createState() => _HomeWebViewScreenState();
+}
+
+class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
+  late final WebViewController _controller;
+  bool _loading = true;
+  bool _openingRoom = false;
+  String? _pageError;
+
+  static const String _homeUrl = 'https://devmedo58-rgb.github.io/SEMSEM/';
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..addJavaScriptChannel('SeMoBridge',
+          onMessageReceived: _handleBridgeMessage)
+      ..setNavigationDelegate(NavigationDelegate(
+        onPageStarted: (_) {
+          if (mounted) setState(() { _loading = true; _pageError = null; });
+        },
+        onPageFinished: (_) async {
+          if (mounted) setState(() => _loading = false);
+          await _installRoomBridge();
+        },
+        onWebResourceError: (error) {
+          if (error.isForMainFrame == true && mounted) {
+            setState(() { _loading = false; _pageError = error.description; });
+          }
+        },
+      ))
+      ..loadRequest(Uri.parse(_homeUrl));
+  }
+
+  Future<void> _installRoomBridge() async {
+    const script = r"""
+      (function () {
+        if (window.__semoNativeRoomBridgeInstalled) return;
+        if (typeof window.openRoom !== 'function') return;
+        const originalOpenRoom = window.openRoom;
+        window.openRoom = function (roomName) {
+          const roomId = String(roomName || '').trim();
+          if (!roomId) return;
+          (async function () {
+            try {
+              const result = await supabaseClient.auth.getSession();
+              if (result.error) throw result.error;
+              const session = result.data && result.data.session;
+              if (session && session.refresh_token && window.SeMoBridge) {
+                window.SeMoBridge.postMessage(JSON.stringify({
+                  type: 'openRoom',
+                  roomId: roomId,
+                  refreshToken: session.refresh_token
+                }));
+                return;
+              }
+            } catch (error) {
+              console.warn('Native room bridge could not read the login session', error);
+            }
+            originalOpenRoom.call(window, roomId);
+          })();
+        };
+        window.__semoNativeRoomBridgeInstalled = true;
+      })();
+    """;
+    try {
+      await _controller.runJavaScript(script);
+    } catch (_) {}
+  }
+
+  Future<void> _handleBridgeMessage(JavaScriptMessage message) async {
+    if (_openingRoom) return;
+    try {
+      final payload = jsonDecode(message.message);
+      if (payload is! Map || payload['type'] != 'openRoom') return;
+      final roomId = payload['roomId']?.toString().trim() ?? '';
+      final refreshToken = payload['refreshToken']?.toString() ?? '';
+      if (roomId.isEmpty || refreshToken.isEmpty) return;
+      setState(() { _openingRoom = true; _pageError = null; });
+      await Supabase.instance.client.auth.setSession(refreshToken);
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => RoomScreen(roomId: roomId),
+      ));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر فتح الغرفة: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _openingRoom = false);
+    }
+  }
+
+  Future<void> _reload() async {
+    setState(() { _loading = true; _pageError = null; });
+    await _controller.reload();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _bg,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            WebViewWidget(controller: _controller),
+            if (_loading)
+              const Align(
+                alignment: Alignment.topCenter,
+                child: LinearProgressIndicator(
+                  minHeight: 2,
+                  color: _purple,
+                  backgroundColor: _panel,
+                ),
+              ),
+            if (_openingRoom)
+              Container(
+                color: Colors.black.withOpacity(.42),
+                alignment: Alignment.center,
+                child: const CircularProgressIndicator(color: _purple),
+              ),
+            if (_pageError != null)
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: _panel,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: _purple.withOpacity(.5)),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.wifi_off_rounded, size: 42, color: _pink),
+                      const SizedBox(height: 12),
+                      const Text('تعذر تحميل الصفحة الرئيسية',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 8),
+                      Text(_pageError!, textAlign: TextAlign.center,
+                          style: const TextStyle(color: _muted, fontSize: 12)),
+                      const SizedBox(height: 14),
+                      FilledButton.icon(
+                        onPressed: _reload,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('إعادة المحاولة'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class GiftVideoOverlay extends StatefulWidget {
@@ -903,11 +1069,13 @@ class PartyRoomCard extends StatelessWidget {
 }
 
 class RoomScreen extends StatefulWidget {
-  const RoomScreen({super.key});
+  const RoomScreen({super.key, this.roomId = 'semsema-lobby'});
+  final String roomId;
   @override
   State<RoomScreen> createState() => _RoomScreenState();
 }
 class _RoomScreenState extends State<RoomScreen> {
+  String get _roomId => widget.roomId;
   final TextEditingController _commentController = TextEditingController();
   final List<Map<String, dynamic>> _roomMessages = [];
   final Map<String, String> _avatarByIdentity = {};
@@ -1783,7 +1951,10 @@ class _RoomScreenState extends State<RoomScreen> {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ الاسم: $e')));
     }
   }
-  Future<void> leave() async => Supabase.instance.client.auth.signOut();
+  Future<void> leave() async {
+    try { await room?.disconnect(); } catch (_) {}
+    if (mounted) Navigator.of(context).pop();
+  }
   Widget seat(int i) {
     final list = seatParticipants, p = i < list.length ? list[i] : null;
     final mine = p != null && room?.localParticipant?.identity == p.identity;
