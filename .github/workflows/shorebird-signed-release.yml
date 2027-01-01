@@ -259,7 +259,7 @@ jobs:
           tag_name: semo-${{ steps.app_version.outputs.tag }}
           name: SeMo Chat ${{ steps.app_version.outputs.name }}
           body: "تحديث SeMo Chat ${{ steps.app_version.outputs.name }}"
-          files: flutter_room/build/app/outputs/flutter-apk/app-release.apk#SeMo-Chat.apk
+          files: flutter_room/build/app/outputs/flutter-apk/app-release.apk
           make_latest: true
           fail_on_unmatched_files: true
         env:
@@ -275,7 +275,7 @@ jobs:
           data = {
               "versionCode": int(os.environ["VERSION_CODE"]),
               "versionName": os.environ["VERSION_NAME"],
-              "apkUrl": "https://github.com/devmedo58-rgb/SEMSEM/releases/latest/download/SeMo-Chat.apk",
+              "apkUrl": "https://github.com/devmedo58-rgb/SEMSEM/releases/latest/download/app-release.apk",
               "releaseNotes": "إصدار جديد من SeMo Chat مع تحسينات وإصلاحات."
           }
           with open("update.json", "w", encoding="utf-8") as f:
