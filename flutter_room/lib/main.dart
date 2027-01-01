@@ -1090,6 +1090,7 @@ class _RoomScreenState extends State<RoomScreen> {
   bool connecting = true, connected = false, micAllowed = false, micOn = false, micBusy = false, locked = false, isManager = false, micOpenForAll = false;
   int seatCount = 20;
   String? _myPublicId, _roomOwnerId, _roomBackgroundUrl;
+  String? _roomOwnerName, _roomOwnerPublicId, _roomOwnerAvatarUrl;
   final Map<String, int> _seatByIdentity = {};
   final Map<String, String> _seatStatusByIdentity = {};
   String title = '𝑺𝒆𝑴𝒐 Management', description = 'غرفة صوتية عالمية';
@@ -1264,6 +1265,20 @@ class _RoomScreenState extends State<RoomScreen> {
       if (userId != null) {
         final profile = await client.from('profiles').select('public_id').eq('id', userId).maybeSingle();
         _myPublicId = profile?['public_id']?.toString();
+      }
+      final ownerId = _roomOwnerId;
+      if (ownerId != null && ownerId.isNotEmpty) {
+        final results = await Future.wait([
+          client.from('profiles').select('public_id').eq('id', ownerId).maybeSingle(),
+          client.from('semsema_public_profiles').select('display_name,avatar_url').eq('id', ownerId).maybeSingle(),
+        ]);
+        final ownerBasic = results[0] as Map<String, dynamic>?;
+        final ownerPublic = results[1] as Map<String, dynamic>?;
+        if (mounted) setState(() {
+          _roomOwnerPublicId = ownerBasic?['public_id']?.toString();
+          _roomOwnerName = ownerPublic?['display_name']?.toString();
+          _roomOwnerAvatarUrl = ownerPublic?['avatar_url']?.toString();
+        });
       }
       await _loadRoomBackground();
     } catch (_) {}
@@ -1816,8 +1831,10 @@ class _RoomScreenState extends State<RoomScreen> {
     try {
       if (micAllowed || isManager || micOpenForAll || hasSavedMicApproval) {
         await _callMicControl({'action': 'move_seat', 'seatNumber': seatNumber,
+          'targetIdentity': myIdentity,
           'displayName': room?.localParticipant?.name ?? ''});
         if (mounted) setState(() => micAllowed = true);
+        await Future<void>.delayed(const Duration(milliseconds: 250));
         await _loadSeatLayout();
         if (!micOn) await toggleMic();
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -1904,7 +1921,7 @@ class _RoomScreenState extends State<RoomScreen> {
   Widget setting(String label, String value) => Padding(padding: const EdgeInsets.symmetric(vertical: 5),
     child: Row(children: [Expanded(child: Text(value, textAlign: TextAlign.left)), const SizedBox(width: 10), Text(label, style: const TextStyle(color: _muted))]));
   void showSettings() => showDialog<void>(context: context, builder: (ctx) => AlertDialog(
-    backgroundColor: _panel, title: const Text('إعدادات الغرفة من Supabase'),
+    backgroundColor: _panel, title: const Text('إعدادات الغرفة'),
     content: Column(mainAxisSize: MainAxisSize.min, children: [
       setting('اسم الغرفة', title), setting('الوصف', description), setting('عدد المايكات', '$seatCount'), setting('الحالة', locked ? 'مقفولة' : 'مفتوحة')]),
     actions: [
@@ -2055,6 +2072,37 @@ class _RoomScreenState extends State<RoomScreen> {
     );
   }
 
+  Future<void> showOwnerMiniProfile() async {
+    final name = (_roomOwnerName?.trim().isNotEmpty == true)
+        ? _roomOwnerName!.trim() : 'صاحب الغرفة';
+    final avatar = (_roomOwnerAvatarUrl?.trim().isNotEmpty == true)
+        ? NetworkImage(_roomOwnerAvatarUrl!) as ImageProvider : null;
+    await showModalBottomSheet<void>(
+      context: context, isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => FractionallySizedBox(
+        heightFactor: .72,
+        child: ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+          child: ProfileMiniCard(
+            name: name,
+            uid: _roomOwnerPublicId == null ? 'ID: —' : 'ID: $_roomOwnerPublicId',
+            avatar: avatar,
+            roleLabel: 'صاحب الغرفة',
+            backgroundColor: _panel,
+            bottomActions: MemberUserActionRow(
+              visible: true,
+              onChat: () => Navigator.pop(sheetContext),
+              onFollow: () => Navigator.pop(sheetContext),
+              onRemind: () => Navigator.pop(sheetContext),
+              onGift: () { Navigator.pop(sheetContext); _showGiftPicker(); },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> showMemberMiniProfile(dynamic member) async {
     final identity = member.identity.toString();
     final name = member.name?.toString().trim().isNotEmpty == true
@@ -2075,7 +2123,10 @@ class _RoomScreenState extends State<RoomScreen> {
             uid: identity,
             avatar: avatar,
             backgroundColor: _panel,
-            bottomActions: MemberUserActionRow(
+            bottomActions: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                MemberUserActionRow(
               visible: true,
               onChat: () {
                 Navigator.pop(sheetContext);
@@ -2097,6 +2148,28 @@ class _RoomScreenState extends State<RoomScreen> {
                 Navigator.pop(sheetContext);
                 _showGiftPicker();
               },
+                ),
+                if (identity == room?.localParticipant?.identity &&
+                    _seatByIdentity.containsKey(identity))
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(sheetContext);
+                          _leaveMicSeat();
+                        },
+                        icon: const Icon(Icons.person_remove_alt_1_rounded),
+                        label: const Text('Down — النزول من المايك'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Color(0xFF9B63FF)),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -2252,7 +2325,9 @@ class _RoomScreenState extends State<RoomScreen> {
           SafeArea(child: Column(children: [
             Padding(padding: const EdgeInsets.fromLTRB(10, 7, 10, 4),
               child: Row(children: [
-                Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+                GestureDetector(
+                  onTap: showOwnerMiniProfile,
+                  child: Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
                   decoration: BoxDecoration(color: Colors.white.withOpacity(.10), borderRadius: BorderRadius.circular(24)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     const CircleAvatar(radius: 15, backgroundColor: Color(0xFF493263),
@@ -2264,6 +2339,7 @@ class _RoomScreenState extends State<RoomScreen> {
                         style: const TextStyle(fontSize: 8, color: _muted)),
                     ]),
                   ])),
+                ),
                 const SizedBox(width: 7),
                 Expanded(child: SizedBox(height: 42, child: participants.isEmpty
                   ? const Align(alignment: Alignment.centerLeft, child: Text('لا يوجد مشاهدون بعد',
@@ -2301,18 +2377,12 @@ class _RoomScreenState extends State<RoomScreen> {
               child: Text(error!, maxLines: 2, textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.redAccent, fontSize: 11))),
             const SizedBox(height: 8),
-            Expanded(child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 8),
+            Expanded(child: GridView.builder(
               padding: const EdgeInsets.fromLTRB(7, 10, 7, 8),
-              decoration: BoxDecoration(color: const Color(0x441B112D),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0x334F3470))),
-              child: GridView.builder(
-                itemCount: seatCount,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 4, mainAxisSpacing: 7, crossAxisSpacing: 4, childAspectRatio: .88),
-                itemBuilder: (ctx, i) => Center(child: seat(i)),
-              ),
+              itemCount: seatCount,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 4, mainAxisSpacing: 7, crossAxisSpacing: 4, childAspectRatio: .88),
+              itemBuilder: (ctx, i) => Center(child: seat(i)),
             )),
             SizedBox(height: 90, child: ListView.builder(
               reverse: true, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
