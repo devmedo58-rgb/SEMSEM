@@ -49,12 +49,14 @@ jobs:
         run: |
           mkdir -p android/app/src/main/kotlin/com/semsemachat/semo_room
           cp native/MainActivity.kt android/app/src/main/kotlin/com/semsemachat/semo_room/MainActivity.kt
+          cp native/RoomBubbleService.kt android/app/src/main/kotlin/com/semsemachat/semo_room/RoomBubbleService.kt
 
       - name: Install background room audio service
         shell: bash
         run: |
           mkdir -p android/app/src/main/kotlin/com/semsemachat/semo_room
           cp native/RoomAudioService.kt android/app/src/main/kotlin/com/semsemachat/semo_room/RoomAudioService.kt
+          cp native/RoomBubbleService.kt android/app/src/main/kotlin/com/semsemachat/semo_room/RoomBubbleService.kt
           python3 - <<'PY'
           from pathlib import Path
           path = Path("android/app/src/main/AndroidManifest.xml")
@@ -63,6 +65,7 @@ jobs:
               '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
               '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />',
               '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+              '    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />',
           ]
           for permission in permissions:
               name = permission.split('"')[1]
@@ -76,6 +79,12 @@ jobs:
           '''
           if 'android:name=".RoomAudioService"' not in source:
               source = source.replace('        <meta-data android:name="flutterEmbedding"', service + '        <meta-data android:name="flutterEmbedding"', 1)
+          bubble_service = '''        <service
+                      android:name=".RoomBubbleService"
+                      android:exported="false" />
+          '''
+          if 'android:name=".RoomBubbleService"' not in source:
+              source = source.replace('        <meta-data android:name="flutterEmbedding"', bubble_service + '        <meta-data android:name="flutterEmbedding"', 1)
           path.write_text(source)
           PY
 
