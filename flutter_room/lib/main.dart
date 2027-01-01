@@ -243,18 +243,10 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
       await _controller.runJavaScript(r"""
         (async function () {
           try {
-            if (!window.supabaseClient) {
-              throw new Error('خدمة الحسابات غير متاحة حالياً. حدّث الصفحة وحاول مرة أخرى.');
+            if (typeof window.startSeMoGoogleOAuth !== 'function') {
+              throw new Error('تعذر تحميل تسجيل Google. حدّث الصفحة وحاول مرة أخرى.');
             }
-            const redirectTo = window.location.origin + window.location.pathname;
-            const { error } = await window.supabaseClient.auth.signInWithOAuth({
-              provider: 'google',
-              options: {
-                redirectTo: redirectTo,
-                queryParams: { prompt: 'select_account' }
-              }
-            });
-            if (error) throw error;
+            await window.startSeMoGoogleOAuth();
           } catch (error) {
             const status = document.getElementById('authStatus');
             if (status) status.textContent = 'تعذر تسجيل الدخول باستخدام Google: ' + (error.message || 'حاول مرة أخرى.');
