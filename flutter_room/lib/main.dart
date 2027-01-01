@@ -1172,6 +1172,7 @@ class _RoomScreenState extends State<RoomScreen> {
   void Function()? events;
   bool connecting = true, connected = false, micAllowed = false, micOn = false, micBusy = false, locked = false, isManager = false, micOpenForAll = false;
   bool _hideEntranceEffects = false, _hideGiftEffects = false;
+  bool _takeInProgress = false;
   int seatCount = 20;
   String? _myPublicId, _roomOwnerId, _roomBackgroundUrl;
   String? _roomOwnerName, _roomOwnerPublicId, _roomOwnerAvatarUrl;
@@ -1506,11 +1507,11 @@ class _RoomScreenState extends State<RoomScreen> {
       {'name': 'تاج', 'price': 50, 'icon': Icons.workspace_premium_rounded, 'category': 'Fire'},
       {'name': 'نجمة', 'price': 100, 'icon': Icons.star_rounded, 'category': 'Lucky'},
       {'name': 'ماسة', 'price': 500000, 'icon': Icons.diamond_rounded, 'category': 'Country'},
-      {'name': 'SEMO', 'price': 50000, 'icon': Icons.local_fire_department_rounded, 'category': 'World'},
-      {'name': 'GIRL', 'price': 30000, 'icon': Icons.auto_awesome_rounded, 'category': 'World'},
-      {'name': 'girl2', 'price': 30000, 'icon': Icons.favorite_border_rounded, 'category': 'World'},
-      {'name': 'Galaxy', 'price': 30000, 'icon': Icons.public_rounded, 'category': 'World'},
-      {'name': 'Tiger', 'price': 30000, 'icon': Icons.pets_rounded, 'category': 'World'},
+      {'name': 'SEMO', 'price': 50000, 'icon': Icons.local_fire_department_rounded, 'category': 'Fire'},
+      {'name': 'GIRL', 'price': 30000, 'icon': Icons.auto_awesome_rounded, 'category': 'Fire'},
+      {'name': 'girl2', 'price': 30000, 'icon': Icons.favorite_border_rounded, 'category': 'Fire'},
+      {'name': 'Galaxy', 'price': 30000, 'icon': Icons.public_rounded, 'category': 'Fire'},
+      {'name': 'Tiger', 'price': 30000, 'icon': Icons.pets_rounded, 'category': 'Fire'},
     ];
 
     var selectedCategory = 'Fire';
@@ -1944,12 +1945,14 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> _takeMicAtSeat(int seatNumber) async {
-    if (!connected || micBusy || room?.localParticipant == null) return;
+    if (!connected || micBusy || _takeInProgress || room?.localParticipant == null) return;
+    _takeInProgress = true;
     final local = room!.localParticipant!;
     final myIdentity = local.identity;
     final hasSavedMicApproval = _seatStatusByIdentity[myIdentity] == 'approved';
     try {
-      if (micAllowed || isManager || micOpenForAll || hasSavedMicApproval) {
+      final isRoomOwner = myIdentity == _roomOwnerId;
+      if (micAllowed || isManager || micOpenForAll || hasSavedMicApproval || isRoomOwner) {
         // The server persists the new seat before LiveKit and the room UI finish
         // propagating the participant update. Do not show success after a fixed
         // 250ms delay: wait until the authoritative seat layout confirms it.
@@ -2000,6 +2003,8 @@ class _RoomScreenState extends State<RoomScreen> {
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('تعذر تنفيذ Take: $e')));
+    } finally {
+      _takeInProgress = false;
     }
   }
 
@@ -2204,6 +2209,7 @@ class _RoomScreenState extends State<RoomScreen> {
 
   Future<void> leave() async {
     RoomScreen.roomMinimized = false;
+    try { await const MethodChannel('semo/room_bubble').invokeMethod<void>('hide'); } catch (_) {}
     try {
       await const MethodChannel('semo/room_audio').invokeMethod<bool>('stop');
     } catch (_) {}
