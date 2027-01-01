@@ -142,7 +142,8 @@ class _BannerSplashScreenState extends State<BannerSplashScreen> {
 
 
 class HomeWebViewScreen extends StatefulWidget {
-  const HomeWebViewScreen({super.key});
+  const HomeWebViewScreen({super.key, this.openGameCenter = false});
+  final bool openGameCenter;
 
   @override
   State<HomeWebViewScreen> createState() => _HomeWebViewScreenState();
@@ -151,6 +152,7 @@ class HomeWebViewScreen extends StatefulWidget {
 class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
   late final WebViewController _controller;
   bool _loading = true;
+  bool _gameCenterOpened = false;
   bool _openingRoom = false;
   String? _pageError;
 
@@ -172,6 +174,10 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
         onPageFinished: (_) async {
           if (mounted) setState(() => _loading = false);
           await _installRoomBridge();
+          if (widget.openGameCenter && !_gameCenterOpened) {
+            _gameCenterOpened = true;
+            try { await _controller.runJavaScript("document.querySelectorAll('.tab-view').forEach((el) => el.hidden = el.id !== 'gameView'); document.getElementById('gameView')?.scrollIntoView();"); } catch (_) {}
+          }
         },
         onWebResourceError: (error) {
           if (error.isForMainFrame == true && mounted) {
@@ -322,6 +328,12 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
                 alignment: Alignment.center,
                 child: const CircularProgressIndicator(color: _purple),
               ),
+            if (RoomScreen.roomMinimized)
+              Positioned(right: 14, bottom: 18, child: FloatingActionButton.small(
+                heroTag: 'semo-room-return', backgroundColor: _purple,
+                onPressed: () { RoomScreen.roomMinimized = false; Navigator.of(context).pop(); },
+                child: const Icon(Icons.graphic_eq_rounded, color: Colors.white),
+              )),
             if (_pageError != null)
               Center(
                 child: Container(
@@ -1123,6 +1135,7 @@ class PartyRoomCard extends StatelessWidget {
 
 class RoomScreen extends StatefulWidget {
   const RoomScreen({super.key, this.roomId = 'semsema-lobby'});
+  static bool roomMinimized = false;
   final String roomId;
   @override
   State<RoomScreen> createState() => _RoomScreenState();
@@ -2045,8 +2058,9 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   void _openGameCenter() {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-      content: Text('مركز الألعاب لم يتم ربط واجهته داخل Flutter بعد؛ لم أفتح شاشة وهمية.')));
+    RoomScreen.roomMinimized = true;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => const HomeWebViewScreen(openGameCenter: true)));
   }
 
   Future<void> _showVisualEffectOptions() async {
@@ -2125,12 +2139,15 @@ class _RoomScreenState extends State<RoomScreen> {
       ])));
     if (choice == 'leave') await leave();
     if (choice == 'minimize' && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('التصغير العائم مع إبقاء الصوت يحتاج تعديل دورة حياة التطبيق؛ لم نغلق الغرفة.')));
+      RoomScreen.roomMinimized = true;
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => const HomeWebViewScreen()));
+      if (mounted) setState(() {});
     }
   }
 
   Future<void> leave() async {
+    RoomScreen.roomMinimized = false;
     try { await room?.disconnect(); } catch (_) {}
     if (mounted) Navigator.of(context).pop();
   }
