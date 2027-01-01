@@ -1,6 +1,6 @@
 {
-  "versionCode": 15,
-  "versionName": "0.1.14",
+  "versionCode": 16,
+  "versionName": "0.1.15",
   "apkUrl": "https://github.com/devmedo58-rgb/SEMSEM/releases/latest/download/app-release.apk",
-  "releaseNotes": "تحديث SeMo Chat 0.1.14. تحسينات وإصلاحات."
+  "releaseNotes": "تحديث SeMo Chat 0.1.15. إصلاح مشكلة تثبيت APK وتحسينات."
 }
