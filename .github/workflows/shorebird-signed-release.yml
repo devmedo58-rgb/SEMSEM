@@ -86,75 +86,75 @@ jobs:
           missing = [line for item, line in zip(coordinates, lines) if item not in content]
           if missing:
               pos = content.index("dependencies {") + len("dependencies {")
-              content = content[:pos] + "\\n" + "\\n".join(missing) + content[pos:]
+              content = content[:pos] + "\n" + "\n".join(missing) + content[pos:]
 
           key_bytes = base64.b64decode(os.environ["ANDROID_KEYSTORE_BASE64"], validate=True)
           Path("android/app/semo-upload-key.jks").write_bytes(key_bytes)
           Path("android/key.properties").write_text(
-              "storePassword=" + os.environ["ANDROID_KEYSTORE_PASSWORD"] + "\\n" +
-              "keyPassword=" + os.environ["ANDROID_KEY_PASSWORD"] + "\\n" +
-              "keyAlias=" + os.environ["ANDROID_KEY_ALIAS"] + "\\n" +
-              "storeFile=app/semo-upload-key.jks\\n"
+              "storePassword=" + os.environ["ANDROID_KEYSTORE_PASSWORD"] + "\n" +
+              "keyPassword=" + os.environ["ANDROID_KEY_PASSWORD"] + "\n" +
+              "keyAlias=" + os.environ["ANDROID_KEY_ALIAS"] + "\n" +
+              "storeFile=app/semo-upload-key.jks\n"
           )
 
           if path.suffix == ".kts":
-              imports = "import java.io.FileInputStream\\nimport java.util.Properties\\n"
+              imports = "import java.io.FileInputStream\nimport java.util.Properties\n"
               if "import java.util.Properties" not in content:
                   content = imports + content
               loader = (
-                  "val keystoreProperties = Properties()\\n"
-                  "val keystorePropertiesFile = rootProject.file(\\"key.properties\\")\\n"
-                  "if (keystorePropertiesFile.exists()) {\\n"
-                  "    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }\\n"
-                  "}\\n\\n"
+                  "val keystoreProperties = Properties()\n"
+                  "val keystorePropertiesFile = rootProject.file(\"key.properties\")\n"
+                  "if (keystorePropertiesFile.exists()) {\n"
+                  "    FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }\n"
+                  "}\n\n"
               )
               if "val keystoreProperties = Properties()" not in content:
                   content = loader + content
               signing = (
-                  "    signingConfigs {\\n"
-                  "        create(\\"release\\") {\\n"
-                  "            keyAlias = keystoreProperties[\\"keyAlias\\"] as String\\n"
-                  "            keyPassword = keystoreProperties[\\"keyPassword\\"] as String\\n"
-                  "            storeFile = file(keystoreProperties[\\"storeFile\\"] as String)\\n"
-                  "            storePassword = keystoreProperties[\\"storePassword\\"] as String\\n"
-                  "        }\\n"
-                  "    }\\n"
+                  "    signingConfigs {\n"
+                  "        create(\"release\") {\n"
+                  "            keyAlias = keystoreProperties[\"keyAlias\"] as String\n"
+                  "            keyPassword = keystoreProperties[\"keyPassword\"] as String\n"
+                  "            storeFile = file(keystoreProperties[\"storeFile\"] as String)\n"
+                  "            storePassword = keystoreProperties[\"storePassword\"] as String\n"
+                  "        }\n"
+                  "    }\n"
               )
-              if "create(\\"release\\")" not in content:
-                  content = re.sub(r"(android\\s*\\{)", r"\\1\\n" + signing, content, count=1)
+              if "create(\"release\")" not in content:
+                  content = re.sub(r"(android\s*\{)", r"\1\n" + signing, content, count=1)
               content, count = re.subn(
-                  r'(getByName\\(\\"release\\"\\)\\s*\\{[^}]*?signingConfig\\s*=\\s*)signingConfigs\\.getByName\\(\\"debug\\"\\)',
-                  r'\\1signingConfigs.getByName(\\"release\\")', content, count=1, flags=re.S
+                  r'(getByName\(\"release\"\)\s*\{[^}]*?signingConfig\s*=\s*)signingConfigs\.getByName\(\"debug\"\)',
+                  r'\1signingConfigs.getByName(\"release\")', content, count=1, flags=re.S
               )
               if count == 0:
                   content = re.sub(
-                      r'(getByName\\(\\"release\\"\\)\\s*\\{)',
-                      r'\\1\\n        signingConfig = signingConfigs.getByName(\\"release\\")',
+                      r'(getByName\(\"release\"\)\s*\{)',
+                      r'\1\n        signingConfig = signingConfigs.getByName(\"release\")',
                       content, count=1
                   )
           else:
               loader = (
-                  "def keystoreProperties = new Properties()\\n"
-                  "def keystorePropertiesFile = rootProject.file('key.properties')\\n"
-                  "if (keystorePropertiesFile.exists()) {\\n"
-                  "    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))\\n"
-                  "}\\n\\n"
+                  "def keystoreProperties = new Properties()\n"
+                  "def keystorePropertiesFile = rootProject.file('key.properties')\n"
+                  "if (keystorePropertiesFile.exists()) {\n"
+                  "    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))\n"
+                  "}\n\n"
               )
               if "def keystoreProperties = new Properties()" not in content:
                   content = loader + content
               signing = (
-                  "    signingConfigs {\\n"
-                  "        release {\\n"
-                  "            keyAlias keystoreProperties['keyAlias']\\n"
-                  "            keyPassword keystoreProperties['keyPassword']\\n"
-                  "            storeFile file(keystoreProperties['storeFile'])\\n"
-                  "            storePassword keystoreProperties['storePassword']\\n"
-                  "        }\\n"
-                  "    }\\n"
+                  "    signingConfigs {\n"
+                  "        release {\n"
+                  "            keyAlias keystoreProperties['keyAlias']\n"
+                  "            keyPassword keystoreProperties['keyPassword']\n"
+                  "            storeFile file(keystoreProperties['storeFile'])\n"
+                  "            storePassword keystoreProperties['storePassword']\n"
+                  "        }\n"
+                  "    }\n"
               )
               if "release {" not in content:
-                  content = re.sub(r"(android\\s*\\{)", r"\\1\\n" + signing, content, count=1)
-              content = re.sub(r"signingConfig\\s+signingConfigs\\.debug", "signingConfig signingConfigs.release", content)
+                  content = re.sub(r"(android\s*\{)", r"\1\n" + signing, content, count=1)
+              content = re.sub(r"signingConfig\s+signingConfigs\.debug", "signingConfig signingConfigs.release", content)
           if "signingConfigs" not in content or "semo-upload-key.jks" not in Path("android/key.properties").read_text():
               raise SystemExit("Release signing configuration was not applied")
           path.write_text(content)
