@@ -73,20 +73,22 @@ jobs:
               raise SystemExit("Android app Gradle file not found")
           path = next((p for p in candidates if p.name in ("build.gradle.kts", "build.gradle")), candidates[0])
           content = path.read_text()
+
           coordinates = [
               "androidx.credentials:credentials:1.6.0",
               "androidx.credentials:credentials-play-services-auth:1.6.0",
               "com.google.android.libraries.identity.googleid:googleid:1.1.1",
               "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0",
           ]
-          if path.suffix == ".kts":
-              lines = [f'    implementation("{item}")' for item in coordinates]
-          else:
-              lines = [f"    implementation '{item}'" for item in coordinates]
-          missing = [line for item, line in zip(coordinates, lines) if item not in content]
+          missing = [item for item in coordinates if item not in content]
           if missing:
-              pos = content.index("dependencies {") + len("dependencies {")
-              content = content[:pos] + "\n" + "\n".join(missing) + content[pos:]
+              if re.search(r"\bdependencies\s*\{", content):
+                  pos = re.search(r"\bdependencies\s*\{", content).end()
+                  lines = [f'    implementation("{item}")' if path.suffix == ".kts" else f"    implementation '{item}'" for item in missing]
+                  content = content[:pos] + "\n" + "\n".join(lines) + content[pos:]
+              else:
+                  lines = [f'    implementation("{item}")' if path.suffix == ".kts" else f"    implementation '{item}'" for item in missing]
+                  content += "\n\ndependencies {\n" + "\n".join(lines) + "\n}\n"
 
           key_bytes = base64.b64decode(os.environ["ANDROID_KEYSTORE_BASE64"], validate=True)
           Path("android/app/semo-upload-key.jks").write_bytes(key_bytes)
@@ -97,7 +99,8 @@ jobs:
               "storeFile=semo-upload-key.jks\n"
           )
 
-          if path.suffix == ".kts":
+          is_kts = path.suffix == ".kts"
+          if is_kts:
               imports = "import java.io.FileInputStream\nimport java.util.Properties\n"
               if "import java.util.Properties" not in content:
                   content = imports + content
@@ -109,10 +112,8 @@ jobs:
                   "}\n\n"
               )
               if "val keystoreProperties = Properties()" not in content:
-                  if re.search(r"plugins\s*\{[^}]*\}", content, flags=re.S):
-                      content = re.sub(r"(plugins\s*\{[^}]*\})", lambda m: m.group(1) + "\n" + loader, content, count=1, flags=re.S)
-                  else:
-                      content = loader + content
+                  m = re.search(r"plugins\s*\{[^}]*\}", content, flags=re.S)
+                  content = content[:m.end()] + "\n" + loader + content[m.end():] if m else loader + content
               signing = (
                   "    signingConfigs {\n"
                   "        create(\"release\") {\n"
@@ -123,18 +124,20 @@ jobs:
                   "        }\n"
                   "    }\n"
               )
-              if "create(\"release\")" not in content:
-                  content = re.sub(r"(android\s*\{)", r"\1\n" + signing, content, count=1)
-              content, count = re.subn(
-                  r'(getByName\(\"release\"\)\s*\{[^}]*?signingConfig\s*=\s*)signingConfigs\.getByName\(\"debug\"\)',
-                  r'\1signingConfigs.getByName("release")', content, count=1, flags=re.S
+              if 'create("release")' not in content:
+                  m = re.search(r"\bandroid\s*\{", content)
+                  if not m:
+                      raise SystemExit("Android block not found in Kotlin Gradle file")
+                  content = content[:m.end()] + "\n" + signing + content[m.end():]
+              content = re.sub(
+                  r'(signingConfig\s*=\s*)signingConfigs\.getByName\("debug"\)',
+                  r'\1signingConfigs.getByName("release")', content
               )
-              if count == 0:
-                  content = re.sub(
-                      r'(getByName\(\"release\"\)\s*\{)',
-                      r'\1\n        signingConfig = signingConfigs.getByName("release")',
-                      content, count=1
-                  )
+              if not re.search(r'buildTypes\s*\{[\s\S]*?release\s*\{[\s\S]*?signingConfig\s*=\s*signingConfigs\.getByName\("release"\)', content):
+                  m = re.search(r"buildTypes\s*\{[\s\S]*?\brelease\s*\{", content)
+                  if not m:
+                      raise SystemExit("Release build type not found in Kotlin Gradle file")
+                  content = content[:m.end()] + '\n            signingConfig = signingConfigs.getByName("release")' + content[m.end():]
           else:
               loader = (
                   "def keystoreProperties = new Properties()\n"
@@ -144,10 +147,8 @@ jobs:
                   "}\n\n"
               )
               if "def keystoreProperties = new Properties()" not in content:
-                  if re.search(r"plugins\s*\{[^}]*\}", content, flags=re.S):
-                      content = re.sub(r"(plugins\s*\{[^}]*\})", lambda m: m.group(1) + "\n" + loader, content, count=1, flags=re.S)
-                  else:
-                      content = loader + content
+                  m = re.search(r"plugins\s*\{[^}]*\}", content, flags=re.S)
+                  content = content[:m.end()] + "\n" + loader + content[m.end():] if m else loader + content
               signing = (
                   "    signingConfigs {\n"
                   "        release {\n"
@@ -158,10 +159,19 @@ jobs:
                   "        }\n"
                   "    }\n"
               )
-              if "release {" not in content:
-                  content = re.sub(r"(android\s*\{)", r"\1\n" + signing, content, count=1)
+              if "signingConfigs" not in content:
+                  m = re.search(r"\bandroid\s*\{", content)
+                  if not m:
+                      raise SystemExit("Android block not found in Groovy Gradle file")
+                  content = content[:m.end()] + "\n" + signing + content[m.end():]
               content = re.sub(r"signingConfig\s+signingConfigs\.debug", "signingConfig signingConfigs.release", content)
-          if "signingConfigs" not in content or "semo-upload-key.jks" not in Path("android/key.properties").read_text():
+              if not re.search(r"buildTypes\s*\{[\s\S]*?\brelease\s*\{[\s\S]*?signingConfig\s+signingConfigs\.release", content):
+                  m = re.search(r"buildTypes\s*\{[\s\S]*?\brelease\s*\{", content)
+                  if not m:
+                      raise SystemExit("Release build type not found in Groovy Gradle file")
+                  content = content[:m.end()] + "\n            signingConfig signingConfigs.release" + content[m.end():]
+
+          if "signingConfigs" not in content:
               raise SystemExit("Release signing configuration was not applied")
           path.write_text(content)
           print("Configured stable Android release signing and Google Credential Manager dependencies.")
