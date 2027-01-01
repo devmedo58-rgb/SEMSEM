@@ -155,12 +155,20 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
   bool _gameCenterOpened = false;
   bool _openingRoom = false;
   String? _pageError;
+  static const MethodChannel _roomBubbleChannel = MethodChannel('semo/room_bubble');
 
   static const String _homeUrl = 'https://devmedo58-rgb.github.io/SEMSEM/?semo_build=google-oauth-20270101';
 
   @override
   void initState() {
     super.initState();
+    _roomBubbleChannel.setMethodCallHandler((call) async {
+      if (call.method == 'restoreRoom' && mounted && RoomScreen.roomMinimized) {
+        RoomScreen.roomMinimized = false;
+        try { await _roomBubbleChannel.invokeMethod<void>('hide'); } catch (_) {}
+        Navigator.of(context).pop();
+      }
+    });
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..addJavaScriptChannel('SeMoBridge',
@@ -331,8 +339,15 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
             if (RoomScreen.roomMinimized)
               Positioned(right: 14, bottom: 18, child: FloatingActionButton.small(
                 heroTag: 'semo-room-return', backgroundColor: _purple,
-                onPressed: () { RoomScreen.roomMinimized = false; Navigator.of(context).pop(); },
-                child: const Icon(Icons.graphic_eq_rounded, color: Colors.white),
+                onPressed: () async {
+                  RoomScreen.roomMinimized = false;
+                  try { await _roomBubbleChannel.invokeMethod<void>('hide'); } catch (_) {}
+                  if (mounted) Navigator.of(context).pop();
+                },
+                child: ClipOval(child: RoomScreen.minimizedRoomImageUrl?.isNotEmpty == true
+                  ? Image.network(RoomScreen.minimizedRoomImageUrl!, width: 42, height: 42, fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const Icon(Icons.graphic_eq_rounded, color: Colors.white))
+                  : const Icon(Icons.graphic_eq_rounded, color: Colors.white)),
               )),
             if (_pageError != null)
               Center(
@@ -1136,6 +1151,8 @@ class PartyRoomCard extends StatelessWidget {
 class RoomScreen extends StatefulWidget {
   const RoomScreen({super.key, this.roomId = 'semsema-lobby'});
   static bool roomMinimized = false;
+  static String minimizedRoomTitle = 'SeMo Chat';
+  static String? minimizedRoomImageUrl;
   final String roomId;
   @override
   State<RoomScreen> createState() => _RoomScreenState();
@@ -2142,7 +2159,7 @@ class _RoomScreenState extends State<RoomScreen> {
       builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
         const Padding(padding: EdgeInsets.all(16), child: Text('إغلاق الغرفة', style: TextStyle(fontWeight: FontWeight.bold))),
         ListTile(leading: const Icon(Icons.picture_in_picture_alt_rounded, color: _purple),
-          title: const Text('تصغير الغرفة'), subtitle: const Text('سيتم تجهيز التصغير العائم مع استمرار الصوت في تحديث لاحق'),
+          title: const Text('تصغير الغرفة'), subtitle: const Text('ستظهر فقاعة الغرفة فوق التطبيقات الأخرى مع استمرار الصوت'),
           onTap: () => Navigator.pop(ctx, 'minimize')),
         ListTile(leading: const Icon(Icons.logout_rounded, color: Colors.redAccent),
           title: const Text('خروج من الغرفة'), onTap: () => Navigator.pop(ctx, 'leave')),
@@ -2155,7 +2172,30 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> _minimizeRoomToHome() async {
-    if (!mounted) return;
+    if (!mounted || !connected) return;
+    if (micOn) {
+      try { await const MethodChannel('semo/room_audio').invokeMethod<bool>('start'); }
+      catch (e) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تشغيل خدمة الصوت بالخلفية: $e')));
+        return;
+      }
+    }
+    RoomScreen.minimizedRoomTitle = title;
+    RoomScreen.minimizedRoomImageUrl = _roomBackgroundUrl ?? _roomOwnerAvatarUrl;
+    try {
+      final shown = await const MethodChannel('semo/room_bubble').invokeMethod<bool>('show', {
+        'roomTitle': title,
+        'imageUrl': RoomScreen.minimizedRoomImageUrl ?? '',
+      });
+      if (shown != true) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('اسمح لـ SeMo Chat بالظهور فوق التطبيقات، ثم اضغط تصغير مرة أخرى.')));
+        return;
+      }
+    } on PlatformException catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إظهار الفقاعة العائمة: ${e.message ?? e.code}')));
+      return;
+    }
     RoomScreen.roomMinimized = true;
     await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => const HomeWebViewScreen()));
@@ -2675,9 +2715,10 @@ class _RoomScreenState extends State<RoomScreen> {
                       separatorBuilder: (_, __) => const SizedBox(width: 6),
                       itemBuilder: (_, i) => CircleAvatar(radius: 16,
                         backgroundColor: const Color(0xFF493263),
-                        child: Text((participants[i].name?.toString().trim().isNotEmpty == true
-                          ? participants[i].name.toString().trim().substring(0, 1) : ''),
-                          style: const TextStyle(fontSize: 11, color: Colors.white)))))),
+                        child: participants[i].identity != null && _avatarByIdentity[participants[i].identity.toString()] != null
+                          ? ClipOval(child: Image.network(_avatarByIdentity[participants[i].identity.toString()]!, width: 32, height: 32, fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, size: 17, color: Colors.white)))
+                          : const Icon(Icons.person_rounded, size: 17, color: Colors.white))))),
                 IconButton(visualDensity: VisualDensity.compact, onPressed: _showRoomContributors,
                   tooltip: 'متصدروا إرسال العملات',
                   icon: const Icon(Icons.emoji_events_rounded, size: 20, color: Color(0xFFFFD36A))),
