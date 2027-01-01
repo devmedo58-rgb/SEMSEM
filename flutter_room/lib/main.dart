@@ -1522,14 +1522,17 @@ class _RoomScreenState extends State<RoomScreen> {
       context: context,
       backgroundColor: _panel,
       isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
-      builder: (ctx) => StatefulBuilder(builder: (ctx, setGiftState) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setGiftState) => FractionallySizedBox(
+        heightFactor: .78,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+            child: Column(
+              mainAxisSize: MainAxisSize.max,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
@@ -1592,39 +1595,54 @@ class _RoomScreenState extends State<RoomScreen> {
                 ).toList(),
               ),
               const SizedBox(height: 8),
-              if (gifts.where((gift) => gift['category'] == selectedCategory).isEmpty)
-                Padding(padding: const EdgeInsets.all(18), child: Text(
-                  selectedCategory == 'Customized' ? 'هدايا Customized هنضيفها لما تحدد محتواها.' : selectedCategory == 'VIP' ? 'هدايا VIP هتظهر هنا.' : 'مفيش هدايا في القسم ده حالياً.',
-                  textAlign: TextAlign.center, style: const TextStyle(color: _muted))),
-              if (gifts.where((gift) => gift['category'] == selectedCategory).isNotEmpty) GridView.count(
-                shrinkWrap: true,                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 3,
-                childAspectRatio: 1.2,
-                children: gifts.where((gift) => gift['category'] == selectedCategory).map((gift) {
-                  return InkWell(
-                    onTap: recipient == null ? null : () => Navigator.pop(ctx, gift),
-                    child: Card(
-                      color: const Color(0xFF302344),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            gift['icon'] as IconData,
-                            color: const Color(0xFFFFD36A),
-                            size: 25,
+              Expanded(
+                child: gifts.where((gift) => gift['category'] == selectedCategory).isEmpty
+                  ? Center(child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(selectedCategory == 'Customized' ? Icons.auto_awesome_rounded : Icons.card_giftcard_rounded,
+                          color: _purple, size: 38),
+                        const SizedBox(height: 10),
+                        Text(selectedCategory == 'Customized'
+                          ? 'قسم الهدايا المخصصة جاهز — هتظهر هداياك المخصصة هنا.'
+                          : 'القسم ده مفيهوش هدايا مضافة حاليًا.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: _muted, fontSize: 12)),
+                      ],
+                    ))
+                  : GridView.count(
+                      padding: const EdgeInsets.only(top: 4),
+                      crossAxisCount: 3,
+                      childAspectRatio: 1.15,
+                      children: gifts.where((gift) => gift['category'] == selectedCategory).map((gift) {
+                        return InkWell(
+                          onTap: () {
+                            if (recipient == null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('لازم يكون فيه عضو آخر على المايك عشان تبعتله الهدية.')));
+                              return;
+                            }
+                            Navigator.pop(ctx, gift);
+                          },
+                          child: Card(
+                            color: const Color(0xFF302344),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(gift['icon'] as IconData,
+                                  color: const Color(0xFFFFD36A), size: 25),
+                                Text(gift['name'] as String),
+                                Text('${gift['price']} Xcoins',
+                                  style: const TextStyle(fontSize: 10, color: _muted)),
+                              ],
+                            ),
                           ),
-                          Text(gift['name'] as String),
-                          Text(
-                            '${gift['price']} Xcoins',
-                            style: const TextStyle(fontSize: 10, color: _muted),
-                          ),
-                        ],
-                      ),
+                        );
+                      }).toList(),
                     ),
-                  );
-                }).toList(),
               ),
             ],
+            ),
           ),
         ),
       )),
@@ -2805,6 +2823,8 @@ class _RoomScreenState extends State<RoomScreen> {
             Expanded(child: GridView.builder(
               padding: const EdgeInsets.fromLTRB(7, 10, 7, 8),
               itemCount: seatCount,
+              physics: const NeverScrollableScrollPhysics(),
+              primary: false,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 4, mainAxisSpacing: 7, crossAxisSpacing: 4, childAspectRatio: .88),
               itemBuilder: (ctx, i) => Center(child: seat(i)),
