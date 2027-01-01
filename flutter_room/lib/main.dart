@@ -1141,6 +1141,7 @@ class _RoomScreenState extends State<RoomScreen> {
   Room? room;
   void Function()? events;
   bool connecting = true, connected = false, micAllowed = false, micOn = false, micBusy = false, locked = false, isManager = false, micOpenForAll = false;
+  bool _hideEntranceEffects = false, _hideGiftEffects = false;
   int seatCount = 20;
   String? _myPublicId, _roomOwnerId, _roomBackgroundUrl;
   String? _roomOwnerName, _roomOwnerPublicId, _roomOwnerAvatarUrl;
@@ -2187,6 +2188,103 @@ class _RoomScreenState extends State<RoomScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _chatWithMember(dynamic member) async {
+    final targetId = member.identity.toString();
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (userId == null || targetId == userId) return;
+    final controller = TextEditingController();
+    final message = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
+      backgroundColor: _panel, title: Text('مراسلة ${member.name ?? 'عضو'}'),
+      content: TextField(controller: controller, autofocus: true, maxLines: 3, minLines: 1,
+        decoration: const InputDecoration(hintText: 'اكتب رسالتك')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('إرسال')),
+      ],
+    ));
+    controller.dispose();
+    if (message == null || message.isEmpty) return;
+    try {
+      await Supabase.instance.client.from('direct_messages').insert({'sender_id': userId, 'receiver_id': targetId, 'body': message});
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إرسال الرسالة الخاصة.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر الإرسال. قد يلزم قبول الصداقة أولاً: $e')));
+    }
+  }
+
+  Future<void> _followMember(dynamic member) async {
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    final targetId = member.identity.toString();
+    if (userId == null || targetId == userId) return;
+    try {
+      await Supabase.instance.client.from('user_follows').upsert({'follower_id': userId, 'followed_id': targetId},
+        onConflict: 'follower_id,followed_id', ignoreDuplicates: true);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('بدأت متابعة ${member.name ?? 'العضو'}')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذرت المتابعة: $e')));
+    }
+  }
+
+  Future<void> _remindMember(dynamic member) async {
+    final name = member.name?.toString().trim().isNotEmpty == true ? member.name.toString().trim() : 'عضو';
+    _commentController.text = '@$name ';
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تم وضع المنشن في مربع الشات. اضغط إرسال لنشره للجميع.')));
+  }
+
+  Future<void> _showRoomContributors() async {
+    try {
+      final rows = await Supabase.instance.client.from('wallet_ledger').select('user_id,amount,created_at,kind')
+        .eq('room_id', _roomId).inFilter('kind', ['gift', 'lucky_gift'])
+        .gte('created_at', DateTime.now().subtract(const Duration(days: 30)).toUtc().toIso8601String())
+        .order('created_at', ascending: false).limit(1000);
+      final totals = <String, int>{};
+      for (final row in rows) {
+        final id = row['user_id']?.toString(), amount = row['amount'];
+        if (id != null && amount is num && amount < 0) totals[id] = (totals[id] ?? 0) + amount.abs().toInt();
+      }
+      final sorted = totals.entries.toList()..sort((a,b) => b.value.compareTo(a.value));
+      final ids = sorted.take(50).map((e) => e.key).toList();
+      final profiles = ids.isEmpty ? <dynamic>[] : await Supabase.instance.client
+        .from('semsema_public_profiles').select('id,display_name,avatar_url').inFilter('id', ids);
+      final byId = {for (final p in profiles) p['id'].toString(): p};
+      if (!mounted) return;
+      await showModalBottomSheet<void>(context: context, isScrollControlled: true, backgroundColor: _panel,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+        builder: (ctx) => SafeArea(child: SizedBox(height: 560, child: Column(children: [
+          const Padding(padding: EdgeInsets.all(16), child: Text('🏆 أكثر الأعضاء إرسالاً للعملات',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
+          const Text('آخر 30 يوم • هدايا الغرفة', style: TextStyle(color: _muted, fontSize: 11)),
+          Expanded(child: sorted.isEmpty ? const Center(child: Text('لا توجد هدايا مسجلة في الفترة دي.'))
+            : ListView.builder(itemCount: ids.length, itemBuilder: (_, i) {
+              final id = ids[i], profile = byId[id] ?? {};
+              dynamic liveMember;
+              for (final p in participants) { if (p.identity.toString() == id) { liveMember = p; break; } }
+              final avatar = profile['avatar_url']?.toString();
+              return ListTile(
+                leading: GestureDetector(onTap: liveMember == null ? null : () {
+                  Navigator.pop(ctx); showMemberMiniProfile(liveMember);
+                }, child: CircleAvatar(backgroundImage: avatar != null && avatar.isNotEmpty ? NetworkImage(avatar) : null,
+                  child: avatar == null || avatar.isEmpty ? const Icon(Icons.person) : null)),
+                title: Text(profile['display_name']?.toString() ?? liveMember?.name?.toString() ?? 'عضو'),
+                subtitle: Text('#${i+1} • ${_formatRoomCoins(sorted[i].value)} Xcoins'),
+                trailing: const Icon(Icons.emoji_events_rounded, color: Color(0xFFFFD36A)),
+                onTap: liveMember == null ? null : () { Navigator.pop(ctx); showMemberMiniProfile(liveMember); },
+              );
+            })),
+        ]))),
+      );
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحميل سجل الهدايا: $e')));
+    }
+  }
+
+  String _formatRoomCoins(int value) {
+    if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)}M';
+    if (value >= 1000) return '${(value / 1000).toStringAsFixed(1)}K';
+    return value.toString();
   }
 
   Future<void> showMemberMiniProfile(dynamic member) async {
