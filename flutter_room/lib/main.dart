@@ -229,37 +229,43 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
   }
 
   Future<void> _handleGoogleBridgeMessage(JavaScriptMessage message) async {
-    try {
-      if (message.message == 'clearState') {
-        await const MethodChannel('semo/google_sign_in').invokeMethod<void>('clearState');
-        return;
+    const channel = MethodChannel('semo/google_sign_in');
+    if (message.message == 'clearState') {
+      try {
+        await channel.invokeMethod<void>('clearState');
+      } catch (_) {
+        // Supabase sign-out should still complete if Google state cannot clear.
       }
-      if (message.message != 'start') return;
+      return;
+    }
+    if (message.message != 'start') return;
 
-      // Prefer the hosted Supabase OAuth flow. Android Credential Manager can
-      // fail with "[16] Account reauth failed" on some devices even when the
-      // Google account is already present. Starting OAuth here also guarantees
-      // the fallback works with older cached versions of the hosted page.
-      await _controller.runJavaScript(r"""
-        (async function () {
-          try {
-            if (typeof window.startSeMoGoogleOAuth !== 'function') {
-              throw new Error('تعذر تحميل تسجيل Google. حدّث الصفحة وحاول مرة أخرى.');
-            }
-            await window.startSeMoGoogleOAuth();
-          } catch (error) {
-            const status = document.getElementById('authStatus');
-            if (status) status.textContent = 'تعذر تسجيل الدخول باستخدام Google: ' + (error.message || 'حاول مرة أخرى.');
-            const button = document.getElementById('googleSignInButton');
-            if (button) button.disabled = false;
-          }
-        })();
-      """);
-    } catch (error) {
+    try {
+      // Open Android's native Google account picker. Do not fall back to a
+      // browser OAuth page: the requested UX is selecting an account already
+      // present on the device.
+      final nativeResult =
+          await channel.invokeMapMethod<String, dynamic>('start');
+      final payload = jsonEncode(nativeResult ??
+          <String, dynamic>{
+            'status': 'error',
+            'message': 'لم يرجع اختيار حساب Google أي نتيجة. حاول مرة أخرى.',
+          });
       await _controller.runJavaScript(
-        "if (document.getElementById('authStatus')) document.getElementById('authStatus').textContent = " +
-        jsonEncode('تعذر بدء تسجيل الدخول باستخدام Google: ' + error.toString()) + ";"
+        "if (typeof window.onNativeGoogleSignIn === 'function') "
+        "window.onNativeGoogleSignIn(${jsonEncode(payload)});"
       );
+    } catch (error) {
+      final payload = jsonEncode(<String, dynamic>{
+        'status': 'error',
+        'message': 'تعذر فتح حسابات Google على الجهاز: ${error.toString()}',
+      });
+      try {
+        await _controller.runJavaScript(
+          "if (typeof window.onNativeGoogleSignIn === 'function') "
+          "window.onNativeGoogleSignIn(${jsonEncode(payload)});"
+        );
+      } catch (_) {}
     }
   }
 
