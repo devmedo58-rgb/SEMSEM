@@ -6,6 +6,7 @@ on:
       - flutter-full-integration
     paths:
       - "flutter_room/**"
+      - "index.html"
       - ".github/workflows/flutter-android-apk.yml"
   workflow_dispatch:
 
