@@ -133,9 +133,9 @@ class GiftRankSummaryCard extends StatelessWidget {
               end: 0,
               child: InkWell(
                 onTap: onVisibilityTap,
-                borderRadius: const BorderRadiusDirectional.only(
-                  topEnd: Radius.circular(16),
-                  bottomStart: Radius.circular(8),
+                borderRadius: const BorderRadius.only(
+                  topRight: Radius.circular(16),
+                  bottomLeft: Radius.circular(8),
                 ),
                 child: Container(
                   padding:
