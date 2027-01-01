@@ -163,6 +163,8 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..addJavaScriptChannel('SeMoBridge',
           onMessageReceived: _handleBridgeMessage)
+      ..addJavaScriptChannel('SeMoGoogleBridge',
+          onMessageReceived: _handleGoogleBridgeMessage)
       ..setNavigationDelegate(NavigationDelegate(
         onPageStarted: (_) {
           if (mounted) setState(() { _loading = true; _pageError = null; });
@@ -181,6 +183,16 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
   }
 
   Future<void> _installRoomBridge() async {
+    const googleScript = r"""
+      (function () {
+        if (window.SemsemGoogleSignIn) return;
+        window.SemsemGoogleSignIn = {
+          start: function () { window.SeMoGoogleBridge.postMessage('start'); },
+          clearState: function () { window.SeMoGoogleBridge.postMessage('clearState'); }
+        };
+      })();
+    """;
+    try { await _controller.runJavaScript(googleScript); } catch (_) {}
     const script = r"""
       (function () {
         if (window.__semoNativeRoomBridgeInstalled) return;
@@ -214,6 +226,31 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
     try {
       await _controller.runJavaScript(script);
     } catch (_) {}
+  }
+
+  Future<void> _handleGoogleBridgeMessage(JavaScriptMessage message) async {
+    try {
+      if (message.message == 'clearState') {
+        await const MethodChannel('semo/google_sign_in').invokeMethod<void>('clearState');
+        return;
+      }
+      if (message.message != 'start') return;
+      final result = await const MethodChannel('semo/google_sign_in')
+          .invokeMapMethod<String, dynamic>('start');
+      final payload = jsonEncode(result ?? <String, dynamic>{
+        'status': 'error', 'message': 'تعذر فتح اختيار حساب Google.'
+      });
+      await _controller.runJavaScript(
+        'window.onNativeGoogleSignIn && window.onNativeGoogleSignIn(' + jsonEncode(payload) + ');'
+      );
+    } catch (error) {
+      final payload = jsonEncode(<String, dynamic>{
+        'status': 'error', 'message': error.toString()
+      });
+      await _controller.runJavaScript(
+        'window.onNativeGoogleSignIn && window.onNativeGoogleSignIn(' + jsonEncode(payload) + ');'
+      );
+    }
   }
 
   Future<void> _handleBridgeMessage(JavaScriptMessage message) async {
