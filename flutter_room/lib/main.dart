@@ -154,7 +154,7 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
   bool _openingRoom = false;
   String? _pageError;
 
-  static const String _homeUrl = 'https://devmedo58-rgb.github.io/SEMSEM/';
+  static const String _homeUrl = 'https://devmedo58-rgb.github.io/SEMSEM/?semo_build=google-oauth-20270101';
 
   @override
   void initState() {
