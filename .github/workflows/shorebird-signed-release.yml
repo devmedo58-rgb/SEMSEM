@@ -94,7 +94,7 @@ jobs:
               "storePassword=" + os.environ["ANDROID_KEYSTORE_PASSWORD"] + "\n" +
               "keyPassword=" + os.environ["ANDROID_KEY_PASSWORD"] + "\n" +
               "keyAlias=" + os.environ["ANDROID_KEY_ALIAS"] + "\n" +
-              "storeFile=app/semo-upload-key.jks\n"
+              "storeFile=semo-upload-key.jks\n"
           )
 
           if path.suffix == ".kts":
@@ -124,12 +124,12 @@ jobs:
                   content = re.sub(r"(android\s*\{)", r"\1\n" + signing, content, count=1)
               content, count = re.subn(
                   r'(getByName\(\"release\"\)\s*\{[^}]*?signingConfig\s*=\s*)signingConfigs\.getByName\(\"debug\"\)',
-                  r'\1signingConfigs.getByName(\"release\")', content, count=1, flags=re.S
+                  r'\1signingConfigs.getByName("release")', content, count=1, flags=re.S
               )
               if count == 0:
                   content = re.sub(
                       r'(getByName\(\"release\"\)\s*\{)',
-                      r'\1\n        signingConfig = signingConfigs.getByName(\"release\")',
+                      r'\1\n        signingConfig = signingConfigs.getByName("release")',
                       content, count=1
                   )
           else:
