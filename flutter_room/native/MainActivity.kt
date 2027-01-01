@@ -32,6 +32,17 @@ class MainActivity : FlutterActivity() {
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private lateinit var appUpdateController: AppUpdateController
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        appUpdateController = AppUpdateController(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::appUpdateController.isInitialized) appUpdateController.onResume()
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -189,6 +200,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        if (::appUpdateController.isInitialized) appUpdateController.destroy()
         scope.cancel()
         super.onDestroy()
     }
