@@ -1471,18 +1471,19 @@ class _RoomScreenState extends State<RoomScreen> {
     }
 
     final gifts = <Map<String, Object>>[
-      {'name': 'وردة', 'price': 10, 'icon': Icons.local_florist_rounded},
-      {'name': 'قلب', 'price': 20, 'icon': Icons.favorite_rounded},
-      {'name': 'تاج', 'price': 50, 'icon': Icons.workspace_premium_rounded},
-      {'name': 'نجمة', 'price': 100, 'icon': Icons.star_rounded},
-      {'name': 'ماسة', 'price': 500000, 'icon': Icons.diamond_rounded},
-      {'name': 'SEMO', 'price': 50000, 'icon': Icons.local_fire_department_rounded},
-      {'name': 'GIRL', 'price': 30000, 'icon': Icons.auto_awesome_rounded},
-      {'name': 'girl2', 'price': 30000, 'icon': Icons.favorite_border_rounded},
-      {'name': 'Galaxy', 'price': 30000, 'icon': Icons.public_rounded},
-      {'name': 'Tiger', 'price': 30000, 'icon': Icons.pets_rounded},
+      {'name': 'وردة', 'price': 10, 'icon': Icons.local_florist_rounded, 'category': 'Fire'},
+      {'name': 'قلب', 'price': 20, 'icon': Icons.favorite_rounded, 'category': 'Fire'},
+      {'name': 'تاج', 'price': 50, 'icon': Icons.workspace_premium_rounded, 'category': 'Fire'},
+      {'name': 'نجمة', 'price': 100, 'icon': Icons.star_rounded, 'category': 'Lucky'},
+      {'name': 'ماسة', 'price': 500000, 'icon': Icons.diamond_rounded, 'category': 'World'},
+      {'name': 'SEMO', 'price': 50000, 'icon': Icons.local_fire_department_rounded, 'category': 'World'},
+      {'name': 'GIRL', 'price': 30000, 'icon': Icons.auto_awesome_rounded, 'category': 'World'},
+      {'name': 'girl2', 'price': 30000, 'icon': Icons.favorite_border_rounded, 'category': 'World'},
+      {'name': 'Galaxy', 'price': 30000, 'icon': Icons.public_rounded, 'category': 'World'},
+      {'name': 'Tiger', 'price': 30000, 'icon': Icons.pets_rounded, 'category': 'World'},
     ];
 
+    var selectedCategory = 'Fire';
     dynamic recipient = online.first;
     final chosen = await showModalBottomSheet<Map<String, Object>>(
       context: context,
@@ -1491,7 +1492,7 @@ class _RoomScreenState extends State<RoomScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
-      builder: (ctx) => SafeArea(
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setGiftState) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -1520,12 +1521,21 @@ class _RoomScreenState extends State<RoomScreen> {
                 },
               ),
               const SizedBox(height: 12),
-              GridView.count(
+              Wrap(spacing: 6, children: ['Fire', 'Lucky', 'World', 'Costumized'].map((category) => ChoiceChip(
+                label: Text(category), selected: selectedCategory == category,
+                onSelected: (_) => setGiftState(() => selectedCategory = category),
+              )).toList()),
+              const SizedBox(height: 8),
+              if (gifts.where((gift) => gift['category'] == selectedCategory).isEmpty)
+                Padding(padding: const EdgeInsets.all(18), child: Text(
+                  selectedCategory == 'Costumized' ? 'هدايا Customized هنضيفها لما تحدد محتواها.' : 'مفيش هدايا في القسم ده حالياً.',
+                  textAlign: TextAlign.center, style: const TextStyle(color: _muted))),
+              if (gifts.where((gift) => gift['category'] == selectedCategory).isNotEmpty) GridView.count(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 crossAxisCount: 3,
                 childAspectRatio: 1.2,
-                children: gifts.map((gift) {
+                children: gifts.where((gift) => gift['category'] == selectedCategory).map((gift) {
                   return InkWell(
                     onTap: () => Navigator.pop(ctx, gift),
                     child: Card(
@@ -1552,7 +1562,7 @@ class _RoomScreenState extends State<RoomScreen> {
             ],
           ),
         ),
-      ),
+      )),
     );
 
     if (chosen == null || !mounted) return;
@@ -2553,7 +2563,7 @@ class _RoomScreenState extends State<RoomScreen> {
             child: Material(color: const Color(0xEE39245A), borderRadius: BorderRadius.circular(14),
               child: Padding(padding: const EdgeInsets.all(12), child: Text(_giftNotice!,
                 textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold))))),
-          if (_giftVideoUrl != null) Positioned.fill(
+          if (_giftVideoUrl != null && !_hideGiftEffects) Positioned.fill(
             child: GiftVideoOverlay(url: _giftVideoUrl!, onFinished: () {
               if (mounted) setState(() => _giftVideoUrl = null);
             })),
