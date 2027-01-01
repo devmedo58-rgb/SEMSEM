@@ -2115,7 +2115,7 @@ class _RoomScreenState extends State<RoomScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => FractionallySizedBox(
-        heightFactor: .82,
+        heightFactor: .72,
         child: ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
           child: ProfileMiniCard(
