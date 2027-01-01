@@ -76,11 +76,12 @@ class RoomBubbleService : Service() {
             setColorFilter(Color.WHITE)
             elevation = 12f
         }
+        @Suppress("DEPRECATION")
+        val legacyType = WindowManager.LayoutParams.TYPE_PHONE
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         } else {
-            @Suppress("DEPRECATION")
-            WindowManager.LayoutParams.TYPE_PHONE
+            legacyType
         }
         val params = WindowManager.LayoutParams(
             size, size, type,
