@@ -310,8 +310,7 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
 
   Future<void> _reload() async {
     setState(() { _loading = true; _pageError = null; });
-    await _controller.reload();
-  }
+    await _controller.reload();  }
 
   @override
   Widget build(BuildContext context) {
@@ -623,8 +622,7 @@ class RoomRankListItem extends StatelessWidget {
   const RoomRankListItem({
     super.key,
     required this.rank,
-    required this.name,
-    required this.diamonds,
+    required this.name,    required this.diamonds,
     this.level,
     this.avatarUrl,
     this.onTap,
@@ -936,8 +934,7 @@ class _RoomRankingSheetState extends State<RoomRankingSheet> {
     final top3 = entries.length > 2 ? entries[2] : null;
     final rest = entries.length > 3 ? entries.sublist(3) : const <RoomRankingEntry>[];
     return Container(
-      height: 650,
-      decoration: const BoxDecoration(
+      height: 650,      decoration: const BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
           colors: [Color(0xFF302044), Color(0xFF160F25)]),
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -1194,8 +1191,12 @@ class _RoomScreenState extends State<RoomScreen> {
       final id = p.identity.toString();
       final status = _seatStatusByIdentity[id];
       if (status == 'rejected') return false;
-      if (status == 'approved' || status == 'muted') return _seatByIdentity.containsKey(id);
-      return id == _roomOwnerId || p.permissions.canPublish == true;
+      // A LiveKit publish permission is not proof that a participant took a seat.
+      // Only the room owner or an explicitly approved seat assignment belongs
+      // in the mic grid; everyone else stays in the viewer list.
+      if (id == _roomOwnerId) return true;
+      return (status == 'approved' || status == 'muted') &&
+          _seatByIdentity.containsKey(id);
     }
     for (final p in all) {
       final id = p.identity.toString();
@@ -1249,8 +1250,7 @@ class _RoomScreenState extends State<RoomScreen> {
         roomOptions: const RoomOptions(adaptiveStream: true, dynacast: true));
       if (!mounted) { await liveRoom.disconnect(); return; }
       _lastParticipantIds = {
-        if (liveRoom.localParticipant != null) liveRoom.localParticipant!.identity,
-        ...liveRoom.remoteParticipants.values.map((p) => p.identity),
+        if (liveRoom.localParticipant != null) liveRoom.localParticipant!.identity,        ...liveRoom.remoteParticipants.values.map((p) => p.identity),
       };
       events = liveRoom.events.listen((event) {
         if (!mounted) return;
@@ -1493,13 +1493,12 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> _showGiftPicker() async {
-    final online = participants.where((p) => p.identity != room?.localParticipant?.identity).toList();
-    if (online.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('لا يوجد أعضاء لإرسال هدية لهم.')),
-      );
-      return;
-    }
+    // Gifts are addressed to members currently seated on a mic, not to viewers.
+    // Always open the gift box so its category tabs remain accessible even
+    // when nobody else is seated yet.
+    final localIdentity = room?.localParticipant?.identity;
+    final online = seatParticipants.whereType<dynamic>()
+        .where((p) => p.identity != localIdentity).toList();
 
     final gifts = <Map<String, Object>>[
       {'name': 'وردة', 'price': 10, 'icon': Icons.local_florist_rounded, 'category': 'Fire'},
@@ -1515,7 +1514,7 @@ class _RoomScreenState extends State<RoomScreen> {
     ];
 
     var selectedCategory = 'Fire';
-    dynamic recipient = online.first;
+    dynamic recipient = online.isNotEmpty ? online.first : null;
     final chosen = await showModalBottomSheet<Map<String, Object>>(
       context: context,
       backgroundColor: _panel,
@@ -1536,21 +1535,29 @@ class _RoomScreenState extends State<RoomScreen> {
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<dynamic>(
-                initialValue: recipient,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'المستلم'),
-                items: online.map<DropdownMenuItem<dynamic>>((p) {
-                  final name = p.name?.toString().trim();
-                  return DropdownMenuItem<dynamic>(
-                    value: p,
-                    child: Text(name == null || name.isEmpty ? 'عضو' : name),
-                  );
-                }).toList(),
-                onChanged: (value) {
-                  if (value != null) recipient = value;
-                },
-              ),
+              if (online.isNotEmpty)
+                DropdownButtonFormField<dynamic>(
+                  initialValue: recipient,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'المستلم'),
+                  items: online.map<DropdownMenuItem<dynamic>>((p) {
+                    final name = p.name?.toString().trim();
+                    return DropdownMenuItem<dynamic>(
+                      value: p,
+                      child: Text(name == null || name.isEmpty ? 'عضو' : name),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    if (value != null) setGiftState(() => recipient = value);
+                  },
+                )
+              else
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text('مفيش أعضاء على المايك حاليًا. صندوق الهدايا مفتوح، اختار مستلمًا لما يصعد عضو للمايك.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: _muted, fontSize: 11)),
+                ),
               const SizedBox(height: 12),
               Wrap(spacing: 6, children: ['Fire', 'Lucky', 'Country', 'VIP', 'Customized'].map((category) => ChoiceChip(
                 label: Text(category), selected: selectedCategory == category,
@@ -1562,13 +1569,12 @@ class _RoomScreenState extends State<RoomScreen> {
                   selectedCategory == 'Customized' ? 'هدايا Customized هنضيفها لما تحدد محتواها.' : selectedCategory == 'VIP' ? 'هدايا VIP هتظهر هنا.' : 'مفيش هدايا في القسم ده حالياً.',
                   textAlign: TextAlign.center, style: const TextStyle(color: _muted))),
               if (gifts.where((gift) => gift['category'] == selectedCategory).isNotEmpty) GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
+                shrinkWrap: true,                physics: const NeverScrollableScrollPhysics(),
                 crossAxisCount: 3,
                 childAspectRatio: 1.2,
                 children: gifts.where((gift) => gift['category'] == selectedCategory).map((gift) {
                   return InkWell(
-                    onTap: () => Navigator.pop(ctx, gift),
+                    onTap: recipient == null ? null : () => Navigator.pop(ctx, gift),
                     child: Card(
                       color: const Color(0xFF302344),
                       child: Column(
@@ -1596,7 +1602,7 @@ class _RoomScreenState extends State<RoomScreen> {
       )),
     );
 
-    if (chosen == null || !mounted) return;
+    if (chosen == null || !mounted || recipient == null) return;
     try {
       final giftId = 'flutter-${DateTime.now().microsecondsSinceEpoch}';
       final response = await Supabase.instance.client.functions.invoke(
@@ -1875,8 +1881,7 @@ class _RoomScreenState extends State<RoomScreen> {
                   if (mounted) ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('تم إرسال كلمة المرور للخادم.')));
                 } catch (e) {
-                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('تعذر تغيير كلمة المرور: $e')));
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(                    SnackBar(content: Text('تعذر تغيير كلمة المرور: $e')));
                 } finally {
                   if (ctx.mounted) refresh(() => saving = false);
                 }
@@ -2188,8 +2193,7 @@ class _RoomScreenState extends State<RoomScreen> {
     RoomScreen.minimizedRoomTitle = title;
     RoomScreen.minimizedRoomImageUrl = _roomBackgroundUrl ?? _roomOwnerAvatarUrl;
     try {
-      final shown = await const MethodChannel('semo/room_bubble').invokeMethod<bool>('show', {
-        'roomTitle': title,
+      final shown = await const MethodChannel('semo/room_bubble').invokeMethod<bool>('show', {        'roomTitle': title,
         'imageUrl': RoomScreen.minimizedRoomImageUrl ?? '',
       });
       if (shown != true) {
@@ -2226,7 +2230,9 @@ class _RoomScreenState extends State<RoomScreen> {
       (p.name?.toString().trim().isNotEmpty == true ? p.name.toString() : 'عضو'));
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () { if (p == null) { _takeMicAtSeat(i + 1); } else { showSeatActions(i); } },
+      // Open the action sheet for empty and occupied seats alike. Taking a
+      // seat must always be an explicit user action, never an automatic tap side effect.
+      onTap: () => showSeatActions(i),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
       SizedBox(height: 70, child: Center(child: Stack(alignment: Alignment.center, children: [
         AnimatedContainer(duration: const Duration(milliseconds: 220),
@@ -2501,8 +2507,7 @@ class _RoomScreenState extends State<RoomScreen> {
                     _seatByIdentity.containsKey(identity))
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
-                    child: SizedBox(
-                      width: double.infinity,
+                    child: SizedBox(                      width: double.infinity,
                       child: OutlinedButton.icon(
                         onPressed: () {
                           Navigator.pop(sheetContext);
