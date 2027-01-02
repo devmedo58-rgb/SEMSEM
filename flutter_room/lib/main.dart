@@ -2124,20 +2124,6 @@ class _RoomScreenState extends State<RoomScreen> {
     if (chosen == null || !mounted || selectedRecipients.isEmpty) return;
     try {
       final recipientIds = selectedRecipients.toList();
-      final recipientNames = recipientIds.map((id) {
-        final matches = participants.where((p) => p.identity.toString() == id).toList();
-        final liveName = matches.isNotEmpty ? (matches.first.name?.toString().trim() ?? '') : '';
-        final fallbackName = _displayNameByIdentity[id] ?? '';
-        return liveName.isNotEmpty && liveName != 'عضو'
-            ? liveName
-            : (fallbackName.isNotEmpty ? fallbackName : 'عضو');
-      }).toList();
-      final recipientLabel = recipientNames.length <= 2
-          ? recipientNames.join(' و ')
-          : '${recipientNames.take(2).join(' و ')} وآخرين';
-      final localName = room?.localParticipant?.name?.toString().trim() ?? '';
-      final senderName = localName.isNotEmpty ? localName : 'عضو';
-      final giftName = chosen['name'].toString();
       final items = List.generate(quantity, (index) => {'recipientIdentity': recipientIds[index % recipientIds.length]});
       final response = await Supabase.instance.client.functions.invoke('room-wallet', body: {
         'action': 'gift_batch', 'roomName': _roomId, 'giftName': chosen['name'], 'items': items,
