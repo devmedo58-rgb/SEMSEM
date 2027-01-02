@@ -13,6 +13,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'widgets/profile_mini_card.dart';
 import 'widgets/member_user_action_row.dart';
 import 'widgets/mini_member_profile_card.dart';
+import 'widgets/gift_panel_item.dart';
 
 const _supabaseUrl = 'https://phjqluxvybldyfeqekaw.supabase.co';
 const _supabaseKey = 'sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK';
@@ -2100,8 +2101,11 @@ class _RoomScreenState extends State<RoomScreen> {
                   Text(selectedCategory == 'Customized' ? 'قسم الهدايا المخصصة جاهز — هتظهر هداياك المخصصة هنا.' : 'القسم ده مفيهوش هدايا مضافة حاليًا.',
                     textAlign: TextAlign.center, style: const TextStyle(color: _muted, fontSize: 12)),
                 ]))
-              : GridView.count(padding: const EdgeInsets.only(top: 4), crossAxisCount: 3, childAspectRatio: 1.15,
-                  children: gifts.where((gift) => gift['category'] == selectedCategory).map((gift) => InkWell(
+              : GridView.count(padding: const EdgeInsets.only(top: 4), crossAxisCount: 3, childAspectRatio: .82,
+                  children: gifts.where((gift) => gift['category'] == selectedCategory).map((gift) => GiftPanelItem(
+                    name: gift['name'] as String,
+                    imageUrl: '',
+                    price: (gift['price'] as num).toInt(),
                     onTap: () {
                       if (selectedRecipients.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حدد عضوًا واحدًا على الأقل الأول.')));
@@ -2109,11 +2113,6 @@ class _RoomScreenState extends State<RoomScreen> {
                       }
                       Navigator.pop(ctx, gift);
                     },
-                    child: Card(color: const Color(0xFF302344), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(gift['icon'] as IconData, color: const Color(0xFFFFD36A), size: 25),
-                      Text(gift['name'] as String),
-                      Text('${gift['price']} Xcoins', style: const TextStyle(fontSize: 10, color: _muted)),
-                    ])),
                   )).toList())),
             const SizedBox(height: 4),
             Text('سيتم توزيع $quantity هدية بالتساوي على الأعضاء المحددين.',
