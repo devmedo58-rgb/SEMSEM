@@ -105,6 +105,16 @@ jobs:
           path = next((p for p in candidates if p.name in ("build.gradle.kts", "build.gradle")), candidates[0])
           content = path.read_text()
 
+          # file_picker now requires Android API 36.
+          if path.suffix == ".kts":
+              content, sdk_updates = re.subn(r"compileSdk\\s*=\\s*\\d+", "compileSdk = 36", content, count=1)
+          else:
+              content, sdk_updates = re.subn(r"compileSdkVersion\\s+\\d+", "compileSdkVersion 36", content, count=1)
+              if sdk_updates == 0:
+                  content, sdk_updates = re.subn(r"compileSdk\\s+\\d+", "compileSdk 36", content, count=1)
+          if sdk_updates == 0:
+              raise SystemExit("Could not update Android compileSdk to 36")
+
           coordinates = [
               "androidx.credentials:credentials:1.6.0",
               "androidx.credentials:credentials-play-services-auth:1.6.0",
