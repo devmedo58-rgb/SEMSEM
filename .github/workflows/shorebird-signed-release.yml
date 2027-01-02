@@ -231,6 +231,32 @@ jobs:
       - name: Resolve Flutter packages
         run: flutter pub get
 
+      - name: Raise file_picker Android compile SDK to 36
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          roots = [Path.home() / ".pub-cache" / "hosted"]
+          matches = []
+          for root in roots:
+              if root.exists():
+                  matches.extend(root.glob("**/file_picker-*/android/build.gradle*"))
+          if not matches:
+              raise SystemExit("file_picker Android Gradle file was not found in pub cache")
+          updated = False
+          for path in matches:
+              source = path.read_text()
+              source, count = re.subn(r"compileSdkVersion\\s+(?:flutter\\.compileSdkVersion|\\d+)", "compileSdkVersion 36", source, count=1)
+              if count == 0:
+                  source, count = re.subn(r"compileSdk\\s*=\\s*(?:flutter\\.compileSdkVersion|\\d+)", "compileSdk = 36", source, count=1)
+              if count:
+                  path.write_text(source)
+                  print(f"Updated {path} to compile SDK 36")
+                  updated = True
+          if not updated:
+              raise SystemExit("Could not locate compileSdk declaration in file_picker Gradle file")
+          PY
+
       - name: Analyze Dart code
         run: flutter analyze --no-pub lib --no-fatal-infos --no-fatal-warnings
 
