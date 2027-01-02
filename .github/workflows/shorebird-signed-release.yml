@@ -125,15 +125,6 @@ jobs:
           path = next((p for p in candidates if p.name in ("build.gradle.kts", "build.gradle")), candidates[0])
           content = path.read_text()
 
-          # file_picker now requires Android API 36.
-          sdk_updates = 0
-          for old, new in [("compileSdk = flutter.compileSdkVersion", "compileSdk = 36"), ("compileSdkVersion flutter.compileSdkVersion", "compileSdkVersion 36"), ("compileSdk = 34", "compileSdk = 36"), ("compileSdkVersion 34", "compileSdkVersion 36"), ("compileSdk = 35", "compileSdk = 36"), ("compileSdkVersion 35", "compileSdkVersion 36")]:
-              if old in content:
-                  content = content.replace(old, new, 1)
-                  sdk_updates += 1
-          if sdk_updates == 0:
-              raise SystemExit("Could not update Android compileSdk to 36")
-
           coordinates = [
               "androidx.credentials:credentials:1.6.0",
               "androidx.credentials:credentials-play-services-auth:1.6.0",
