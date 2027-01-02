@@ -164,9 +164,8 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
     super.initState();
     _roomBubbleChannel.setMethodCallHandler((call) async {
       if (call.method == 'restoreRoom' && mounted && RoomScreen.roomMinimized) {
-        RoomScreen.roomMinimized = false;
+        RoomScreen.restoreMinimizedRoom?.call();
         try { await _roomBubbleChannel.invokeMethod<void>('hide'); } catch (_) {}
-        Navigator.of(context).pop();
       }
     });
     _controller = WebViewController()
@@ -294,8 +293,10 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
       setState(() { _openingRoom = true; _pageError = null; });
       await Supabase.instance.client.auth.setSession(refreshToken);
       if (!mounted) return;
-      await Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => RoomScreen(roomId: roomId),
+      await Navigator.of(context).push(PageRouteBuilder<void>(
+        opaque: false,
+        barrierColor: Colors.transparent,
+        pageBuilder: (_, __, ___) => RoomScreen(roomId: roomId),
       ));
     } catch (error) {
       if (mounted) {
@@ -339,9 +340,8 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
               Positioned(right: 14, bottom: 18, child: FloatingActionButton.small(
                 heroTag: 'semo-room-return', backgroundColor: _purple,
                 onPressed: () async {
-                  RoomScreen.roomMinimized = false;
+                  RoomScreen.restoreMinimizedRoom?.call();
                   try { await _roomBubbleChannel.invokeMethod<void>('hide'); } catch (_) {}
-                  if (mounted) Navigator.of(context).pop();
                 },
                 child: ClipOval(child: RoomScreen.minimizedRoomImageUrl?.isNotEmpty == true
                   ? Image.network(RoomScreen.minimizedRoomImageUrl!, width: 42, height: 42, fit: BoxFit.cover,
@@ -1150,6 +1150,7 @@ class RoomScreen extends StatefulWidget {
   static bool roomMinimized = false;
   static String minimizedRoomTitle = 'SeMo Chat';
   static String? minimizedRoomImageUrl;
+  static VoidCallback? restoreMinimizedRoom;
   final String roomId;
   @override
   State<RoomScreen> createState() => _RoomScreenState();
@@ -1170,6 +1171,7 @@ class _RoomScreenState extends State<RoomScreen> {
   bool connecting = true, connected = false, micAllowed = false, micOn = false, micBusy = false, locked = false, isManager = false, micOpenForAll = false;
   bool _hideEntranceEffects = false, _hideGiftEffects = false;
   bool _takeInProgress = false;
+  bool _sendingComment = false;
   int seatCount = 20;
   String? _myPublicId, _roomOwnerId, _roomBackgroundUrl;
   String? _roomOwnerName, _roomOwnerPublicId, _roomOwnerAvatarUrl;
@@ -1215,7 +1217,13 @@ class _RoomScreenState extends State<RoomScreen> {
     return slots;
   }
   @override
-  void initState() { super.initState(); connectRoom(); }
+  void initState() {
+    super.initState();
+    RoomScreen.restoreMinimizedRoom = () {
+      if (mounted) setState(() => RoomScreen.roomMinimized = false);
+    };
+    connectRoom();
+  }
   Future<String?> askPassword() async {
     final c = TextEditingController();
     final result = await showDialog<String>(context: context, barrierDismissible: false, builder: (ctx) => AlertDialog(
@@ -1453,15 +1461,19 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> _sendRoomComment() async {
+    if (_sendingComment) return;
     final message = _commentController.text.trim();
     final local = room?.localParticipant;
     final userId = Supabase.instance.client.auth.currentUser?.id;
     final participantSid = local?.sid.toString().trim() ?? '';
     if (message.isEmpty || local == null || !connected) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     if (userId == null || participantSid.isEmpty || participantSid == 'null') {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر تحديد اتصال الغرفة، أعد الاتصال وحاول مرة أخرى.')));
       return;
     }
+    setState(() => _sendingComment = true);
+    _commentController.clear();
     try {
       final response = await Supabase.instance.client.functions.invoke('room-wallet',
         body: {'action': 'room_chat_log', 'roomName': _roomId,
@@ -1473,11 +1485,15 @@ class _RoomScreenState extends State<RoomScreen> {
       if (data is! Map || data['ok'] != true) {
         throw Exception(data is Map ? (data['error'] ?? 'تعذر إرسال التعليق') : 'استجابة غير صالحة');
       }
-      _commentController.clear();
       await _loadRoomChat();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر إرسال التعليق: $e')));
+      if (mounted) {
+        if (_commentController.text.isEmpty) _commentController.text = message;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر إرسال التعليق: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _sendingComment = false);
     }
   }
 
@@ -1500,8 +1516,9 @@ class _RoomScreenState extends State<RoomScreen> {
     // Always open the gift box so its category tabs remain accessible even
     // when nobody else is seated yet.
     final localIdentity = room?.localParticipant?.identity;
-    final online = seatParticipants.whereType<dynamic>()
-        .where((p) => p.identity != localIdentity).toList();
+    // Filter empty mic seats before reading participant identity.
+    final online = seatParticipants
+        .where((p) => p != null && p.identity != localIdentity).toList();
 
     final gifts = <Map<String, Object>>[
       {'name': 'وردة', 'price': 10, 'icon': Icons.local_florist_rounded, 'category': 'Fire'},
@@ -1658,7 +1675,7 @@ class _RoomScreenState extends State<RoomScreen> {
           'roomName': _roomId,
           'giftId': giftId,
           'giftName': chosen['name'],
-          'recipientIdentity': recipient.identity,
+          'recipientIdentity': (recipient as dynamic).identity.toString(),
         },
       );
       final data = response.data;
@@ -1975,15 +1992,17 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> toggleMic() async {
-    final identity = room?.localParticipant?.identity;
-    if (room == null || !connected || !micAllowed || micBusy ||
-        identity == null || !_seatByIdentity.containsKey(identity)) {
-      return;
-    }
+    final liveRoom = room;
+    final local = liveRoom?.localParticipant;
+    final identity = local?.identity;
+    if (liveRoom == null || local == null || !connected || micBusy ||
+        identity == null || !_seatByIdentity.containsKey(identity)) return;
+    final next = !micOn;
+    // Muting must remain available even if LiveKit refreshes publish permission.
+    if (next && !micAllowed && !local.permissions.canPublish) return;
     setState(() => micBusy = true);
     try {
-      final next = !micOn;
-      await room!.localParticipant?.setMicrophoneEnabled(next);
+      await local.setMicrophoneEnabled(next);
       if (next) {
         // Start the Android foreground service while the app is visible so
         // Android can keep the LiveKit microphone session alive in background.
@@ -2287,10 +2306,9 @@ class _RoomScreenState extends State<RoomScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إظهار الفقاعة العائمة: ${e.message ?? e.code}')));
       return;
     }
-    RoomScreen.roomMinimized = true;
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => const HomeWebViewScreen()));
-    if (mounted) setState(() {});
+    // This route is non-opaque; reveal the existing home screen beneath it.
+    // Keep this RoomScreen mounted so LiveKit stays connected and home is not reloaded.
+    if (mounted) setState(() => RoomScreen.roomMinimized = true);
   }
 
   Future<void> leave() async {
@@ -2477,6 +2495,37 @@ class _RoomScreenState extends State<RoomScreen> {
     _commentController.text = '@$name ';
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('تم وضع المنشن في مربع الشات. اضغط إرسال لنشره للجميع.')));
+  }
+
+  Future<void> _showRoomMembers() async {
+    final current = participants.where((member) => member != null).toList();
+    await showModalBottomSheet<void>(
+      context: context, isScrollControlled: true, backgroundColor: _panel,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => SafeArea(child: SizedBox(
+        height: MediaQuery.of(ctx).size.height * .62,
+        child: Column(children: [
+          Padding(padding: const EdgeInsets.all(16),
+            child: Text('الأشخاص الموجودون في الغرفة (${current.length})',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold))),
+          Expanded(child: current.isEmpty
+            ? const Center(child: Text('لا يوجد أعضاء في الغرفة حاليًا.'))
+            : ListView.builder(itemCount: current.length, itemBuilder: (_, index) {
+                final member = current[index];
+                final identity = member.identity?.toString() ?? '';
+                final name = member.name?.toString().trim();
+                final avatar = _avatarByIdentity[identity];
+                return ListTile(
+                  leading: CircleAvatar(backgroundImage: avatar != null && avatar.isNotEmpty ? NetworkImage(avatar) : null,
+                    child: avatar == null || avatar.isEmpty ? const Icon(Icons.person_rounded) : null),
+                  title: Text(name == null || name.isEmpty ? 'عضو' : name),
+                  subtitle: Text(identity == room?.localParticipant?.identity ? 'أنت' : (_seatByIdentity.containsKey(identity) ? 'على المايك' : 'مشاهد')),
+                  onTap: () { Navigator.pop(ctx); showMemberMiniProfile(member); },
+                );
+              })),
+        ]),
+      )),
+    );
   }
 
   Future<void> _showRoomContributors() async {
@@ -2722,6 +2771,7 @@ class _RoomScreenState extends State<RoomScreen> {
 
   @override
   void dispose() {
+    RoomScreen.restoreMinimizedRoom = null;
     _chatRefreshTimer?.cancel();
     _giftNoticeTimer?.cancel();
     final giftChannel = _giftChannel;
@@ -2733,6 +2783,7 @@ class _RoomScreenState extends State<RoomScreen> {
   }
   @override
   Widget build(BuildContext context) {
+    if (RoomScreen.roomMinimized) return const SizedBox.shrink();
     final count = participants.length;
     return Scaffold(
       backgroundColor: _bg,
@@ -2814,6 +2865,9 @@ class _RoomScreenState extends State<RoomScreen> {
                           ? ClipOval(child: Image.network(_avatarByIdentity[participants[i].identity.toString()]!, width: 32, height: 32, fit: BoxFit.cover,
                               errorBuilder: (_, __, ___) => const Icon(Icons.person_rounded, size: 17, color: Colors.white)))
                           : const Icon(Icons.person_rounded, size: 17, color: Colors.white))))),
+                IconButton(visualDensity: VisualDensity.compact, onPressed: _showRoomMembers,
+                  tooltip: 'الأشخاص الموجودون في الغرفة',
+                  icon: const Icon(Icons.groups_2_rounded, size: 21, color: Colors.white)),
                 IconButton(visualDensity: VisualDensity.compact, onPressed: _showRoomContributors,
                   tooltip: 'متصدروا إرسال العملات',
                   icon: const Icon(Icons.emoji_events_rounded, size: 20, color: Color(0xFFFFD36A))),
@@ -2877,13 +2931,15 @@ class _RoomScreenState extends State<RoomScreen> {
                     const Padding(padding: EdgeInsets.symmetric(horizontal: 10),
                       child: Icon(Icons.chat_bubble_outline, size: 17, color: _muted)),
                     Expanded(child: TextField(controller: _commentController,
-                      minLines: 1, maxLines: 1, onSubmitted: (_) => _sendRoomComment(),
+                      minLines: 1, maxLines: 1, textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _sendRoomComment(),
                       style: const TextStyle(fontSize: 12, color: Colors.white),
                       decoration: const InputDecoration(border: InputBorder.none,
                         hintText: 'اكتب تعليقًا...', hintStyle: TextStyle(fontSize: 11, color: _muted),
                         contentPadding: EdgeInsets.symmetric(vertical: 12)))),
-                    IconButton(onPressed: _sendRoomComment,
-                      icon: const Icon(Icons.send_rounded, size: 18, color: _purple)),
+                    IconButton(onPressed: _sendingComment ? null : _sendRoomComment,
+                      icon: Icon(Icons.send_rounded, size: 18,
+                        color: _sendingComment ? _muted : _purple)),
                   ]))),
                 const SizedBox(width: 5),
                 IconButton(
@@ -2903,7 +2959,7 @@ class _RoomScreenState extends State<RoomScreen> {
                   icon: const Icon(Icons.grid_view_rounded, color: Colors.white)),
                 const SizedBox(width: 3),
                 SizedBox(width: 40, height: 40, child: FilledButton(
-                  onPressed: connected && micAllowed && !micBusy &&
+                  onPressed: connected && !micBusy &&
                       _seatByIdentity.containsKey(room?.localParticipant?.identity ?? '')
                     ? toggleMic : null,
                   style: FilledButton.styleFrom(
