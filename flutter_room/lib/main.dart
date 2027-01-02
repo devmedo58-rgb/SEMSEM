@@ -1707,7 +1707,7 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> _playMusicItem(int index) async {
-    if (index < 0 || index >= _musicPlaylist.length) return;
+    if (!_canManageRoom || index < 0 || index >= _musicPlaylist.length) return;
     final item = _musicPlaylist[index];
     final player = _musicPlayer ??= AudioPlayer();
     try {
@@ -1721,6 +1721,7 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> _pickMusicFromDevice() async {
+    if (!_canManageRoom) return;
     try {
       final result = await FilePicker.platform.pickFiles(type: FileType.audio, allowMultiple: false, withData: true);
       if (result == null || result.files.isEmpty) return;
@@ -1747,6 +1748,7 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> _toggleRoomMusic() async {
+    if (!_canManageRoom) return;
     final player = _musicPlayer;
     if (player == null || _currentMusicIndex < 0) return;
     try {
@@ -1763,6 +1765,7 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> _stopRoomMusic() async {
+    if (!_canManageRoom) return;
     try {
       await _musicPlayer?.stop(); await _broadcastMusicControl('stop');
       if (mounted) setState(() => _musicPlaying = false);
@@ -1770,6 +1773,7 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> _showMusicPanel() async {
+    if (!_canManageRoom) return;
     await _setupRoomMusic();
     if (!mounted) return;
     await showModalBottomSheet<void>(
@@ -1949,13 +1953,15 @@ class _RoomScreenState extends State<RoomScreen> {
         final participantSid = local?.sid.toString().trim() ?? '';
         if (userId != null && participantSid.isNotEmpty && participantSid != 'null') {
           try {
-            await Supabase.instance.client.functions.invoke('room-wallet', body: {
+            final chatResponse = await Supabase.instance.client.functions.invoke('room-wallet', body: {
               'action': 'room_chat_log', 'roomName': _roomId,
               'eventType': 'message', 'actorId': userId,
               'actorName': local?.name ?? '', 'participantSid': participantSid,
               'eventKey': 'gift-batch-${DateTime.now().microsecondsSinceEpoch}',
               'message': 'أرسل ${chosen['name']} ×$quantity',
             });
+            final chatData = chatResponse.data;
+            if (chatData is! Map || chatData['ok'] != true) throw Exception('تعذر تسجيل رسالة الهدية');
             await _loadRoomChat();
           } catch (_) {
             if (mounted) setState(() => _roomMessages.add({
@@ -1972,6 +1978,7 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> showAdminRoomSettings() async {
+    if (!_canManageRoom) return;
     if (!_isRoomOwner) {
       await showModalBottomSheet<void>(context: context, backgroundColor: _panel,
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
@@ -2934,6 +2941,7 @@ class _RoomScreenState extends State<RoomScreen> {
         publicId = row?['public_id']?.toString();
       }
     } catch (_) {}
+    if (_canManageRoom) await _loadRoomAdminIds();
     final shownId = publicId?.trim().isNotEmpty == true ? 'ID: $publicId' : 'ID: —';
     await showModalBottomSheet<void>(
       context: context,
