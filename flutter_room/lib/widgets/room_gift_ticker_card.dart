@@ -15,6 +15,7 @@ class RoomGiftTickerCard extends StatelessWidget {
     this.vipLabel,
     this.wealthLabel,
     this.glamourLabel,
+    this.onTap,
   });
 
   final String displayName;
@@ -26,10 +27,16 @@ class RoomGiftTickerCard extends StatelessWidget {
   final String? vipLabel;
   final String? wealthLabel;
   final String? glamourLabel;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(28),
+        child: SizedBox(
       height: 66,
       child: Stack(
         clipBehavior: Clip.none,
@@ -154,6 +161,7 @@ class RoomGiftTickerCard extends StatelessWidget {
           ),
         ],
       ),
+    )),
     );
   }
 
