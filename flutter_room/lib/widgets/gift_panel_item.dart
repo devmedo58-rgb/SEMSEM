@@ -11,6 +11,7 @@ class GiftPanelItem extends StatelessWidget {
     required this.name,
     required this.imageUrl,
     required this.price,
+    this.fallbackIcon = Icons.card_giftcard,
     this.currencyLabel = 'Xcoins',
     this.isNew = false,
     this.gameplayLabel,
@@ -25,6 +26,7 @@ class GiftPanelItem extends StatelessWidget {
   final String name;
   final String imageUrl;
   final int price;
+  final IconData fallbackIcon;
   final String currencyLabel;
   final bool isNew;
   final String? gameplayLabel;
@@ -67,9 +69,9 @@ class GiftPanelItem extends StatelessWidget {
                         child: Image.network(
                           imageUrl,
                           fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const ColoredBox(
+                          errorBuilder: (_, __, ___) => ColoredBox(
                             color: Color(0xFF38294F),
-                            child: Icon(Icons.card_giftcard, color: Colors.white70, size: 28),
+                            child: Icon(fallbackIcon, color: Colors.white70, size: 28),
                           ),
                         ),
                       ),
