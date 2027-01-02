@@ -10,6 +10,7 @@ on:
       - "flutter_room/lib/**"
       - "flutter_room/native/**"
       - "index.html"
+      - "room.html"
   workflow_dispatch:
 
 permissions:
