@@ -16,6 +16,7 @@ import 'widgets/mini_member_profile_card.dart';
 import 'widgets/gift_panel_item.dart';
 import 'widgets/room_gift_ticker_card.dart';
 import 'widgets/member_showcase_screen.dart';
+import 'widgets/room_event_banner.dart';
 import 'widgets/profile_details_sections.dart';
 import 'widgets/member_profile_card.dart';
 
@@ -1310,6 +1311,10 @@ class _RoomScreenState extends State<RoomScreen> {
   String? _giftTickerName;
   String? _giftTickerMessage;
   String? _giftRewardNotice;
+  String? _roomEventTitle;
+  String? _roomEventSubtitle;
+  bool _showRoomEventBanner = false;
+  Timer? _roomEventTimer;
   String? _giftVideoUrl;
   int _giftVideoCount = 1;
   Timer? _giftNoticeTimer;
@@ -1490,6 +1495,24 @@ class _RoomScreenState extends State<RoomScreen> {
       _chatRefreshTimer = Timer.periodic(const Duration(seconds: 4), (_) { _loadRoomChat(); _loadSeatLayout(); _loadRoomBackground(); });
       final giftChannel = client.channel('global-cannon-announcements',
         opts: const RealtimeChannelConfig(private: true));
+      giftChannel.onBroadcast(event: 'red_envelope', callback: (payload) {
+        final data = payload['payload'] is Map ? payload['payload'] : payload;
+        if (data is Map && data['roomId']?.toString() == _roomId && mounted) {
+          final totalValue = data['total'];
+          final total = totalValue is num ? totalValue.toInt() : 0;
+          setState(() {
+            _showRoomEventBanner = true;
+            _roomEventTitle = '🧧 صندوق عملات وصل!';
+            _roomEventSubtitle = total > 0
+                ? 'صندوق بقيمة ' + _formatRoomCoins(total) + ' 💎 متاح في الغرفة'
+                : 'فيه صندوق عملات جديد في الغرفة';
+          });
+          _roomEventTimer?.cancel();
+          _roomEventTimer = Timer(const Duration(seconds: 30), () {
+            if (mounted) setState(() => _showRoomEventBanner = false);
+          });
+        }
+      });
       giftChannel.onBroadcast(event: 'gift_throw', callback: (payload) {
         final data = payload['payload'] is Map ? payload['payload'] : payload;
         if (data is Map && data['roomId'] == _roomId && mounted) {
@@ -3544,6 +3567,7 @@ class _RoomScreenState extends State<RoomScreen> {
     _chatRefreshTimer?.cancel();
     _roomClockTimer?.cancel();
     _giftNoticeTimer?.cancel();
+    _roomEventTimer?.cancel();
     _receivedGiftTimer?.cancel();
     _musicStateSubscription?.cancel();
     _musicPlayer?.dispose();
@@ -3648,6 +3672,19 @@ class _RoomScreenState extends State<RoomScreen> {
                 const SizedBox(width: 7),
                 Icon(locked ? Icons.lock_outline : Icons.lock_open_rounded, size: 15, color: _muted),
               ])),
+            if (_showRoomEventBanner && _roomEventTitle != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                child: RoomEventBanner(
+                  title: _roomEventTitle!,
+                  subtitle: _roomEventSubtitle ?? '',
+                  isRaining: true,
+                  onClose: () {
+                    _roomEventTimer?.cancel();
+                    setState(() => _showRoomEventBanner = false);
+                  },
+                ),
+              ),
             if (error != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
               child: Text(error!, maxLines: 2, textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.redAccent, fontSize: 11))),
