@@ -106,12 +106,11 @@ jobs:
           content = path.read_text()
 
           # file_picker now requires Android API 36.
-          if path.suffix == ".kts":
-              content, sdk_updates = re.subn(r"compileSdk\\s*=\\s*\\d+", "compileSdk = 36", content, count=1)
-          else:
-              content, sdk_updates = re.subn(r"compileSdkVersion\\s+\\d+", "compileSdkVersion 36", content, count=1)
-              if sdk_updates == 0:
-                  content, sdk_updates = re.subn(r"compileSdk\\s+\\d+", "compileSdk 36", content, count=1)
+          sdk_updates = 0
+          for old, new in [("compileSdk = flutter.compileSdkVersion", "compileSdk = 36"), ("compileSdkVersion flutter.compileSdkVersion", "compileSdkVersion 36"), ("compileSdk = 34", "compileSdk = 36"), ("compileSdkVersion 34", "compileSdkVersion 36"), ("compileSdk = 35", "compileSdk = 36"), ("compileSdkVersion 35", "compileSdkVersion 36")]:
+              if old in content:
+                  content = content.replace(old, new, 1)
+                  sdk_updates += 1
           if sdk_updates == 0:
               raise SystemExit("Could not update Android compileSdk to 36")
 
