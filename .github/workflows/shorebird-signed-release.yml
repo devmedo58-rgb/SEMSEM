@@ -53,6 +53,26 @@ jobs:
             flutter create --platforms=android --org com.semsemachat --project-name semo_room .
           fi
 
+      - name: Set Android compile SDK 36
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          files = list(Path("android/app").glob("build.gradle*"))
+          if not files:
+              raise SystemExit("Android app Gradle file not found")
+          for path in files:
+              content = path.read_text()
+              content, n1 = re.subn(r"compileSdk\\s*=\\s*(?:flutter\\.compileSdkVersion|\\d+)", "compileSdk = 36", content, count=1)
+              content, n2 = re.subn(r"compileSdkVersion\\s+(?:flutter\\.compileSdkVersion|\\d+)", "compileSdkVersion 36", content, count=1)
+              if n1 + n2:
+                  path.write_text(content)
+                  print(f"Updated {path} to compile SDK 36")
+                  break
+          else:
+              raise SystemExit("Could not locate compileSdk declaration in Android app Gradle file")
+          PY
+
       - name: Restore native Google sign-in activity
         run: |
           mkdir -p android/app/src/main/kotlin/com/semsemachat/semo_room
