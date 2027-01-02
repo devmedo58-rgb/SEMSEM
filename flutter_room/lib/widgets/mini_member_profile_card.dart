@@ -16,6 +16,7 @@ class MiniMemberProfileCard extends StatelessWidget {
     this.vipLabel,
     this.nobleLabel,
     this.levelLabel,
+    this.charmLabel,
     this.badges = const [],
     this.giftPreviewUrls = const [],
     this.isVerified = false,
@@ -40,6 +41,7 @@ class MiniMemberProfileCard extends StatelessWidget {
   final String? vipLabel;
   final String? nobleLabel;
   final String? levelLabel;
+  final String? charmLabel;
   final List<String> badges;
   final List<String> giftPreviewUrls;
   final bool isVerified;
@@ -253,6 +255,7 @@ class MiniMemberProfileCard extends StatelessWidget {
                       if (gender?.isNotEmpty == true) _tag(gender!, color: const Color(0xFF8E9BFF)),
                       if (age?.isNotEmpty == true) _tag(age!, color: const Color(0xFFFFB45C)),
                       if (levelLabel?.isNotEmpty == true) _tag(levelLabel!),
+                      if (charmLabel?.isNotEmpty == true) _tag(charmLabel!, color: const Color(0xFF61C6FF)),
                       if (vipLabel?.isNotEmpty == true) _tag(vipLabel!, color: const Color(0xFFFFC857)),
                       if (nobleLabel?.isNotEmpty == true) _tag(nobleLabel!, color: const Color(0xFFFF6B78)),
                     ],
