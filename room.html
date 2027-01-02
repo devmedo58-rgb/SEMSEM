@@ -4029,7 +4029,7 @@ function showGiftRepeatButton(){
   button.addEventListener("click",async()=>{
    const repeat=lastGiftRepeat;if(!repeat||!repeat.recipientIds?.length)return;
    selectedGift={name:repeat.name,cost:repeat.cost};giftTargetMode="";giftSelectedRecipients.clear();
-   repeat.recipientIds.forEach(id=>giftSelectedRecipients.add(id));
+   if(repeat.recipientIds.length>1)repeat.recipientIds.forEach(id=>giftSelectedRecipients.add(id));
    giftSendQuantity=repeat.quantity||1;
    const recipientSelect=document.getElementById("giftRecipient");
    if(recipientSelect)recipientSelect.value=repeat.recipientIds[0];
