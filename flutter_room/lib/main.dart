@@ -1168,6 +1168,8 @@ class _RoomScreenState extends State<RoomScreen> {
   final Map<String, String> _avatarByIdentity = {};
   Set<String> _lastParticipantIds = {};
   Timer? _chatRefreshTimer;
+  Timer? _roomClockTimer;
+  DateTime _roomEnteredAt = DateTime.now();
   RealtimeChannel? _giftChannel;
   String? _giftNotice;
   String? _giftVideoUrl;
@@ -1225,6 +1227,10 @@ class _RoomScreenState extends State<RoomScreen> {
   @override
   void initState() {
     super.initState();
+    _roomEnteredAt = DateTime.now();
+    _roomClockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
     RoomScreen.restoreMinimizedRoom = () {
       if (mounted) setState(() => RoomScreen.roomMinimized = false);
     };
@@ -1523,8 +1529,7 @@ class _RoomScreenState extends State<RoomScreen> {
     // when nobody else is seated yet.
     final localIdentity = room?.localParticipant?.identity;
     // Filter empty mic seats before reading participant identity.
-    final online = seatParticipants
-        .where((p) => p != null && p.identity != localIdentity).toList();
+    final online = seatParticipants.where((p) => p != null).toList();
 
     final gifts = <Map<String, Object>>[
       {'name': 'وردة', 'price': 10, 'icon': Icons.local_florist_rounded, 'category': 'Fire'},
@@ -1589,7 +1594,7 @@ class _RoomScreenState extends State<RoomScreen> {
                 ),
               const SizedBox(height: 12),
               Row(
-                children: ['Fire', 'Lucky', 'World', 'Customized'].map((category) =>
+                children: ['Fire', 'Lucky', 'Country', 'VIP', 'Customized'].map((category) =>
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -2335,8 +2340,8 @@ class _RoomScreenState extends State<RoomScreen> {
     final occupied = p != null;
     final canSpeak = p != null && p.permissions.canPublish;
     final speaking = canSpeak && p.isSpeaking == true;
-    final displayName = !occupied ? 'فارغ' : (mine ? 'أنت' :
-      (p.name?.toString().trim().isNotEmpty == true ? p.name.toString() : 'عضو'));
+    final displayName = !occupied ? '' :
+      (p.name?.toString().trim().isNotEmpty == true ? p.name.toString() : 'عضو');
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       // Open the action sheet for empty and occupied seats alike. Taking a
@@ -2374,12 +2379,11 @@ class _RoomScreenState extends State<RoomScreen> {
             backgroundColor: Color(0xFF321C4C), child: Icon(Icons.mic_rounded, size: 12, color: Colors.white))),
       ]))),
       const SizedBox(height: 2),
-      Container(constraints: const BoxConstraints(maxWidth: 72.2),
+      if (occupied) Container(constraints: const BoxConstraints(maxWidth: 76),
         child: Text(displayName, maxLines: 1, overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 10, fontWeight: mine ? FontWeight.bold : FontWeight.w500,
-            color: p == null ? _muted : Colors.white))),
-      Text('#' + (i + 1).toString(), style: const TextStyle(fontSize: 9, color: Color(0xFF9B87B5))),
+            color: Colors.white))),
     ]),
     );
   }
@@ -2605,9 +2609,17 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   String _formatRoomCoins(int value) {
-    if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)}M';
-    if (value >= 1000) return '${(value / 1000).toStringAsFixed(1)}K';
+    if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(value % 1000000 == 0 ? 0 : 1)}M';
+    if (value >= 1000) return '${(value / 1000).toStringAsFixed(value % 1000 == 0 ? 0 : 1)}K';
     return value.toString();
+  }
+
+  String _roomElapsedLabel() {
+    final elapsed = DateTime.now().difference(_roomEnteredAt);
+    final hours = elapsed.inHours.toString().padLeft(2, '0');
+    final minutes = (elapsed.inMinutes % 60).toString().padLeft(2, '0');
+    final seconds = (elapsed.inSeconds % 60).toString().padLeft(2, '0');
+    return '$hours:$minutes:$seconds';
   }
 
   Future<void> showMemberMiniProfile(dynamic member) async {
@@ -2782,6 +2794,7 @@ class _RoomScreenState extends State<RoomScreen> {
   void dispose() {
     RoomScreen.restoreMinimizedRoom = null;
     _chatRefreshTimer?.cancel();
+    _roomClockTimer?.cancel();
     _giftNoticeTimer?.cancel();
     final giftChannel = _giftChannel;
     if (giftChannel != null) Supabase.instance.client.removeChannel(giftChannel);
@@ -2880,8 +2893,11 @@ class _RoomScreenState extends State<RoomScreen> {
                 IconButton(visualDensity: VisualDensity.compact, onPressed: _showRoomContributors,
                   tooltip: 'متصدروا إرسال العملات',
                   icon: const Icon(Icons.emoji_events_rounded, size: 20, color: Color(0xFFFFD36A))),
-                IconButton(visualDensity: VisualDensity.compact, onPressed: showSettings,
-                  icon: const Icon(Icons.settings_outlined, size: 21)),
+                Column(mainAxisSize: MainAxisSize.min, children: [
+                  IconButton(visualDensity: VisualDensity.compact, onPressed: showSettings,
+                    icon: const Icon(Icons.settings_outlined, size: 21)),
+                  Text(_roomElapsedLabel(), style: const TextStyle(fontSize: 8, color: _muted)),
+                ]),
                 IconButton(visualDensity: VisualDensity.compact, onPressed: _shareRoom,
                   icon: const Icon(Icons.share_outlined, size: 20)),
                 IconButton(visualDensity: VisualDensity.compact, onPressed: _showRoomExitOptions,
@@ -2922,7 +2938,7 @@ class _RoomScreenState extends State<RoomScreen> {
                 return Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(
                   '${item['actor_name'] ?? 'عضو'}: ${item['message'] ?? ''}',
                   maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10, color: Colors.white)));
+                  style: const TextStyle(fontSize: 13, color: Colors.white)));
               })),
 
             AnimatedPadding(
