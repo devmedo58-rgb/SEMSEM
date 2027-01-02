@@ -15,6 +15,9 @@ import 'widgets/member_user_action_row.dart';
 import 'widgets/mini_member_profile_card.dart';
 import 'widgets/gift_panel_item.dart';
 import 'widgets/room_gift_ticker_card.dart';
+import 'widgets/member_showcase_screen.dart';
+import 'widgets/profile_details_sections.dart';
+import 'widgets/member_profile_card.dart';
 
 const _supabaseUrl = 'https://phjqluxvybldyfeqekaw.supabase.co';
 const _supabaseKey = 'sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK';
@@ -3122,6 +3125,165 @@ class _RoomScreenState extends State<RoomScreen> {
     return '$hours:$minutes:$seconds';
   }
 
+
+  Future<void> _showFullMemberProfile(
+    dynamic member, {
+    required String name,
+    String? avatarUrl,
+    String? publicId,
+  }) async {
+    final identity = member.identity.toString();
+    final client = Supabase.instance.client;
+    Map<String, dynamic> profile = {};
+    final earnedBadges = <Map<String, dynamic>>[];
+    final relationships = <ProfileRelationshipItem>[];
+    final gifts = <ProfileGiftItem>[];
+
+    try {
+      final row = await client.from('semsema_public_profiles')
+        .select('public_id,special_id,has_special_id,display_name,avatar_url,cover_url,bio,gender,level,charm_level,noble_level')
+        .eq('id', identity).maybeSingle();
+      if (row != null) profile = Map<String, dynamic>.from(row);
+    } catch (_) {}
+    if ((profile['public_id'] == null || profile['public_id'].toString().isEmpty) &&
+        publicId != null && publicId.isNotEmpty) {
+      profile['public_id'] = publicId;
+    }
+    final resolvedName = (profile['display_name']?.toString().trim().isNotEmpty == true)
+        ? profile['display_name'].toString() : name;
+    final resolvedAvatar = profile['avatar_url']?.toString().trim().isNotEmpty == true
+        ? profile['avatar_url'].toString() : (avatarUrl ?? '');
+    final level = (profile['level'] as num?)?.toInt() ?? 1;
+    final charmLevel = (profile['charm_level'] as num?)?.toInt() ?? 1;
+    final nobleLevel = (profile['noble_level'] as num?)?.toInt() ?? 0;
+    final badgeCards = <MemberProfileBadge>[];
+    final showcaseBadges = <MemberShowcaseBadge>[];
+    final sectionBadges = <ProfileBadgeItem>[];
+    final achievements = <ProfileAchievementItem>[];
+
+    try {
+      final rows = await client.from('user_badges')
+        .select('badge_id,badge_definitions(name,description,icon)')
+        .eq('user_id', identity);
+      for (final raw in (rows as List)) {
+        if (raw is! Map) continue;
+        final definition = raw['badge_definitions'];
+        if (definition is! Map) continue;
+        final badgeName = definition['name']?.toString().trim() ?? '';
+        if (badgeName.isEmpty) continue;
+        final description = definition['description']?.toString();
+        earnedBadges.add({
+          'name': badgeName,
+          'description': description,
+          'icon': definition['icon']?.toString(),
+        });
+        badgeCards.add(MemberProfileBadge(name: badgeName, description: description));
+        showcaseBadges.add(MemberShowcaseBadge(name: badgeName, imageUrl: '', description: description));
+        sectionBadges.add(ProfileBadgeItem(name: badgeName, description: description));
+        achievements.add(ProfileAchievementItem(title: badgeName));
+      }
+    } catch (_) {}
+
+    try {
+      final rows = await client.from('semsema_relationships')
+        .select('user_one,user_two,relationship_type')
+        .or('user_one.eq.' + identity + ',user_two.eq.' + identity)
+        .order('created_at', ascending: false).limit(1);
+      if (rows is List && rows.isNotEmpty && rows.first is Map) {
+        final relation = Map<String, dynamic>.from(rows.first as Map);
+        final partnerId = relation['user_one']?.toString() == identity
+            ? relation['user_two']?.toString() : relation['user_one']?.toString();
+        if (partnerId != null && partnerId.isNotEmpty) {
+          final partner = await client.from('semsema_public_profiles')
+            .select('display_name,avatar_url').eq('id', partnerId).maybeSingle();
+          if (partner != null) {
+            const labels = {
+              'cp': 'CP ❤️',
+              'best_friend': 'Best Friend 👏',
+              'bro_sis': 'Bro / Sis 💞',
+              'game_friend': 'Game Friend 🎮',
+              'good_friend': 'Good Friend 💙',
+            };
+            relationships.add(ProfileRelationshipItem(
+              name: partner['display_name']?.toString() ?? 'عضو',
+              label: labels[relation['relationship_type']] ?? 'Relationship',
+              photoUrl: partner['avatar_url']?.toString(),
+            ));
+          }
+        }
+      }
+    } catch (_) {}
+
+    try {
+      final rows = await client.rpc('get_profile_gift_wall', params: {
+        'target_user_id': identity,
+      });
+      if (rows is List) {
+        for (final raw in rows) {
+          if (raw is Map) {
+            final giftName = raw['gift_name']?.toString().trim() ?? '';
+            if (giftName.isNotEmpty) gifts.add(ProfileGiftItem(name: giftName));
+          }
+        }
+      }
+    } catch (_) {}
+
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => FractionallySizedBox(
+        heightFactor: .92,
+        child: ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+          child: Container(
+            color: const Color(0xFF0D0527),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(top: 8, bottom: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  MemberProfileCard(
+                    displayName: resolvedName,
+                    avatarUrl: resolvedAvatar,
+                    isOnline: participants.any((p) => p.identity.toString() == identity),
+                    nobleLabel: nobleLevel > 0 ? 'NOBLE N' + nobleLevel.toString() : null,
+                    level: level,
+                    charmingLevel: charmLevel,
+                    badges: badgeCards,
+                    signature: profile['bio']?.toString(),
+                    onAvatarTap: () {
+                      Navigator.of(sheetContext).push(MaterialPageRoute<void>(
+                        builder: (_) => MemberShowcaseScreen(
+                          displayName: resolvedName,
+                          avatarUrl: resolvedAvatar,
+                          memberImages: profile['cover_url']?.toString().trim().isNotEmpty == true
+                              ? [profile['cover_url'].toString()] : const [],
+                          badges: showcaseBadges,
+                          level: level,
+                          vipLevel: '',
+                          nobleLevel: nobleLevel > 0 ? 'NOBLE N' + nobleLevel.toString() : '',
+                          charmingLevel: charmLevel,
+                        ),
+                      ));
+                    },
+                  ),
+                  ProfileDetailsSections(
+                    achievements: achievements,
+                    badges: sectionBadges,
+                    relationships: relationships,
+                    giftWall: gifts,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> showMemberMiniProfile(dynamic member) async {
     final identity = member.identity.toString();
     final memberName = member.name?.toString().trim();
@@ -3170,7 +3332,15 @@ class _RoomScreenState extends State<RoomScreen> {
                       Navigator.pop(sheetContext);
                       _followMember(member);
                     },
-                    onMore: null,
+                    onMore: () {
+                      Navigator.pop(sheetContext);
+                      _showFullMemberProfile(
+                        member,
+                        name: name,
+                        avatarUrl: avatarUrl,
+                        publicId: publicId,
+                      );
+                    },
                   ),
                   if (!isSelf)
                     Padding(
