@@ -1246,9 +1246,12 @@ class _RoomScreenState extends State<RoomScreen> {
   String? _myPublicId, _roomOwnerId, _roomBackgroundUrl;
   String? _roomOwnerName, _roomOwnerPublicId, _roomOwnerAvatarUrl;
   final Map<String, int> _seatByIdentity = {};
+  final Set<String> _roomAdminIds = {};
   final Map<String, String> _seatStatusByIdentity = {};
   String title = '𝑺𝒆𝑴𝒐 Management', description = 'غرفة صوتية عالمية';
   String? error;
+  bool get _isRoomOwner => (room?.localParticipant?.identity.toString() ?? '') == (_roomOwnerId ?? '');
+
   List<dynamic> get participants {
     final r = room;
     if (r == null) return const [];
@@ -1428,6 +1431,7 @@ class _RoomScreenState extends State<RoomScreen> {
       await _callMicControl({'action': 'clear_seat_on_join'});
       if (mounted) setState(() { micAllowed = false; micOn = false; });
       await _loadSeatLayout();
+      await _loadRoomAdminIds();
     } catch (e) {
       if (mounted) setState(() { connecting = false; error = e.toString().replaceFirst('Exception: ', ''); });
     }
@@ -1494,6 +1498,16 @@ class _RoomScreenState extends State<RoomScreen> {
         _roomOwnerId = result['ownerId']?.toString() ?? _roomOwnerId;
         _seatByIdentity..clear()..addAll(nextSeats);
         _seatStatusByIdentity..clear()..addAll(nextStatuses);
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _loadRoomAdminIds() async {
+    try {
+      final result = await _callMicControl({'action': 'get_admins'});
+      final admins = result['admins'];
+      if (admins is List && mounted) setState(() {
+        _roomAdminIds..clear()..addAll(admins.map((id) => id.toString()));
       });
     } catch (_) {}
   }
@@ -1924,11 +1938,31 @@ class _RoomScreenState extends State<RoomScreen> {
       if (mounted) {
         setState(() {
           _giftNotice = 'تم إرسال ${chosen['name']} ×$quantity';
-          _giftVideoUrl = quantity == 1 ? _giftVideoFor(chosen['name'].toString()) : null;
+          _giftVideoUrl = _giftVideoFor(chosen['name'].toString());
         });
         _giftNoticeTimer?.cancel();
         _giftNoticeTimer = Timer(const Duration(seconds: 4), () { if (mounted) setState(() => _giftNotice = null); });
         await _refreshReceivedGiftCoins();
+        final local = room?.localParticipant;
+        final userId = Supabase.instance.client.auth.currentUser?.id;
+        final participantSid = local?.sid.toString().trim() ?? '';
+        if (userId != null && participantSid.isNotEmpty && participantSid != 'null') {
+          try {
+            await Supabase.instance.client.functions.invoke('room-wallet', body: {
+              'action': 'room_chat_log', 'roomName': _roomId,
+              'eventType': 'message', 'actorId': userId,
+              'actorName': local?.name ?? '', 'participantSid': participantSid,
+              'eventKey': 'gift-batch-${DateTime.now().microsecondsSinceEpoch}',
+              'message': 'أرسل ${chosen['name']} ×$quantity',
+            });
+            await _loadRoomChat();
+          } catch (_) {
+            if (mounted) setState(() => _roomMessages.add({
+              'event_type': 'message', 'actor_name': local?.name ?? 'أنت',
+              'message': 'أرسل ${chosen['name']} ×$quantity',
+            }));
+          }
+        }
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم إرسال $quantity هدية بنجاح.')));
       }
     } catch (error) {
@@ -1937,6 +1971,27 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> showAdminRoomSettings() async {
+    if (!_isRoomOwner) {
+      await showModalBottomSheet<void>(context: context, backgroundColor: _panel,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+        builder: (ctx) => SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('إعدادات الأدمن', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            _roomSettingRow('Clear Text', 'مسح رسائل شات الغرفة للجميع', Icons.cleaning_services_rounded, () {
+              Navigator.pop(ctx); _clearRoomText();
+            }),
+            _roomSettingRow('Visual Effect ✨', 'إخفاء الدخوليات والهدايا عندك', Icons.visibility_off_rounded, () {
+              Navigator.pop(ctx); _showVisualEffectOptions();
+            }),
+            _roomSettingRow('Sound Effect', 'إعداد مؤثرات الصوت', Icons.graphic_eq_rounded, () {
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('إعداد مؤثرات الصوت غير متاح حاليًا.')));
+            }),
+          ]))),
+      );
+      return;
+    }
     await showModalBottomSheet<void>(context: context, isScrollControlled: true,
       backgroundColor: _panel, shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
@@ -3122,7 +3177,7 @@ class _RoomScreenState extends State<RoomScreen> {
                   tooltip: 'متصدروا إرسال العملات',
                   icon: const Icon(Icons.emoji_events_rounded, size: 20, color: Color(0xFFFFD36A))),
                 Column(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(visualDensity: VisualDensity.compact, onPressed: showSettings,
+                  if (_isRoomOwner) IconButton(visualDensity: VisualDensity.compact, onPressed: showSettings,
                     icon: const Icon(Icons.settings_outlined, size: 21)),
                   Text(_roomElapsedLabel(), style: const TextStyle(fontSize: 8, color: _muted)),
                 ]),
@@ -3195,7 +3250,7 @@ class _RoomScreenState extends State<RoomScreen> {
                         color: _sendingComment ? _muted : _purple)),
                   ]))),
                 const SizedBox(width: 5),
-                IconButton(tooltip: 'Music', onPressed: _showMusicPanel,
+                if (_isRoomOwner || isManager) IconButton(tooltip: 'Music', onPressed: _showMusicPanel,
                   icon: const Icon(Icons.music_note_rounded, color: Color(0xFFFFD36A), size: 24)),
                 IconButton(
                   tooltip: 'صندوق الهدايا',
@@ -3210,7 +3265,7 @@ class _RoomScreenState extends State<RoomScreen> {
                   },
                   icon: const Icon(Icons.card_giftcard_rounded, color: _pink, size: 25),
                 ),
-                IconButton(onPressed: showAdminRoomSettings,
+                if (_isRoomOwner || isManager) IconButton(onPressed: showAdminRoomSettings,
                   icon: const Icon(Icons.grid_view_rounded, color: Colors.white)),
                 const SizedBox(width: 3),
                 SizedBox(width: 40, height: 40, child: FilledButton(
