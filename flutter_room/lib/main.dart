@@ -1250,7 +1250,8 @@ class _RoomScreenState extends State<RoomScreen> {
   final Map<String, String> _seatStatusByIdentity = {};
   String title = '𝑺𝒆𝑴𝒐 Management', description = 'غرفة صوتية عالمية';
   String? error;
-  bool get _isRoomOwner => (room?.localParticipant?.identity.toString() ?? '') == (_roomOwnerId ?? '');
+  bool get _isRoomOwner => _roomOwnerId != null && (room?.localParticipant?.identity.toString() ?? '') == _roomOwnerId;
+  bool get _canManageRoom => _isRoomOwner || isManager;
 
   List<dynamic> get participants {
     final r = room;
@@ -2732,6 +2733,33 @@ class _RoomScreenState extends State<RoomScreen> {
     );
   }
 
+  Future<void> _kickMember(dynamic member) async {
+    if (!_canManageRoom) return;
+    final targetIdentity = member.identity?.toString() ?? '';
+    if (targetIdentity.isEmpty || targetIdentity == _roomOwnerId || _roomAdminIds.contains(targetIdentity)) return;
+    final name = member.name?.toString().trim().isNotEmpty == true ? member.name.toString().trim() : 'العضو';
+    final duration = await showModalBottomSheet<int>(
+      context: context, backgroundColor: _panel,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Padding(padding: EdgeInsets.all(16), child: Text('مدة الطرد من الغرفة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+        ListTile(leading: const Icon(Icons.hourglass_bottom_rounded), title: const Text('ساعة واحدة'), onTap: () => Navigator.pop(ctx, 60)),
+        ListTile(leading: const Icon(Icons.schedule_rounded), title: const Text('3 ساعات'), onTap: () => Navigator.pop(ctx, 180)),
+        ListTile(leading: const Icon(Icons.event_rounded), title: const Text('24 ساعة'), onTap: () => Navigator.pop(ctx, 1440)),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+      ])),
+    );
+    if (duration == null || !mounted) return;
+    try {
+      await _callMicControl({'action': 'kick_member', 'targetIdentity': targetIdentity, 'durationMinutes': duration});
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم طرد $name من الغرفة لمدة ${duration == 60 ? 'ساعة' : duration == 180 ? '3 ساعات' : '24 ساعة'}.')));
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر طرد العضو: $error')));
+    }
+  }
+
   Future<void> _chatWithMember(dynamic member) async {
     final targetId = member.identity.toString();
     final userId = Supabase.instance.client.auth.currentUser?.id;
@@ -2933,6 +2961,15 @@ class _RoomScreenState extends State<RoomScreen> {
                       Navigator.pop(sheetContext);
                       _showGiftPicker();
                     },
+                  ),
+                if (_canManageRoom && identity != _roomOwnerId && !_roomAdminIds.contains(identity))
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                    child: SizedBox(width: double.infinity, child: OutlinedButton.icon(
+                      onPressed: () { Navigator.pop(sheetContext); _kickMember(member); },
+                      icon: const Icon(Icons.person_remove_alt_1_rounded, color: Colors.redAccent),
+                      label: const Text('طرد من الغرفة', style: TextStyle(color: Colors.redAccent)),
+                    )),
                   ),
                 if (identity == room?.localParticipant?.identity) ...[
                   Padding(
