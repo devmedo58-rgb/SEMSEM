@@ -296,7 +296,12 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
       await Navigator.of(context).push(PageRouteBuilder<void>(
         opaque: false,
         barrierColor: Colors.transparent,
-        pageBuilder: (_, __, ___) => RoomScreen(roomId: roomId),
+        pageBuilder: (_, __, ___) => RoomScreen(
+          roomId: roomId,
+          onMinimized: () {
+            if (mounted) setState(() => _openingRoom = false);
+          },
+        ),
       ));
     } catch (error) {
       if (mounted) {
@@ -1146,7 +1151,8 @@ class PartyRoomCard extends StatelessWidget {
 }
 
 class RoomScreen extends StatefulWidget {
-  const RoomScreen({super.key, this.roomId = 'semsema-lobby'});
+  const RoomScreen({super.key, this.roomId = 'semsema-lobby', this.onMinimized});
+  final VoidCallback? onMinimized;
   static bool roomMinimized = false;
   static String minimizedRoomTitle = 'SeMo Chat';
   static String? minimizedRoomImageUrl;
@@ -2308,7 +2314,10 @@ class _RoomScreenState extends State<RoomScreen> {
     }
     // This route is non-opaque; reveal the existing home screen beneath it.
     // Keep this RoomScreen mounted so LiveKit stays connected and home is not reloaded.
-    if (mounted) setState(() => RoomScreen.roomMinimized = true);
+    if (mounted) {
+      setState(() => RoomScreen.roomMinimized = true);
+      widget.onMinimized?.call();
+    }
   }
 
   Future<void> leave() async {
