@@ -454,8 +454,9 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> with WidgetsBindi
 }
 
 class GiftVideoOverlay extends StatefulWidget {
-  const GiftVideoOverlay({super.key, required this.url, required this.onFinished});
+  const GiftVideoOverlay({super.key, required this.url, required this.count, required this.onFinished});
   final String url;
+  final int count;
   final VoidCallback onFinished;
   @override
   State<GiftVideoOverlay> createState() => _GiftVideoOverlayState();
@@ -490,10 +491,18 @@ class _GiftVideoOverlayState extends State<GiftVideoOverlay> {
     onTap: widget.onFinished,
     child: Container(color: Colors.black.withOpacity(.72),
       alignment: Alignment.center,
-      child: _controller.value.isInitialized
-        ? AspectRatio(aspectRatio: _controller.value.aspectRatio,
-            child: VideoPlayer(_controller))
-        : const CircularProgressIndicator()),
+      child: Stack(alignment: Alignment.center, children: [
+        _controller.value.isInitialized
+          ? AspectRatio(aspectRatio: _controller.value.aspectRatio, child: VideoPlayer(_controller))
+          : const CircularProgressIndicator(),
+        Positioned(top: 42, child: DecoratedBox(
+          decoration: BoxDecoration(color: const Color(0xEE39245A), borderRadius: BorderRadius.circular(22)),
+          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+            child: Text('×${widget.count}', style: const TextStyle(
+              color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900))),
+        )),
+      ]),
+    ),
   );
 }
 
@@ -1238,6 +1247,7 @@ class _RoomScreenState extends State<RoomScreen> {
   RealtimeChannel? _giftChannel;
   String? _giftNotice;
   String? _giftVideoUrl;
+  int _giftVideoCount = 1;
   Timer? _giftNoticeTimer;
   Timer? _receivedGiftTimer;
   int _receivedGiftCoins = 0;
@@ -1415,8 +1425,11 @@ class _RoomScreenState extends State<RoomScreen> {
           if (data is Map && data['roomId'] == _roomId && mounted) {
             final sender = data['senderName'] ?? 'عضو';
             final gift = data['gift'] ?? 'هدية';
+            final countValue = data['count'];
+            final giftCount = countValue is num ? countValue.toInt().clamp(1, 177) : 1;
             setState(() {
-              _giftNotice = '$sender أرسل $gift';
+              _giftNotice = '$sender أرسل $gift ×$giftCount';
+              _giftVideoCount = giftCount;
               _giftVideoUrl = _giftVideoFor(gift.toString());
             });
             _giftNoticeTimer?.cancel();
@@ -1956,6 +1969,7 @@ class _RoomScreenState extends State<RoomScreen> {
       if (mounted) {
         setState(() {
           _giftNotice = 'تم إرسال ${chosen['name']} ×$quantity';
+          _giftVideoCount = quantity;
           _giftVideoUrl = _giftVideoFor(chosen['name'].toString());
         });
         _giftNoticeTimer?.cancel();
@@ -3194,7 +3208,7 @@ class _RoomScreenState extends State<RoomScreen> {
               child: Padding(padding: const EdgeInsets.all(12), child: Text(_giftNotice!,
                 textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold))))),
           if (_giftVideoUrl != null && !_hideGiftEffects) Positioned.fill(
-            child: GiftVideoOverlay(url: _giftVideoUrl!, onFinished: () {
+            child: GiftVideoOverlay(url: _giftVideoUrl!, count: _giftVideoCount, onFinished: () {
               if (mounted) setState(() => _giftVideoUrl = null);
             })),
 
