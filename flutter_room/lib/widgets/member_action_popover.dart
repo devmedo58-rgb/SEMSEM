@@ -40,7 +40,6 @@ class MemberActionPopover extends StatelessWidget {
   final VoidCallback? onKick;
 
   static const Color _popover = Color(0xFF30283D);
-  static const Color _accent = Color(0xFFB58BFF);
 
   @override
   Widget build(BuildContext context) {
