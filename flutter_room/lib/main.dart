@@ -2646,8 +2646,9 @@ class _RoomScreenState extends State<RoomScreen> {
 
   Future<void> showMemberMiniProfile(dynamic member) async {
     final identity = member.identity.toString();
-    final name = member.name?.toString().trim().isNotEmpty == true
-        ? member.name.toString().trim() : 'عضو';
+    final memberName = member.name?.toString().trim();
+    final name = (memberName != null && memberName.isNotEmpty && memberName != 'عضو')
+        ? memberName : (_displayNameByIdentity[identity] ?? 'عضو');
     final avatarUrl = _avatarByIdentity[identity];
     final ImageProvider? avatar = avatarUrl != null && avatarUrl.isNotEmpty
         ? NetworkImage(avatarUrl) : null;
@@ -2724,7 +2725,9 @@ class _RoomScreenState extends State<RoomScreen> {
                       ),
                     ),
                   ),
-              ],
+                  ],
+                ],
+              ),
             ),
           ),
         ),
