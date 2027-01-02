@@ -156,7 +156,7 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> with WidgetsBindi
   bool _loading = true;
   bool _gameCenterOpened = false;
   bool _openingRoom = false;
-  bool _showRoomReturnPill = false;
+  bool _showRoomReturnPill = RoomScreen.roomMinimized;
   String? _pageError;
   static const MethodChannel _roomBubbleChannel = MethodChannel('semo/room_bubble');
 
@@ -172,8 +172,7 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> with WidgetsBindi
     };
     _roomBubbleChannel.setMethodCallHandler((call) async {
       if (call.method == 'restoreRoom' && mounted && RoomScreen.roomMinimized) {
-        RoomScreen.restoreMinimizedRoom?.call();
-        setState(() => _showRoomReturnPill = false);
+        _restoreMinimizedRoomAndReturn();
         try { await _roomBubbleChannel.invokeMethod<void>('hide'); } catch (_) {}
       }
     });
@@ -291,8 +290,23 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> with WidgetsBindi
     }
   }
 
+  void _restoreMinimizedRoomAndReturn() {
+    if (!RoomScreen.roomMinimized) return;
+    RoomScreen.restoreMinimizedRoom?.call();
+    if (mounted) setState(() => _showRoomReturnPill = false);
+    // The minimized room stays mounted underneath this home route. Pop only
+    // the temporary home route so the existing LiveKit room is revealed.
+    if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
+  }
+
   Future<void> _handleBridgeMessage(JavaScriptMessage message) async {
     if (_openingRoom) return;
+    // Never create a second LiveKit connection while a room is minimized.
+    // Tapping any room entry while minimized restores the existing room.
+    if (RoomScreen.roomMinimized) {
+      _restoreMinimizedRoomAndReturn();
+      return;
+    }
     try {
       final payload = jsonDecode(message.message);
       if (payload is! Map || payload['type'] != 'openRoom') return;
@@ -346,8 +360,7 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> with WidgetsBindi
       return;
     }
     if (RoomScreen.roomMinimized) {
-      RoomScreen.restoreMinimizedRoom?.call();
-      if (mounted) setState(() => _showRoomReturnPill = false);
+      _restoreMinimizedRoomAndReturn();
       return;
     }
     await SystemNavigator.pop();
@@ -379,7 +392,7 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> with WidgetsBindi
                 child: Center(child: Material(
                   color: const Color(0xEE39245A), borderRadius: BorderRadius.circular(22),
                   child: InkWell(borderRadius: BorderRadius.circular(22),
-                    onTap: () { RoomScreen.restoreMinimizedRoom?.call(); setState(() => _showRoomReturnPill = false); },
+                    onTap: _restoreMinimizedRoomAndReturn,
                     child: const Padding(padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(Icons.graphic_eq_rounded, size: 16, color: Colors.white), SizedBox(width: 7),
@@ -2590,6 +2603,12 @@ class _RoomScreenState extends State<RoomScreen> {
     if (mounted) {
       setState(() => RoomScreen.roomMinimized = true);
       widget.onMinimized?.call();
+      // Push a fresh interactive home page above the still-mounted room.
+      // The old approach left a transparent room route on top of the WebView,
+      // which could block touches and caused duplicate room joins.
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => const HomeWebViewScreen(),
+      ));
     }
   }
 
