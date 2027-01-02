@@ -536,7 +536,7 @@ body.semsema-visual-effect .app{animation:semsemaGlow 3s ease-in-out infinite al
 .noble-entry .noble-entry-video-wrap{animation:none!important;opacity:1!important;visibility:visible!important}
 
 .gift-recipient-tools{padding:10px 0}.gift-recipient-title{font-weight:800;color:#f2d6ff;margin:4px 0 8px}.gift-recipient-chips{display:flex;gap:7px;overflow-x:auto;padding:5px 2px 10px;scrollbar-width:thin}.gift-recipient-chip{display:flex;align-items:center;gap:6px;flex:0 0 auto;border:1px solid #68418a;border-radius:12px;padding:7px 10px;background:#180d27;color:#eee;font-size:12px}.gift-recipient-chip.selected{border:2px solid #d58aff;background:linear-gradient(135deg,#6422a0,#32114f);box-shadow:0 0 12px #b45cff88}.gift-chip-avatar{font-size:18px}.gift-bulk-actions,.gift-quantity-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:7px 0}.gift-bulk-actions button,.gift-quantity{border:1px solid #75479b;border-radius:10px;background:#241235;color:#fff;padding:8px 11px;font-size:12px}.gift-quantity.active{background:linear-gradient(135deg,#9a3de0,#51218b);border-color:#e5b7ff}.gift-quantity-row span{color:#f5d9ff;font-size:12px}.gift-send #sendGiftBtn{width:100%;padding:12px;border-radius:12px;background:linear-gradient(120deg,#9b39d5,#55208c);color:white;font-weight:900}
-.gift-throw-banner{position:fixed;z-index:20050;top:1%;left:50%;width:min(68vw,300px);padding:6px 8px;border:1px solid #ffd978;border-radius:13px;background:linear-gradient(110deg,#24103f,#8c3b9f 48%,#3d174e);box-shadow:0 0 18px #ffcf5b99,0 0 28px #b45cff55;color:#fff;text-align:center;font-size:10px;opacity:0;animation:giftThrowTravel 4.2s cubic-bezier(.2,.75,.25,1) both;pointer-events:auto;cursor:pointer;will-change:transform,opacity}.gift-throw-banner strong{color:#ffe18a}.gift-throw-banner>div:first-child{font-size:12px!important}.gift-throw-banner .gift-throw-line{font-size:9px;margin-top:2px}@keyframes giftThrowGlow{to{box-shadow:0 0 38px #ffcf5bcc,0 0 16px #d36bff88}}
+.gift-throw-banner{position:fixed;z-index:20050;top:1%;left:50%;width:min(68vw,300px);padding:6px 8px;border:1px solid #ffd978;border-radius:13px;background:linear-gradient(110deg,#24103f,#8c3b9f 48%,#3d174e);box-shadow:0 0 18px #ffcf5b99,0 0 28px #b45cff55;color:#fff;text-align:center;font-size:10px;opacity:0;animation:giftThrowTravel 4s cubic-bezier(.2,.75,.25,1) both;pointer-events:auto;cursor:pointer;will-change:transform,opacity}.gift-throw-banner strong{color:#ffe18a}.gift-throw-banner>div:first-child{font-size:12px!important}.gift-throw-banner .gift-throw-line{font-size:9px;margin-top:2px}@keyframes giftThrowGlow{to{box-shadow:0 0 38px #ffcf5bcc,0 0 16px #d36bff88}}
 
 
 /* Android portrait fit: 720x1518 physical pixels (~360x759 CSS at DPR 2).
@@ -3971,7 +3971,7 @@ function showCountryGiftEffect(giftName,durationMs=4300){const country=countryGi
 
 const giftAnnouncementQueue=[];
 let giftAnnouncementShowing=false;
-const GIFT_TICKER_DURATION=4200;
+const GIFT_TICKER_DURATION=4000;
 function queueGiftAnnouncement(data,roomId,roomTitle,isGlobal=false){
  const id=String(roomId||roomName||"");
  if(!/^[a-zA-Z0-9_-]{1,120}$/.test(id))return;
@@ -4012,19 +4012,42 @@ function showGlobalGiftAnnouncement(event){
 }
 if(!document.getElementById("globalGiftAnnouncementQueueStyle")){
  const style=document.createElement("style");style.id="globalGiftAnnouncementQueueStyle";
- style.textContent="@keyframes giftThrowTravel{0%{opacity:0;transform:translate(calc(-50% + 125vw),0) scale(.88)}12%{opacity:1;transform:translate(-50%,0) scale(1)}82%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(calc(-50% - 125vw),0) scale(.94)}}";
+ style.textContent="@keyframes giftThrowTravel{0%{opacity:0;transform:translate(calc(-50% + 125vw),0) scale(.88)}12.5%{opacity:1;transform:translate(-50%,0) scale(1)}87.5%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(calc(-50% - 125vw),0) scale(.94)}}";
  document.head.append(style);
 }
 function showGiftThrowBanner(msg){queueGiftAnnouncement(msg,roomName,"",false);}
-let lastLuckyRepeat=null,luckyEffectTimer=null;
+let lastGiftRepeat=null,giftRepeatTimer=null,lastLuckyRepeat=null,luckyEffectTimer=null;
 function showLuckyGiftEffect(data,durationMs=3300){
  const old=document.getElementById("luckyGiftCelebration");if(old)old.remove();
- if(!document.getElementById("luckyGiftCelebrationStyle")){const style=document.createElement("style");style.id="luckyGiftCelebrationStyle";style.textContent="@keyframes luckyPopIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(-12deg)}55%{opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(3deg)}100%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}}@keyframes luckyRing{0%{transform:translate(-50%,-50%) scale(.25);opacity:.95}100%{transform:translate(-50%,-50%) scale(2.8);opacity:0}}@keyframes luckyFloat{0%{transform:translateY(35px) scale(.4) rotate(-20deg);opacity:0}25%{opacity:1}100%{transform:translateY(-95px) scale(1.35) rotate(25deg);opacity:0}}#luckyGiftCelebration{position:fixed;z-index:15000;inset:0;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at center,#31134b55,transparent 68%)}#luckyGiftCelebration .lucky-card{position:relative;min-width:220px;max-width:82vw;padding:18px 24px;border:2px solid #ffe08a;border-radius:24px;text-align:center;background:linear-gradient(145deg,#32134d,#12071e 70%);box-shadow:0 0 18px #ffdc72,0 0 55px #9d42ff99;animation:luckyPopIn .55s cubic-bezier(.2,.9,.2,1) both}#luckyGiftCelebration .lucky-big{font-size:56px;line-height:1.2;filter:drop-shadow(0 0 13px #ffe56b)}#luckyGiftCelebration .lucky-title{font-size:20px;font-weight:1000;color:#ffe58a;text-shadow:0 0 12px #ffb52e;margin:4px 0}#luckyGiftCelebration .lucky-sub{font-size:13px;color:#fff;margin-top:6px}#luckyGiftCelebration .lucky-ring{position:absolute;left:50%;top:50%;width:110px;height:110px;border:3px solid #ffe58a;border-radius:50%;animation:luckyRing 1.1s ease-out infinite}#luckyGiftCelebration .lucky-spark{position:absolute;left:var(--x);top:var(--y);font-size:25px;animation:luckyFloat 1.7s ease-out var(--delay) infinite}#luckyRepeatButton{position:fixed;z-index:14900;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));border:1px solid #ffe58a;border-radius:22px;padding:9px 14px;background:linear-gradient(120deg,#3b1858,#8a4b12,#3b1858);color:#fff4c2;font-size:12px;font-weight:900;box-shadow:0 0 13px #ffcf5a99,0 4px 16px #0009;display:none}#luckyRepeatButton.show{display:block;animation:luckyPopIn .35s ease both}#luckyRepeatButton:disabled{opacity:.55}";document.head.append(style);}
+ if(!document.getElementById("luckyGiftCelebrationStyle")){const style=document.createElement("style");style.id="luckyGiftCelebrationStyle";style.textContent="@keyframes luckyPopIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(-12deg)}55%{opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(3deg)}100%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}}@keyframes luckyRing{0%{transform:translate(-50%,-50%) scale(.25);opacity:.95}100%{transform:translate(-50%,-50%) scale(2.8);opacity:0}}@keyframes luckyFloat{0%{transform:translateY(35px) scale(.4) rotate(-20deg);opacity:0}25%{opacity:1}100%{transform:translateY(-95px) scale(1.35) rotate(25deg);opacity:0}}#luckyGiftCelebration{position:fixed;z-index:15000;inset:0;display:grid;place-items:center;pointer-events:none;background:radial-gradient(ellipse at center,#31134b55,transparent 68%)}#luckyGiftCelebration .lucky-card{position:relative;min-width:220px;max-width:82vw;padding:18px 24px;border:2px solid #ffe08a;border-radius:24px;text-align:center;background:linear-gradient(145deg,#32134d,#12071e 70%);box-shadow:0 0 18px #ffdc72,0 0 55px #9d42ff99;animation:luckyPopIn .55s cubic-bezier(.2,.9,.2,1) both}#luckyGiftCelebration .lucky-big{font-size:56px;line-height:1.2;filter:drop-shadow(0 0 13px #ffe56b)}#luckyGiftCelebration .lucky-title{font-size:20px;font-weight:1000;color:#ffe58a;text-shadow:0 0 12px #ffb52e;margin:4px 0}#luckyGiftCelebration .lucky-sub{font-size:13px;color:#fff;margin-top:6px}#luckyGiftCelebration .lucky-ring{position:absolute;left:50%;top:50%;width:110px;height:110px;border:3px solid #ffe58a;border-radius:50%;animation:luckyRing 1.1s ease-out infinite}#luckyGiftCelebration .lucky-spark{position:absolute;left:var(--x);top:var(--y);font-size:25px;animation:luckyFloat 1.7s ease-out var(--delay) infinite}#giftRepeatButton{position:fixed;z-index:14900;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));border:1px solid #ffe58a;border-radius:20px;padding:7px 11px;background:linear-gradient(120deg,#3b1858,#8a4b12,#3b1858);color:#fff4c2;font-size:11px;font-weight:900;box-shadow:0 0 13px #ffcf5a99,0 4px 16px #0009;display:none}#giftRepeatButton.show{display:block;animation:luckyPopIn .35s ease both}#giftRepeatButton:disabled{opacity:.55}";document.head.append(style);}
  const box=document.createElement("div");box.id="luckyGiftCelebration";const reward=Number(data.reward)||0,multiplier=Number(data.multiplier)||0;const prize=reward>0?"رجعلك "+reward.toLocaleString("en-US")+" Xcoins • "+multiplier+"x":"حظ أوفر المرة الجاية";box.innerHTML='<div class="lucky-ring"></div><div class="lucky-card"><div class="lucky-big">🍀💰✨</div><div class="lucky-title">LUCKY GIFT</div><div class="lucky-sub">'+String(data.gift||"Lucky")+'<br>'+prize+'</div></div>'+["✨","🪙","🍀","💎","🌟","🎉"].map((icon,i)=>'<span class="lucky-spark" style="--x:'+([12,78,24,68,42,88][i])+'%;--y:'+([65,72,30,24,12,48][i])+'%;--delay:'+(i*.09)+'s">'+icon+'</span>').join("");document.body.append(box);clearTimeout(luckyEffectTimer);luckyEffectTimer=setTimeout(()=>box.remove(),Math.max(3300,Number(durationMs)||3300));
 }
-function showLuckyRepeatButton(){
- let button=document.getElementById("luckyRepeatButton");if(!button){button=document.createElement("button");button.id="luckyRepeatButton";button.type="button";button.textContent="🍀 كرر رمي Lucky";button.addEventListener("click",async()=>{if(!lastLuckyRepeat)return;const recipientSelect=document.getElementById("giftRecipient");if(!recipientSelect)return;selectedGift={name:lastLuckyRepeat.name,cost:lastLuckyRepeat.cost};recipientSelect.value=lastLuckyRepeat.recipientId;if(lastLuckyRepeat.quantity)giftSendQuantity=lastLuckyRepeat.quantity;button.disabled=true;button.textContent="🍀 جاري الرمي...";try{await sendGift();}finally{button.disabled=false;button.textContent="🍀 كرر رمي Lucky";}});document.body.append(button);}button.classList.add("show");
+function showGiftRepeatButton(){
+ let button=document.getElementById("giftRepeatButton");
+ if(!button){
+  button=document.createElement("button");button.id="giftRepeatButton";button.type="button";button.textContent="🎁 كرر الرمية";
+  button.addEventListener("click",async()=>{
+   const repeat=lastGiftRepeat;if(!repeat||!repeat.recipientIds?.length)return;
+   selectedGift={name:repeat.name,cost:repeat.cost};giftTargetMode="";giftSelectedRecipients.clear();
+   repeat.recipientIds.forEach(id=>giftSelectedRecipients.add(id));
+   giftSendQuantity=repeat.quantity||1;
+   const recipientSelect=document.getElementById("giftRecipient");
+   if(recipientSelect)recipientSelect.value=repeat.recipientIds[0];
+   button.disabled=true;button.textContent="🎁 جاري التكرار...";
+   try{
+    if(repeat.recipientIds.length===1&&giftSendQuantity===1)await sendGiftSingle(repeat.recipientIds[0]);
+    else await sendGift();
+   }finally{
+    button.disabled=false;
+    if(button.isConnected)button.textContent="🎁 كرر الرمية";
+   }
+  });
+  document.body.append(button);
+ }
+ button.classList.add("show");clearTimeout(giftRepeatTimer);
+ giftRepeatTimer=setTimeout(()=>{button.classList.remove("show");},5000);
 }
+function showLuckyRepeatButton(){showGiftRepeatButton();}
 async function sendGiftSingle(recipientIdOverride){
  if(!room||!joined){updateStatus("ادخل الغرفة الأول عشان تبعت هدية");return;}
  const recipientId=recipientIdOverride||document.getElementById("giftRecipient").value;
@@ -4042,7 +4065,7 @@ async function sendGiftSingle(recipientIdOverride){
   walletOverlay?.classList.remove("show");walletOverlay?.setAttribute("aria-hidden","true");giftBoxOverlay?.classList.remove("show");giftBoxOverlay?.setAttribute("aria-hidden","true");
   seatGiftPoints.set(recipient.identity,(seatGiftPoints.get(recipient.identity)||0)+Number(result.cost||selectedGift.cost));
   updateSeatCounterDisplays();
-  const isLuckyGift=/^Lucky (0[1-9]|[12][0-9]|30)$/.test(selectedGift.name);const giftMessage={type:"GIFT_SENT",giftId,senderName:participantLabel(room.localParticipant),recipientName:participantLabel(recipient),recipientIdentity:recipient.identity,gift:selectedGift.name,cost:Number(result.cost||selectedGift.cost),lucky:isLuckyGift,reward:Number(result.reward||0),multiplier:Number(result.multiplier||0)};if(isLuckyGift){lastLuckyRepeat={name:selectedGift.name,cost:Number(result.cost||selectedGift.cost),recipientId:recipient.identity};showLuckyGiftEffect({gift:selectedGift.name,reward:giftMessage.reward,multiplier:giftMessage.multiplier});showLuckyRepeatButton();}
+  const isLuckyGift=/^Lucky (0[1-9]|[12][0-9]|30)$/.test(selectedGift.name);const giftMessage={type:"GIFT_SENT",giftId,senderName:participantLabel(room.localParticipant),recipientName:participantLabel(recipient),recipientIdentity:recipient.identity,gift:selectedGift.name,cost:Number(result.cost||selectedGift.cost),lucky:isLuckyGift,reward:Number(result.reward||0),multiplier:Number(result.multiplier||0)};lastGiftRepeat={name:selectedGift.name,cost:Number(result.cost||selectedGift.cost),recipientIds:[recipient.identity],quantity:1};showGiftRepeatButton();if(isLuckyGift){lastLuckyRepeat={name:selectedGift.name,cost:Number(result.cost||selectedGift.cost),recipientId:recipient.identity};showLuckyGiftEffect({gift:selectedGift.name,reward:giftMessage.reward,multiplier:giftMessage.multiplier});}
   seenGiftEvents.add(giftId);if(seenGiftEvents.size>500)seenGiftEvents.delete(seenGiftEvents.values().next().value);scheduleHostGiftTotalRefresh();sendRoomData(giftMessage).catch(error=>console.warn("Gift announcement failed",error));showGiftThrowBanner(giftMessage);playBatchGiftEffect(selectedGift.name);if(navOverlay.classList.contains("show")&&navTitle.textContent===navNames.rank)loadRoomGiftLeaderboard();
   addFeed(recipient.isLocal?"🎁 أرسلت "+selectedGift.name+" لنفسك – "+giftMessage.cost+" كوين":"🎁 أنت أرسلت "+selectedGift.name+" إلى "+giftMessage.recipientName+" – "+giftMessage.cost+" كوين");
   const uniqueFires=new Map();
@@ -4099,10 +4122,11 @@ async function sendGift(){
   const batchMessage={type:"GIFT_BATCH",batchId:myIdentity()+"-"+Date.now()+"-"+Math.random().toString(36).slice(2),senderIdentity:myIdentity(),senderName:participantLabel(room.localParticipant),gift:selectedGift.name,totalCount:total,items:groupedItems,lucky,luckyResults,totalReward,batchBonus};
   seenGiftEvents.add(batchMessage.batchId);if(seenGiftEvents.size>500)seenGiftEvents.delete(seenGiftEvents.values().next().value);scheduleHostGiftTotalRefresh();sendRoomData(batchMessage).catch(error=>console.warn("Gift batch announcement failed",error));
   showGiftThrowBanner({senderName:batchMessage.senderName,gift:batchMessage.gift,recipientName:groupedItems.map(x=>x.name).join("، "),count:total});
+  lastGiftRepeat={name:selectedGift.name,cost:selectedGift.cost,recipientIds:targets.map(person=>person.identity),quantity:qty};showGiftRepeatButton();
   if(lucky){
    const avgMultiplier=total?Math.round(luckyResults.reduce((sum,x)=>sum+x.multiplier,0)/total*100)/100:0;
    lastLuckyRepeat={name:selectedGift.name,cost:selectedGift.cost,recipientId:targets[0].identity,quantity:qty};
-   showLuckyGiftEffect({gift:selectedGift.name,reward:totalReward,multiplier:avgMultiplier},15000);showLuckyRepeatButton();
+   showLuckyGiftEffect({gift:selectedGift.name,reward:totalReward,multiplier:avgMultiplier},15000);
   }else playBatchGiftEffect(selectedGift.name);
   const uniqueFires=new Map();(result.fires||[]).forEach(f=>uniqueFires.set(String(f.level)+":"+String(f.round),f));
   for(const fire of uniqueFires.values()){
