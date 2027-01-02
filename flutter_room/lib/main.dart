@@ -3159,7 +3159,6 @@ class _RoomScreenState extends State<RoomScreen> {
     final identity = member.identity.toString();
     final client = Supabase.instance.client;
     Map<String, dynamic> profile = {};
-    final earnedBadges = <Map<String, dynamic>>[];
     final relationships = <ProfileRelationshipItem>[];
     final gifts = <ProfileGiftItem>[];
 
@@ -3190,11 +3189,11 @@ class _RoomScreenState extends State<RoomScreen> {
       final rows = await client.from('profile_moments')
         .select('image_path,media_type')
         .eq('user_id', identity)
-        .eq('media_type', 'image')
         .order('created_at', ascending: false)
         .limit(18);
       for (final raw in (rows as List)) {
         if (raw is! Map) continue;
+        if (raw['media_type']?.toString() == 'video') continue;
         final imagePath = raw['image_path']?.toString().trim() ?? '';
         if (imagePath.isNotEmpty) {
           memberPhotos.add(client.storage.from('profile-moments').getPublicUrl(imagePath));
@@ -3213,11 +3212,7 @@ class _RoomScreenState extends State<RoomScreen> {
         final badgeName = definition['name']?.toString().trim() ?? '';
         if (badgeName.isEmpty) continue;
         final description = definition['description']?.toString();
-        earnedBadges.add({
-          'name': badgeName,
-          'description': description,
-          'icon': definition['icon']?.toString(),
-        });
+
         badgeCards.add(MemberProfileBadge(name: badgeName, description: description));
         showcaseBadges.add(MemberShowcaseBadge(name: badgeName, imageUrl: '', description: description));
         sectionBadges.add(ProfileBadgeItem(name: badgeName, description: description));
