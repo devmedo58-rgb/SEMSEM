@@ -1245,7 +1245,7 @@ class _RoomGiftTickerState extends State<RoomGiftTicker> with SingleTickerProvid
     _controller.value = 0;
     unawaited(_controller.forward().then((_) {
       if (!mounted) return;
-      _holdTimer = Timer(const Duration(seconds: 4), () {
+      _holdTimer = Timer(const Duration(seconds: 5), () {
         if (mounted) unawaited(_controller.reverse());
       });
     }));
@@ -3361,8 +3361,6 @@ class _RoomScreenState extends State<RoomScreen> {
             child: ColoredBox(color: Color(0x99090014))),
           Positioned(top: -90, right: -70, child: Container(width: 240, height: 240,
             decoration: BoxDecoration(shape: BoxShape.circle, color: _purple.withOpacity(.14)))),
-          if (_giftNotice != null) Positioned(top: 52, left: 0, right: 0,
-            child: RoomGiftTicker(text: _giftNotice!, rewardText: _giftRewardNotice)),
           if (_giftVideoUrl != null && !_hideGiftEffects) Positioned.fill(
             child: GiftVideoOverlay(url: _giftVideoUrl!, count: _giftVideoCount, onFinished: () {
               if (mounted) setState(() => _giftVideoUrl = null);
@@ -3513,6 +3511,13 @@ class _RoomScreenState extends State<RoomScreen> {
                   child: Icon(micOn ? Icons.mic_off_rounded : Icons.mic_rounded, size: 18))),
               ]))),
           ])),
+          // Keep the announcement above the room UI and gift-video overlay.
+          if (_giftNotice != null) Positioned(
+            top: 56, left: 0, right: 0,
+            child: IgnorePointer(
+              child: RoomGiftTicker(text: _giftNotice!, rewardText: _giftRewardNotice),
+            ),
+          ),
         ],
       ),
     ));
