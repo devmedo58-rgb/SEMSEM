@@ -2902,7 +2902,7 @@ class _RoomScreenState extends State<RoomScreen> {
                 IconButton(onPressed: showAdminRoomSettings,
                   icon: const Icon(Icons.grid_view_rounded, color: Colors.white)),
                 const SizedBox(width: 3),
-                SizedBox(width: 48, height: 48, child: FilledButton(
+                SizedBox(width: 40, height: 40, child: FilledButton(
                   onPressed: connected && micAllowed && !micBusy &&
                       _seatByIdentity.containsKey(room?.localParticipant?.identity ?? '')
                     ? toggleMic : null,
@@ -2910,7 +2910,7 @@ class _RoomScreenState extends State<RoomScreen> {
                     padding: EdgeInsets.zero,
                     backgroundColor: micOn ? Colors.redAccent : _purple,
                     shape: const CircleBorder()),
-                  child: Icon(micOn ? Icons.mic_off_rounded : Icons.mic_rounded, size: 22))),
+                  child: Icon(micOn ? Icons.mic_off_rounded : Icons.mic_rounded, size: 18))),
               ]))),
           ])),
         ],
