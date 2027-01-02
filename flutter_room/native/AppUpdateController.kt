@@ -3,8 +3,10 @@ package com.semsemachat.semo_room
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DownloadManager
+import android.app.ProgressDialog
 import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.DialogInterface
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
@@ -29,12 +31,63 @@ class AppUpdateController(private val activity: Activity) {
     private var pendingInstallUri: Uri? = null
     private var receiverRegistered = false
     private var installerOpened = false
+    private var handlingDownload = false
+    private var progressDialog: ProgressDialog? = null
 
     private val downloadReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -2L) == downloadId) {
+                handler.removeCallbacks(progressRunnable)
                 handleDownloadFinished()
             }
+        }
+    }
+
+    private val progressRunnable = object : Runnable {
+        override fun run() {
+            if (downloadId < 0L || handlingDownload) return
+            val cursor = downloadManager.query(DownloadManager.Query().setFilterById(downloadId))
+            cursor?.use {
+                if (it.moveToFirst()) {
+                    val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                    val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                    val done = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                    when (status) {
+                        DownloadManager.STATUS_FAILED -> {
+                            val reason = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                            handler.removeCallbacks(this)
+                            dismissProgress()
+                            downloadId = -1L
+                            handlingDownload = false
+                            showMessage("فشل تحميل التحديث (رمز $reason). افحص الإنترنت وحاول مرة أخرى.")
+                            return
+                        }
+                        DownloadManager.STATUS_SUCCESSFUL -> {
+                            handler.removeCallbacks(this)
+                            handleDownloadFinished()
+                            return
+                        }
+                        DownloadManager.STATUS_RUNNING -> {
+                            if (total > 0L) {
+                                val percent = ((done * 100L) / total).toInt().coerceIn(0, 100)
+                                val doneMb = done / (1024L * 1024L)
+                                val totalMb = total / (1024L * 1024L)
+                                progressDialog?.isIndeterminate = false
+                                progressDialog?.progress = percent
+                                progressDialog?.setMessage("جاري تحميل التحديث… $percent%  ($doneMb من $totalMb ميجابايت)")
+                            } else {
+                                progressDialog?.isIndeterminate = true
+                                progressDialog?.setMessage("جاري الاتصال بخادم التحميل…")
+                            }
+                        }
+                        DownloadManager.STATUS_PENDING, DownloadManager.STATUS_PAUSED -> {
+                            progressDialog?.isIndeterminate = true
+                            progressDialog?.setMessage("جاري تجهيز الاتصال وتحميل التحديث…")
+                        }
+                    }
+                }
+            }
+            handler.postDelayed(this, 500L)
         }
     }
 
@@ -93,42 +146,85 @@ class AppUpdateController(private val activity: Activity) {
             .show()
     }
 
+    @Suppress("DEPRECATION")
+    private fun showProgress() {
+        val dialog = ProgressDialog(activity)
+        dialog.setTitle("SeMo Chat")
+        dialog.setMessage("جاري الاتصال بخادم التحميل…")
+        dialog.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL)
+        dialog.max = 100
+        dialog.progress = 0
+        dialog.setCancelable(false)
+        dialog.setButton(DialogInterface.BUTTON_NEGATIVE, "إلغاء") { _, _ ->
+            if (downloadId >= 0L) downloadManager.remove(downloadId)
+            handler.removeCallbacks(progressRunnable)
+            downloadId = -1L
+            handlingDownload = false
+            progressDialog = null
+        }
+        progressDialog = dialog
+        dialog.show()
+        dialog.progress = 0
+    }
+
+    private fun dismissProgress() {
+        try { progressDialog?.dismiss() } catch (_: Exception) {}
+        progressDialog = null
+    }
+
+    private fun showMessage(message: String) {
+        if (activity.isFinishing || (Build.VERSION.SDK_INT >= 17 && activity.isDestroyed)) return
+        AlertDialog.Builder(activity)
+            .setMessage(message)
+            .setPositiveButton("حسنًا", null)
+            .show()
+    }
+
     private fun startDownload(apkUrl: String) {
         try {
             val uri = Uri.parse(apkUrl)
             require(uri.scheme == "https")
+            if (downloadId >= 0L) downloadManager.remove(downloadId)
+            handlingDownload = false
+            installerOpened = false
             val request = DownloadManager.Request(uri)
                 .setTitle("SeMo Chat")
                 .setDescription("تحميل تحديث التطبيق")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setAllowedOverRoaming(false)
+                .setAllowedOverMetered(true)
                 .setDestinationInExternalFilesDir(activity, Environment.DIRECTORY_DOWNLOADS, "SeMo-Chat-update.apk")
             downloadId = downloadManager.enqueue(request)
+            showProgress()
+            handler.removeCallbacks(progressRunnable)
+            handler.post(progressRunnable)
         } catch (_: Exception) {
-            AlertDialog.Builder(activity)
-                .setMessage("تعذر بدء تحميل التحديث. حاول مرة أخرى.")
-                .setPositiveButton("حسنًا", null)
-                .show()
+            dismissProgress()
+            showMessage("تعذر بدء تحميل التحديث. حاول مرة أخرى.")
         }
     }
 
     private fun handleDownloadFinished() {
+        if (downloadId < 0L || handlingDownload) return
+        handlingDownload = true
+        handler.removeCallbacks(progressRunnable)
+        dismissProgress()
         val query = DownloadManager.Query().setFilterById(downloadId)
-        val cursor = downloadManager.query(query) ?: return
-        val successful = cursor.use {
+        val cursor = downloadManager.query(query)
+        val successful = cursor?.use {
             it.moveToFirst() && it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) == DownloadManager.STATUS_SUCCESSFUL
-        }
+        } ?: false
         if (!successful) {
-            AlertDialog.Builder(activity)
-                .setMessage("فشل تحميل التحديث. تأكد من اتصال الإنترنت وحاول مرة أخرى.")
-                .setPositiveButton("حسنًا", null)
-                .show()
+            handlingDownload = false
+            showMessage("فشل تحميل التحديث. تأكد من اتصال الإنترنت وحاول مرة أخرى.")
             downloadId = -1L
             return
         }
         val uri = downloadManager.getUriForDownloadedFile(downloadId)
         if (uri == null) {
-            AlertDialog.Builder(activity).setMessage("لم نتمكن من فتح ملف التحديث.").setPositiveButton("حسنًا", null).show()
+            handlingDownload = false
+            showMessage("لم نتمكن من فتح ملف التحديث.")
+            downloadId = -1L
             return
         }
         val apkFile = File(activity.cacheDir, "semo-update-check.apk")
@@ -145,15 +241,13 @@ class AppUpdateController(private val activity: Activity) {
                 throw IllegalStateException("Downloaded APK is not a newer SeMo Chat package")
             }
         } catch (_: Exception) {
-            AlertDialog.Builder(activity)
-                .setTitle("تعذر تثبيت التحديث")
-                .setMessage("ملف التحميل لا يطابق تطبيق SeMo Chat أو ليس إصدارًا أحدث. لم يتم تثبيت أي شيء.")
-                .setPositiveButton("حسنًا", null)
-                .show()
+            handlingDownload = false
+            showMessage("ملف التحميل لا يطابق تطبيق SeMo Chat أو ليس إصدارًا أحدث. لم يتم تثبيت أي شيء.")
             downloadId = -1L
             return
         }
         pendingInstallUri = uri
+        handlingDownload = false
         openInstallerIfAllowed()
     }
 
@@ -167,10 +261,7 @@ class AppUpdateController(private val activity: Activity) {
             try {
                 activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + activity.packageName)))
             } catch (_: Exception) {
-                AlertDialog.Builder(activity)
-                    .setMessage("اسمح للتطبيق بتثبيت التحديث من إعدادات Android ثم ارجع للتطبيق.")
-                    .setPositiveButton("حسنًا", null)
-                    .show()
+                showMessage("اسمح للتطبيق بتثبيت التحديث من إعدادات Android ثم ارجع للتطبيق.")
             }
             return
         }
@@ -184,15 +275,13 @@ class AppUpdateController(private val activity: Activity) {
             installerOpened = true
             pendingInstallUri = null
         } catch (_: Exception) {
-            AlertDialog.Builder(activity)
-                .setMessage("تعذر فتح مثبت Android. افتح إشعار اكتمال التحميل واضغط على ملف SeMo Chat.")
-                .setPositiveButton("حسنًا", null)
-                .show()
+            showMessage("تعذر فتح مثبت Android. افتح إشعار اكتمال التحميل واضغط على ملف SeMo Chat.")
         }
     }
 
     fun destroy() {
         handler.removeCallbacksAndMessages(null)
+        dismissProgress()
         if (receiverRegistered) {
             try { activity.unregisterReceiver(downloadReceiver) } catch (_: Exception) {}
             receiverRegistered = false

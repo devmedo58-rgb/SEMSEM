@@ -271,7 +271,7 @@ jobs:
           cache: true
 
       - name: Create signed Shorebird Android release
-        run: shorebird release android --artifact apk
+        run: shorebird release android --artifact apk --target-platform android-arm,android-arm64
 
       - name: Verify APK signing certificate
         run: |
