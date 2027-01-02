@@ -1226,59 +1226,53 @@ class RoomGiftTicker extends StatefulWidget {
   const RoomGiftTicker({super.key, required this.text, this.rewardText});
   final String text;
   final String? rewardText;
-
   @override
   State<RoomGiftTicker> createState() => _RoomGiftTickerState();
 }
-
 class _RoomGiftTickerState extends State<RoomGiftTicker> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this, duration: const Duration(milliseconds: 1200));
+  late final AnimationController _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 650));
   Timer? _holdTimer;
-
   @override
-  void initState() {
-    super.initState();
-    _holdTimer = Timer(const Duration(seconds: 3), () {
-      if (mounted) _controller.forward();
-    });
+  void initState() { super.initState(); _startTicker(); }
+  @override
+  void didUpdateWidget(covariant RoomGiftTicker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.text != widget.text || oldWidget.rewardText != widget.rewardText) _startTicker();
   }
-
-  @override
-  void dispose() {
+  void _startTicker() {
     _holdTimer?.cancel();
-    _controller.dispose();
-    super.dispose();
+    _controller.stop();
+    _controller.value = 0;
+    unawaited(_controller.forward().then((_) {
+      if (!mounted) return;
+      _holdTimer = Timer(const Duration(seconds: 4), () {
+        if (mounted) unawaited(_controller.reverse());
+      });
+    }));
   }
-
+  @override
+  void dispose() { _holdTimer?.cancel(); _controller.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 42,
+    height: 48,
     child: LayoutBuilder(builder: (context, constraints) => AnimatedBuilder(
       animation: _controller,
       builder: (context, child) => Transform.translate(
-        offset: Offset((constraints.maxWidth + 290) * (1 - 2 * _controller.value), 0),
-        child: child,
-      ),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 270),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: const Color(0xEE39245A),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0x669B63FF)),
-            boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 8)],
-          ),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(widget.text, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white)),
-            if (widget.rewardText != null) Text(widget.rewardText!, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFFFFD36A))),
-          ]),
-        ),
-      ),
+        offset: Offset((constraints.maxWidth + 290) * (1 - _controller.value), 0), child: child),
+      child: Align(alignment: Alignment.center, child: Container(
+        constraints: const BoxConstraints(maxWidth: 290),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: BoxDecoration(
+          color: const Color(0xEE39245A), borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0x889B63FF)),
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(.24), blurRadius: 10)]),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(widget.text, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white)),
+          if (widget.rewardText != null) Text(widget.rewardText!, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFFFFD36A))),
+        ]),
+      )),
     )),
   );
 }
@@ -1471,7 +1465,7 @@ class _RoomScreenState extends State<RoomScreen> {
           setState(() => _giftNotice = joined.isNotEmpty
             ? '$changedName انضم إلى الغرفة' : '$changedName غادر الغرفة');
           _giftNoticeTimer?.cancel();
-          _giftNoticeTimer = Timer(const Duration(seconds: 3), () {
+          _giftNoticeTimer = Timer(const Duration(seconds: 6), () {
             if (mounted) setState(() => _giftNotice = null);
           });
           _lastParticipantIds = nowIds;
@@ -1483,29 +1477,34 @@ class _RoomScreenState extends State<RoomScreen> {
       await _loadRoomChat();
       _chatRefreshTimer?.cancel();
       _chatRefreshTimer = Timer.periodic(const Duration(seconds: 4), (_) { _loadRoomChat(); _loadSeatLayout(); _loadRoomBackground(); });
-      _giftChannel = client.channel('global-cannon-announcements', opts: const RealtimeChannelConfig(private: true))
-        .onBroadcast(event: 'gift_throw', callback: (payload) {
-          final data = payload['payload'] is Map ? payload['payload'] : payload;
-          if (data is Map && data['roomId'] == _roomId && mounted) {
-            final sender = data['senderName'] ?? 'عضو';
-            final gift = data['gift'] ?? 'هدية';
-            final countValue = data['count'];
-            final giftCount = countValue is num ? countValue.toInt().clamp(1, 177) : 1;
-            final rewardValue = data['luckyReward'];
-            final reward = rewardValue is num ? rewardValue.toInt() : 0;
-            setState(() {
-              _giftNotice = '$sender أرسل $gift ×$giftCount';
-              _giftRewardNotice = reward > 0 ? '$sender كسب ${_formatCompactCoins(reward)} Xcoins من Lucky' : null;
-              _giftVideoCount = giftCount;
-              _giftVideoUrl = _giftVideoFor(gift.toString());
-            });
-            _giftNoticeTimer?.cancel();
-            _giftNoticeTimer = Timer(const Duration(seconds: 5), () {
-              if (mounted) setState(() { _giftNotice = null; _giftRewardNotice = null; });
-            });
-            _refreshReceivedGiftCoins();
-          }
-        }).subscribe();
+      final giftChannel = client.channel('global-cannon-announcements',
+        opts: const RealtimeChannelConfig(private: true));
+      giftChannel.onBroadcast(event: 'gift_throw', callback: (payload) {
+        final data = payload['payload'] is Map ? payload['payload'] : payload;
+        if (data is Map && data['roomId'] == _roomId && mounted) {
+          final sender = data['senderName'] ?? 'عضو';
+          final gift = data['gift'] ?? 'هدية';
+          final countValue = data['count'];
+          final giftCount = countValue is num ? countValue.toInt().clamp(1, 177) : 1;
+          final recipientName = data['recipientName']?.toString().trim() ?? '';
+          final recipientText = recipientName.isNotEmpty ? ' إلى $recipientName' : '';
+          final rewardValue = data['luckyReward'];
+          final reward = rewardValue is num ? rewardValue.toInt() : 0;
+          setState(() {
+            _giftNotice = '$sender أرسل $gift$recipientText ×$giftCount';
+            _giftRewardNotice = reward > 0 ? '$sender كسب ${_formatCompactCoins(reward)} Xcoins من Lucky' : null;
+            _giftVideoCount = giftCount;
+            _giftVideoUrl = _giftVideoFor(gift.toString());
+          });
+          _giftNoticeTimer?.cancel();
+          _giftNoticeTimer = Timer(const Duration(seconds: 6), () {
+            if (mounted) setState(() { _giftNotice = null; _giftRewardNotice = null; });
+          });
+          _refreshReceivedGiftCoins();
+        }
+      });
+      _giftChannel = giftChannel;
+      giftChannel.subscribe();
       setState(() {
         room = liveRoom; connected = true; connecting = false; micAllowed = data['microphoneAllowed'] == true;
         isManager = data['isManager'] == true;
@@ -1572,6 +1571,8 @@ class _RoomScreenState extends State<RoomScreen> {
   Future<void> _loadSeatLayout() async {
     if (!connected) return;
     try {
+      final localIdentity = room?.localParticipant?.identity;
+      final wasOnMicSeat = localIdentity != null && _seatByIdentity.containsKey(localIdentity);
       final result = await _callMicControl({'action': 'seat_layout'});
       final rows = result['seats'];
       final nextSeats = <String, int>{};
@@ -1593,6 +1594,9 @@ class _RoomScreenState extends State<RoomScreen> {
         _seatByIdentity..clear()..addAll(nextSeats);
         _seatStatusByIdentity..clear()..addAll(nextStatuses);
       });
+      if (wasOnMicSeat && localIdentity != null && !nextSeats.containsKey(localIdentity)) {
+        await _stopLocalRoomMusicForMicExit();
+      }
     } catch (_) {}
   }
 
@@ -1927,6 +1931,14 @@ class _RoomScreenState extends State<RoomScreen> {
     } catch (_) {}
   }
 
+  // Stop playback on this device only when its user leaves the mic seat.
+  Future<void> _stopLocalRoomMusicForMicExit() async {
+    final player = _musicPlayer;
+    if (player == null) return;
+    try { await player.stop(); } catch (_) {}
+    if (mounted) setState(() => _musicPlaying = false);
+  }
+
   Future<void> _showMusicPanel() async {
     if (!_canManageRoom) return;
     await _setupRoomMusic();
@@ -2010,6 +2022,31 @@ class _RoomScreenState extends State<RoomScreen> {
 
   Future<void> _shareRoom() async {
     await Share.share('تعال انضم لغرفة $title على SeMo Chat\nرمز الغرفة: $_roomId');
+  }
+
+  Future<void> _broadcastRoomGiftNotice({
+    required String senderName,
+    required String giftName,
+    required String recipientName,
+    required int count,
+  }) async {
+    final channel = _giftChannel;
+    if (channel == null) return;
+    try {
+      for (var attempt = 0; attempt < 20 && !channel.canPush; attempt++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      if (!channel.canPush) return;
+      await channel.sendBroadcastMessage(event: 'gift_throw', payload: {
+        'roomId': _roomId,
+        'senderName': senderName,
+        'gift': giftName,
+        'recipientName': recipientName,
+        'count': count,
+      });
+    } catch (_) {
+      // The gift is already sent; an announcement failure must not undo it.
+    }
   }
 
   Future<void> _showGiftPicker() async {
@@ -2112,6 +2149,20 @@ class _RoomScreenState extends State<RoomScreen> {
     if (chosen == null || !mounted || selectedRecipients.isEmpty) return;
     try {
       final recipientIds = selectedRecipients.toList();
+      final recipientNames = recipientIds.map((id) {
+        final matches = participants.where((p) => p.identity.toString() == id).toList();
+        final liveName = matches.isNotEmpty ? (matches.first.name?.toString().trim() ?? '') : '';
+        final fallbackName = _displayNameByIdentity[id] ?? '';
+        return liveName.isNotEmpty && liveName != 'عضو'
+            ? liveName
+            : (fallbackName.isNotEmpty ? fallbackName : 'عضو');
+      }).toList();
+      final recipientLabel = recipientNames.length <= 2
+          ? recipientNames.join(' و ')
+          : '${recipientNames.take(2).join(' و ')} وآخرين';
+      final localName = room?.localParticipant?.name?.toString().trim() ?? '';
+      final senderName = localName.isNotEmpty ? localName : 'عضو';
+      final giftName = chosen['name'].toString();
       final items = List.generate(quantity, (index) => {'recipientIdentity': recipientIds[index % recipientIds.length]});
       final response = await Supabase.instance.client.functions.invoke('room-wallet', body: {
         'action': 'gift_batch', 'roomName': _roomId, 'giftName': chosen['name'], 'items': items,
@@ -2120,9 +2171,15 @@ class _RoomScreenState extends State<RoomScreen> {
       if (data is! Map || data['error'] != null || data['ok'] == false) {
         throw Exception(data is Map ? (data['error'] ?? 'تعذر إرسال الهدية') : 'استجابة غير صالحة');
       }
+      unawaited(_broadcastRoomGiftNotice(
+        senderName: senderName,
+        giftName: giftName,
+        recipientName: recipientLabel,
+        count: quantity,
+      ));
       if (mounted) {
         setState(() {
-          _giftNotice = 'تم إرسال ${chosen['name']} ×$quantity';
+          _giftNotice = '$senderName أرسل $giftName إلى $recipientLabel ×$quantity';
           final luckyRewardValue = data['luckyReward'];
           final luckyReward = luckyRewardValue is num ? luckyRewardValue.toInt() : 0;
           _giftRewardNotice = luckyReward > 0 ? 'أنت كسبت ${_formatCompactCoins(luckyReward)} Xcoins من Lucky' : null;
@@ -2130,7 +2187,7 @@ class _RoomScreenState extends State<RoomScreen> {
           _giftVideoUrl = _giftVideoFor(chosen['name'].toString());
         });
         _giftNoticeTimer?.cancel();
-        _giftNoticeTimer = Timer(const Duration(seconds: 4), () { if (mounted) setState(() { _giftNotice = null; _giftRewardNotice = null; }); });
+        _giftNoticeTimer = Timer(const Duration(seconds: 6), () { if (mounted) setState(() { _giftNotice = null; _giftRewardNotice = null; }); });
         await _refreshReceivedGiftCoins();
         final local = room?.localParticipant;
         final userId = Supabase.instance.client.auth.currentUser?.id;
@@ -2582,6 +2639,7 @@ class _RoomScreenState extends State<RoomScreen> {
       });
     }
     try { await local.setMicrophoneEnabled(false); } catch (_) {}
+    await _stopLocalRoomMusicForMicExit();
 
     try {
       await _callMicControl({
