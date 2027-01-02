@@ -2024,31 +2024,6 @@ class _RoomScreenState extends State<RoomScreen> {
     await Share.share('تعال انضم لغرفة $title على SeMo Chat\nرمز الغرفة: $_roomId');
   }
 
-  Future<void> _broadcastRoomGiftNotice({
-    required String senderName,
-    required String giftName,
-    required String recipientName,
-    required int count,
-  }) async {
-    final channel = _giftChannel;
-    if (channel == null) return;
-    try {
-      for (var attempt = 0; attempt < 20 && !channel.canPush; attempt++) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      }
-      if (!channel.canPush) return;
-      await channel.sendBroadcastMessage(event: 'gift_throw', payload: {
-        'roomId': _roomId,
-        'senderName': senderName,
-        'gift': giftName,
-        'recipientName': recipientName,
-        'count': count,
-      });
-    } catch (_) {
-      // The gift is already sent; an announcement failure must not undo it.
-    }
-  }
-
   Future<void> _showGiftPicker() async {
     final online = seatParticipants.where((p) => p != null).toList();
     final gifts = <Map<String, Object>>[
@@ -2171,24 +2146,9 @@ class _RoomScreenState extends State<RoomScreen> {
       if (data is! Map || data['error'] != null || data['ok'] == false) {
         throw Exception(data is Map ? (data['error'] ?? 'تعذر إرسال الهدية') : 'استجابة غير صالحة');
       }
-      unawaited(_broadcastRoomGiftNotice(
-        senderName: senderName,
-        giftName: giftName,
-        recipientName: recipientLabel,
-        count: quantity,
-      ));
-      if (mounted) {
-        setState(() {
-          _giftNotice = '$senderName أرسل $giftName إلى $recipientLabel ×$quantity';
-          final luckyRewardValue = data['luckyReward'];
-          final luckyReward = luckyRewardValue is num ? luckyRewardValue.toInt() : 0;
-          _giftRewardNotice = luckyReward > 0 ? 'أنت كسبت ${_formatCompactCoins(luckyReward)} Xcoins من Lucky' : null;
-          _giftVideoCount = quantity;
-          _giftVideoUrl = _giftVideoFor(chosen['name'].toString());
-        });
-        _giftNoticeTimer?.cancel();
-        _giftNoticeTimer = Timer(const Duration(seconds: 6), () { if (mounted) setState(() { _giftNotice = null; _giftRewardNotice = null; }); });
-        await _refreshReceivedGiftCoins();
+      // The database trigger broadcasts the committed gift batch to everyone
+      // in this room, including the sender, with the actual recipient names/count.
+      await _refreshReceivedGiftCoins();
         final local = room?.localParticipant;
         final userId = Supabase.instance.client.auth.currentUser?.id;
         final participantSid = local?.sid.toString().trim() ?? '';
