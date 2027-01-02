@@ -12,6 +12,7 @@ import 'package:video_player/video_player.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'widgets/profile_mini_card.dart';
 import 'widgets/member_user_action_row.dart';
+import 'widgets/mini_member_profile_card.dart';
 
 const _supabaseUrl = 'https://phjqluxvybldyfeqekaw.supabase.co';
 const _supabaseKey = 'sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK';
@@ -3120,11 +3121,10 @@ class _RoomScreenState extends State<RoomScreen> {
     final name = (memberName != null && memberName.isNotEmpty && memberName != 'عضو')
         ? memberName : (_displayNameByIdentity[identity] ?? 'عضو');
     final avatarUrl = _avatarByIdentity[identity];
-    final ImageProvider? avatar = avatarUrl != null && avatarUrl.isNotEmpty
-        ? NetworkImage(avatarUrl) : null;
+    final isSelf = identity == room?.localParticipant?.identity;
     String? publicId;
     try {
-      if (identity == room?.localParticipant?.identity) {
+      if (isSelf) {
         publicId = _myPublicId;
       } else {
         final row = await Supabase.instance.client.from('profiles')
@@ -3133,84 +3133,123 @@ class _RoomScreenState extends State<RoomScreen> {
       }
     } catch (_) {}
     if (_canManageRoom) await _loadRoomAdminIds();
-    final shownId = publicId?.trim().isNotEmpty == true ? 'ID: $publicId' : 'ID: —';
+    if (!mounted) return;
+
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => FractionallySizedBox(
-        heightFactor: .72,
+        heightFactor: .88,
         child: ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-          child: ProfileMiniCard(
-            name: name,
-            uid: shownId,
-            avatar: avatar,
-            backgroundColor: _panel,
-            bottomActions: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (identity != room?.localParticipant?.identity)
-                  MemberUserActionRow(
-                    visible: true,
-                    onChat: () { Navigator.pop(sheetContext); _chatWithMember(member); },
-                    onFollow: () { Navigator.pop(sheetContext); _followMember(member); },
-                    onRemind: () { Navigator.pop(sheetContext); _remindMember(member); },
-                    onGift: () {
+          child: Container(
+            color: _panel,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(top: 8, bottom: 18),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  MiniMemberProfileCard(
+                    name: name,
+                    memberId: publicId,
+                    avatarUrl: avatarUrl,
+                    primaryActionLabel: isSelf ? 'My Profile' : 'Follow',
+                    onMessage: isSelf ? null : () {
                       Navigator.pop(sheetContext);
-                      _showGiftPicker();
+                      _chatWithMember(member);
                     },
+                    onPrimaryAction: isSelf ? null : () {
+                      Navigator.pop(sheetContext);
+                      _followMember(member);
+                    },
+                    onMore: null,
                   ),
-                if (_canManageRoom && identity != _roomOwnerId && !_roomAdminIds.contains(identity))
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                    child: SizedBox(width: double.infinity, child: OutlinedButton.icon(
-                      onPressed: () { Navigator.pop(sheetContext); _kickMember(member); },
-                      icon: const Icon(Icons.person_remove_alt_1_rounded, color: Colors.redAccent),
-                      label: const Text('طرد من الغرفة', style: TextStyle(color: Colors.redAccent)),
-                    )),
-                  ),
-                if (identity == room?.localParticipant?.identity) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: () async {
-                          Navigator.pop(sheetContext);
-                          await _minimizeRoomToHome();
-                          await RoomScreen.openOwnProfile?.call();
-                        },
-                        icon: const Icon(Icons.person_rounded),
-                        label: const Text('Profile — الملف الشخصي الكامل'),
-                        style: FilledButton.styleFrom(backgroundColor: _purple, foregroundColor: Colors.white),
+                  if (!isSelf)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                Navigator.pop(sheetContext);
+                                _remindMember(member);
+                              },
+                              icon: const Icon(Icons.alternate_email_rounded, size: 17),
+                              label: const Text('منشن'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: () {
+                                Navigator.pop(sheetContext);
+                                _showGiftPicker();
+                              },
+                              icon: const Icon(Icons.card_giftcard_rounded, size: 17),
+                              label: const Text('إرسال هدية'),
+                              style: FilledButton.styleFrom(backgroundColor: _purple),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  if (_seatByIdentity.containsKey(identity))
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
-                    child: SizedBox(                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.pop(sheetContext);
-                          _leaveMicSeat();
-                        },
-                        icon: const Icon(Icons.person_remove_alt_1_rounded),
-                        label: const Text('Down — النزول من المايك'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: Color(0xFF9B63FF)),
+                  if (_canManageRoom && !isSelf &&
+                      identity != _roomOwnerId && !_roomAdminIds.contains(identity))
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            _kickMember(member);
+                          },
+                          icon: const Icon(Icons.person_remove_alt_1_rounded, color: Colors.redAccent),
+                          label: const Text('طرد من الغرفة', style: TextStyle(color: Colors.redAccent)),
                         ),
                       ),
                     ),
-                  ),
+                  if (isSelf) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: () async {
+                            Navigator.pop(sheetContext);
+                            await _minimizeRoomToHome();
+                            await RoomScreen.openOwnProfile?.call();
+                          },
+                          icon: const Icon(Icons.person_rounded),
+                          label: const Text('الملف الشخصي الكامل'),
+                          style: FilledButton.styleFrom(backgroundColor: _purple),
+                        ),
+                      ),
+                    ),
+                    if (_seatByIdentity.containsKey(identity))
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              Navigator.pop(sheetContext);
+                              _leaveMicSeat();
+                            },
+                            icon: const Icon(Icons.person_remove_alt_1_rounded),
+                            label: const Text('النزول من المايك'),
+                          ),
+                        ),
+                      ),
                   ],
                 ],
               ),
             ),
           ),
         ),
+      ),
     );
   }
 
