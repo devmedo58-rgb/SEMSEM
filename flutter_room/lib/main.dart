@@ -1222,6 +1222,62 @@ class PartyRoomCard extends StatelessWidget {
   );
 }
 
+class RoomGiftTicker extends StatefulWidget {
+  const RoomGiftTicker({super.key, required this.text});
+  final String text;
+
+  @override
+  State<RoomGiftTicker> createState() => _RoomGiftTickerState();
+}
+
+class _RoomGiftTickerState extends State<RoomGiftTicker> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this, duration: const Duration(milliseconds: 1200));
+  Timer? _holdTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _holdTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) _controller.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _holdTimer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 42,
+    child: LayoutBuilder(builder: (context, constraints) => AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) => Transform.translate(
+        offset: Offset((constraints.maxWidth + 290) * (1 - 2 * _controller.value), 0),
+        child: child,
+      ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 270),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xEE39245A),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0x669B63FF)),
+            boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 8)],
+          ),
+          child: Text(widget.text, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white)),
+        ),
+      ),
+    )),
+  );
+}
+
 class RoomScreen extends StatefulWidget {
   const RoomScreen({super.key, this.roomId = 'semsema-lobby', this.onMinimized});
   final VoidCallback? onMinimized;
