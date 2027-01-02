@@ -162,6 +162,10 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
   @override
   void initState() {
     super.initState();
+    RoomScreen.openOwnProfile = () async {
+      if (!mounted) return;
+      try { await _controller.runJavaScript("if (typeof window.openProfile === 'function') { window.openProfile(); }"); } catch (_) {}
+    };
     _roomBubbleChannel.setMethodCallHandler((call) async {
       if (call.method == 'restoreRoom' && mounted && RoomScreen.roomMinimized) {
         RoomScreen.restoreMinimizedRoom?.call();
@@ -295,7 +299,7 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
       if (!mounted) return;
       await Navigator.of(context).push(PageRouteBuilder<void>(
         opaque: false,
-        barrierColor: Colors.transparent,
+        // No modal barrier: home controls remain interactive behind this room.
         pageBuilder: (_, __, ___) => RoomScreen(
           roomId: roomId,
           onMinimized: () {
@@ -341,18 +345,6 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
                 alignment: Alignment.center,
                 child: const CircularProgressIndicator(color: _purple),
               ),
-            if (RoomScreen.roomMinimized)
-              Positioned(right: 14, bottom: 18, child: FloatingActionButton.small(
-                heroTag: 'semo-room-return', backgroundColor: _purple,
-                onPressed: () async {
-                  RoomScreen.restoreMinimizedRoom?.call();
-                  try { await _roomBubbleChannel.invokeMethod<void>('hide'); } catch (_) {}
-                },
-                child: ClipOval(child: RoomScreen.minimizedRoomImageUrl?.isNotEmpty == true
-                  ? Image.network(RoomScreen.minimizedRoomImageUrl!, width: 42, height: 42, fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const Icon(Icons.graphic_eq_rounded, color: Colors.white))
-                  : const Icon(Icons.graphic_eq_rounded, color: Colors.white)),
-              )),
             if (_pageError != null)
               Center(
                 child: Container(
@@ -1157,6 +1149,7 @@ class RoomScreen extends StatefulWidget {
   static String minimizedRoomTitle = 'SeMo Chat';
   static String? minimizedRoomImageUrl;
   static VoidCallback? restoreMinimizedRoom;
+  static Future<void> Function()? openOwnProfile;
   final String roomId;
   @override
   State<RoomScreen> createState() => _RoomScreenState();
@@ -1166,6 +1159,7 @@ class _RoomScreenState extends State<RoomScreen> {
   final TextEditingController _commentController = TextEditingController();
   final List<Map<String, dynamic>> _roomMessages = [];
   final Map<String, String> _avatarByIdentity = {};
+  final Map<String, String> _displayNameByIdentity = {};
   Set<String> _lastParticipantIds = {};
   Timer? _chatRefreshTimer;
   Timer? _roomClockTimer;
@@ -1440,13 +1434,38 @@ class _RoomScreenState extends State<RoomScreen> {
       final roomData = presence is Map ? presence[_roomId] : null;
       final members = roomData is Map ? roomData['members'] : null;
       if (members is List && mounted) {
+        final identities = <String>[];
         setState(() {
           for (final member in members) {
-            if (member is Map && member['id'] != null && member['avatar'] is String) {
-              _avatarByIdentity[member['id'].toString()] = member['avatar'].toString();
+            if (member is! Map || member['id'] == null) continue;
+            final id = member['id'].toString();
+            identities.add(id);
+            final avatar = member['avatar'] ?? member['avatar_url'];
+            if (avatar is String && avatar.isNotEmpty) _avatarByIdentity[id] = avatar;
+            final displayName = (member['display_name'] ?? member['name'])?.toString().trim();
+            if (displayName != null && displayName.isNotEmpty && displayName != 'عضو') {
+              _displayNameByIdentity[id] = displayName;
             }
           }
         });
+        if (identities.isNotEmpty) {
+          try {
+            final profiles = await Supabase.instance.client
+              .from('semsema_public_profiles')
+              .select('id,display_name,avatar_url')
+              .inFilter('id', identities);
+            if (mounted && profiles is List) setState(() {
+              for (final profile in profiles) {
+                if (profile is! Map || profile['id'] == null) continue;
+                final id = profile['id'].toString();
+                final name = profile['display_name']?.toString().trim();
+                final avatar = profile['avatar_url']?.toString();
+                if (name != null && name.isNotEmpty && name != 'عضو') _displayNameByIdentity[id] = name;
+                if (avatar != null && avatar.isNotEmpty) _avatarByIdentity[id] = avatar;
+              }
+            });
+          } catch (_) {}
+        }
       }
     } catch (_) {}
   }
@@ -2340,8 +2359,11 @@ class _RoomScreenState extends State<RoomScreen> {
     final occupied = p != null;
     final canSpeak = p != null && p.permissions.canPublish;
     final speaking = canSpeak && p.isSpeaking == true;
-    final displayName = !occupied ? '' :
-      (p.name?.toString().trim().isNotEmpty == true ? p.name.toString() : 'عضو');
+    final participantIdentity = occupied ? p.identity.toString() : '';
+    final participantName = occupied ? p.name?.toString().trim() : null;
+    final resolvedName = (participantName != null && participantName.isNotEmpty && participantName != 'عضو')
+      ? participantName : _displayNameByIdentity[participantIdentity];
+    final displayName = !occupied ? '' : (resolvedName?.isNotEmpty == true ? resolvedName! : '');
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       // Open the action sheet for empty and occupied seats alike. Taking a
@@ -2629,6 +2651,17 @@ class _RoomScreenState extends State<RoomScreen> {
     final avatarUrl = _avatarByIdentity[identity];
     final ImageProvider? avatar = avatarUrl != null && avatarUrl.isNotEmpty
         ? NetworkImage(avatarUrl) : null;
+    String? publicId;
+    try {
+      if (identity == room?.localParticipant?.identity) {
+        publicId = _myPublicId;
+      } else {
+        final row = await Supabase.instance.client.from('profiles')
+          .select('public_id').eq('id', identity).maybeSingle();
+        publicId = row?['public_id']?.toString();
+      }
+    } catch (_) {}
+    final shownId = publicId?.trim().isNotEmpty == true ? 'ID: $publicId' : 'ID: —';
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -2639,7 +2672,7 @@ class _RoomScreenState extends State<RoomScreen> {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
           child: ProfileMiniCard(
             name: name,
-            uid: identity,
+            uid: shownId,
             avatar: avatar,
             backgroundColor: _panel,
             bottomActions: Column(
@@ -2656,8 +2689,24 @@ class _RoomScreenState extends State<RoomScreen> {
                       _showGiftPicker();
                     },
                   ),
-                if (identity == room?.localParticipant?.identity &&
-                    _seatByIdentity.containsKey(identity))
+                if (identity == room?.localParticipant?.identity) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () async {
+                          Navigator.pop(sheetContext);
+                          await _minimizeRoomToHome();
+                          await RoomScreen.openOwnProfile?.call();
+                        },
+                        icon: const Icon(Icons.person_rounded),
+                        label: const Text('Profile — الملف الشخصي الكامل'),
+                        style: FilledButton.styleFrom(backgroundColor: _purple, foregroundColor: Colors.white),
+                      ),
+                    ),
+                  ),
+                  if (_seatByIdentity.containsKey(identity))
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
                     child: SizedBox(                      width: double.infinity,
@@ -2793,6 +2842,7 @@ class _RoomScreenState extends State<RoomScreen> {
   @override
   void dispose() {
     RoomScreen.restoreMinimizedRoom = null;
+    RoomScreen.openOwnProfile = null;
     _chatRefreshTimer?.cancel();
     _roomClockTimer?.cancel();
     _giftNoticeTimer?.cancel();
