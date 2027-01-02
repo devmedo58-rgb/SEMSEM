@@ -3438,6 +3438,7 @@ class _RoomScreenState extends State<RoomScreen> {
                     avatarUrl: avatarUrl,
                     coverUrl: miniProfile['cover_url']?.toString(),
                     levelLabel: 'Level ${(miniProfile['level'] as num?)?.toInt() ?? 1}',
+                    charmLabel: 'Charming ${(miniProfile['charm_level'] as num?)?.toInt() ?? 1}',
                     vipLabel: vipLabel,
                     nobleLabel: ((miniProfile['noble_level'] as num?)?.toInt() ?? 0) > 0
                         ? 'NOBLE ${(miniProfile['noble_level'] as num).toInt()}' : null,
