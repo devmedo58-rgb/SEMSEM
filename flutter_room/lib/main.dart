@@ -14,6 +14,7 @@ import 'widgets/profile_mini_card.dart';
 import 'widgets/member_user_action_row.dart';
 import 'widgets/mini_member_profile_card.dart';
 import 'widgets/gift_panel_item.dart';
+import 'widgets/room_gift_ticker_card.dart';
 
 const _supabaseUrl = 'https://phjqluxvybldyfeqekaw.supabase.co';
 const _supabaseKey = 'sb_publishable_slWw4keLmF4A3DeoRyyZbA_FD2p0RAK';
@@ -1303,6 +1304,8 @@ class _RoomScreenState extends State<RoomScreen> {
   DateTime _roomEnteredAt = DateTime.now();
   RealtimeChannel? _giftChannel;
   String? _giftNotice;
+  String? _giftTickerName;
+  String? _giftTickerMessage;
   String? _giftRewardNotice;
   String? _giftVideoUrl;
   int _giftVideoCount = 1;
@@ -1463,9 +1466,12 @@ class _RoomScreenState extends State<RoomScreen> {
         final left = _lastParticipantIds.difference(nowIds);
         if (joined.isNotEmpty || left.isNotEmpty) {
           final changedId = joined.isNotEmpty ? joined.first : left.first;
-          final changedName = changedId;
-          setState(() => _giftNotice = joined.isNotEmpty
-            ? '$changedName انضم إلى الغرفة' : '$changedName غادر الغرفة');
+          final changedName = _displayNameByIdentity[changedId] ?? changedId;
+          setState(() {
+            _giftTickerName = changedName;
+            _giftTickerMessage = joined.isNotEmpty ? 'انضم إلى الغرفة' : 'غادر الغرفة';
+            _giftNotice = '$changedName ${_giftTickerMessage!}';
+          });
           _giftNoticeTimer?.cancel();
           _giftNoticeTimer = Timer(const Duration(seconds: 6), () {
             if (mounted) setState(() => _giftNotice = null);
@@ -1493,7 +1499,9 @@ class _RoomScreenState extends State<RoomScreen> {
           final rewardValue = data['luckyReward'];
           final reward = rewardValue is num ? rewardValue.toInt() : 0;
           setState(() {
-            _giftNotice = '$sender أرسل $gift$recipientText ×$giftCount';
+            _giftTickerName = sender.toString();
+            _giftTickerMessage = 'أرسل $gift$recipientText ×$giftCount';
+            _giftNotice = '$_giftTickerName $_giftTickerMessage';
             _giftRewardNotice = reward > 0 ? '$sender كسب ${_formatCompactCoins(reward)} Xcoins من Lucky' : null;
             _giftVideoCount = giftCount;
             _giftVideoUrl = _giftVideoFor(gift.toString());
@@ -3553,7 +3561,11 @@ class _RoomScreenState extends State<RoomScreen> {
           if (_giftNotice != null) Positioned(
             top: 56, left: 0, right: 0,
             child: IgnorePointer(
-              child: RoomGiftTicker(text: _giftNotice!, rewardText: _giftRewardNotice),
+              child: RoomGiftTickerCard(
+                displayName: _giftTickerName ?? 'عضو',
+                message: _giftTickerMessage ?? _giftNotice!,
+                rewardText: _giftRewardNotice,
+              ),
             ),
           ),
         ],
