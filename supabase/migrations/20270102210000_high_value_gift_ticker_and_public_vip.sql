@@ -70,6 +70,7 @@ as $function$
 $function$;
 
 revoke all on function private.get_public_vip_level(uuid) from public;
+revoke all on function private.get_public_vip_level(uuid) from anon;
 grant usage on schema private to authenticated;
 grant execute on function private.get_public_vip_level(uuid) to authenticated;
 
@@ -84,4 +85,5 @@ as $function$
 $function$;
 
 revoke all on function public.get_member_vip_level(uuid) from public;
+revoke all on function public.get_member_vip_level(uuid) from anon;
 grant execute on function public.get_member_vip_level(uuid) to authenticated;
