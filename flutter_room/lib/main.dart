@@ -2121,7 +2121,7 @@ class _RoomScreenState extends State<RoomScreen> {
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 const Icon(Icons.monetization_on_rounded, color: Color(0xFFFFD36A), size: 18),
                 const SizedBox(width: 7),
-                Text(walletBalance == null ? 'رصيدك: غير متاح' : 'رصيدك: ${_formatRoomCoins(walletBalance)} Xcoins',
+                Text(walletBalance == null ? 'رصيدك: غير متاح' : 'رصيدك: ${_formatRoomCoins(walletBalance!)} Xcoins',
                   style: const TextStyle(color: Color(0xFFFFE4A0), fontSize: 13, fontWeight: FontWeight.w800)),
                 IconButton(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
@@ -3401,11 +3401,10 @@ class _RoomScreenState extends State<RoomScreen> {
       }
     } catch (_) {}
     try {
-      final vip = await Supabase.instance.client.from('semsema_vip_accounts')
-        .select('vip_level,expires_at').eq('user_id', identity).maybeSingle();
-      final vipLevel = (vip?['vip_level'] as num?)?.toInt() ?? 0;
-      final expiry = DateTime.tryParse(vip?['expires_at']?.toString() ?? '');
-      if (vipLevel > 0 && (expiry == null || expiry.isAfter(DateTime.now()))) vipLabel = 'VIP $vipLevel';
+      final vip = await Supabase.instance.client.rpc('get_member_vip_level',
+        params: {'p_user_id': identity});
+      final vipLevel = (vip as num?)?.toInt() ?? 0;
+      if (vipLevel > 0) vipLabel = 'VIP $vipLevel';
     } catch (_) {}
     if (vipLabel == null) {
       for (final badge in miniBadges) {
