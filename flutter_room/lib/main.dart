@@ -1353,8 +1353,8 @@ class _RoomScreenState extends State<RoomScreen> {
     return [if (r.localParticipant != null) r.localParticipant!, ...r.remoteParticipants.values];
   }
 
-  List<dynamic?> get seatParticipants {
-    final slots = List<dynamic?>.filled(seatCount, null);
+  List<dynamic> get seatParticipants {
+    final slots = List<dynamic>.filled(seatCount, null);
     final used = <String>{};
     final all = participants;
     bool eligible(dynamic p) {
@@ -1580,8 +1580,8 @@ class _RoomScreenState extends State<RoomScreen> {
           client.from('profiles').select('public_id').eq('id', ownerId).maybeSingle(),
           client.from('semsema_public_profiles').select('display_name,avatar_url').eq('id', ownerId).maybeSingle(),
         ]);
-        final ownerBasic = results[0] as Map<String, dynamic>?;
-        final ownerPublic = results[1] as Map<String, dynamic>?;
+        final ownerBasic = results[0];
+        final ownerPublic = results[1];
         if (mounted) setState(() {
           _roomOwnerPublicId = ownerBasic?['public_id']?.toString();
           _roomOwnerName = ownerPublic?['display_name']?.toString();
@@ -1630,7 +1630,7 @@ class _RoomScreenState extends State<RoomScreen> {
         _seatByIdentity..clear()..addAll(nextSeats);
         _seatStatusByIdentity..clear()..addAll(nextStatuses);
       });
-      if (wasOnMicSeat && localIdentity != null && !nextSeats.containsKey(localIdentity)) {
+      if (wasOnMicSeat && !nextSeats.containsKey(localIdentity)) {
         await _stopLocalRoomMusicForMicExit();
       }
     } catch (_) {}
@@ -1675,9 +1675,9 @@ class _RoomScreenState extends State<RoomScreen> {
               .from('semsema_public_profiles')
               .select('id,display_name,avatar_url')
               .inFilter('id', identities);
-            if (mounted && profiles is List) setState(() {
+            if (mounted) setState(() {
               for (final profile in profiles) {
-                if (profile is! Map || profile['id'] == null) continue;
+                if (profile['id'] == null) continue;
                 final id = profile['id'].toString();
                 final name = profile['display_name']?.toString().trim();
                 final avatar = profile['avatar_url']?.toString();
@@ -1730,7 +1730,7 @@ class _RoomScreenState extends State<RoomScreen> {
       final response = await Supabase.instance.client.functions.invoke('room-wallet',
         body: {'action': 'room_chat_log', 'roomName': _roomId,
           'eventType': 'message', 'actorId': userId,
-          'actorName': local.name ?? '', 'participantSid': participantSid,
+          'actorName': local.name, 'participantSid': participantSid,
           'eventKey': 'flutter-${DateTime.now().microsecondsSinceEpoch}',
           'message': message});
       final data = response.data;
@@ -2556,7 +2556,7 @@ class _RoomScreenState extends State<RoomScreen> {
           'action': 'move_seat',
           'seatNumber': seatNumber,
           'targetIdentity': myIdentity,
-          'displayName': local.name ?? '',
+          'displayName': local.name,
         });
         if (move['seatNumber'] != seatNumber) {
           throw Exception('السيرفر لم يؤكد رقم المايك المطلوب.');
@@ -2576,7 +2576,7 @@ class _RoomScreenState extends State<RoomScreen> {
         if (mounted) setState(() {});
       } else {
         await _callMicControl({'action': 'request', 'seatNumber': seatNumber,
-          'displayName': local.name ?? ''});
+          'displayName': local.name});
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('تم إرسال طلب الصعود للمايك إلى إدارة الغرفة.')));
       }
@@ -3225,8 +3225,8 @@ class _RoomScreenState extends State<RoomScreen> {
         .select('user_one,user_two,relationship_type')
         .or('user_one.eq.' + identity + ',user_two.eq.' + identity)
         .order('created_at', ascending: false).limit(1);
-      if (rows is List && rows.isNotEmpty && rows.first is Map) {
-        final relation = Map<String, dynamic>.from(rows.first as Map);
+      if (rows.isNotEmpty) {
+        final relation = rows.first;
         final partnerId = relation['user_one']?.toString() == identity
             ? relation['user_two']?.toString() : relation['user_one']?.toString();
         if (partnerId != null && partnerId.isNotEmpty) {
