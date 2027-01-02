@@ -2157,8 +2157,7 @@ class _RoomScreenState extends State<RoomScreen> {
             }));
           }
         }
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم إرسال $quantity هدية بنجاح.')));
-      }
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم إرسال $quantity هدية بنجاح.')));
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('فشل إرسال الهدية: $error')));
     }
