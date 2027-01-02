@@ -246,9 +246,13 @@ jobs:
           updated = False
           for path in matches:
               source = path.read_text()
-              source, count = re.subn(r"compileSdkVersion\s+(?:flutter\.compileSdkVersion|\d+)", "compileSdkVersion 36", source, count=1)
+              source, count = re.subn(r"(?m)^([ \t]*)(?:compileSdkVersion|compileSdk)\s*(?:=\s*)?(?:flutter\.compileSdkVersion|\d+)", r"\g<1>compileSdkVersion 36", source, count=1)
               if count == 0:
-                  source, count = re.subn(r"compileSdk\s*=\s*(?:flutter\.compileSdkVersion|\d+)", "compileSdk = 36", source, count=1)
+                  print(f"No recognized compileSdk line in {path}; matching lines:")
+                  for line in source.splitlines():
+                      if "compileSdk" in line:
+                          print(line)
+                  continue
               if count:
                   path.write_text(source)
                   print(f"Updated {path} to compile SDK 36")
