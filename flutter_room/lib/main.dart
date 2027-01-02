@@ -3180,10 +3180,27 @@ class _RoomScreenState extends State<RoomScreen> {
     final level = (profile['level'] as num?)?.toInt() ?? 1;
     final charmLevel = (profile['charm_level'] as num?)?.toInt() ?? 1;
     final nobleLevel = (profile['noble_level'] as num?)?.toInt() ?? 0;
+    final memberPhotos = <String>[];
     final badgeCards = <MemberProfileBadge>[];
     final showcaseBadges = <MemberShowcaseBadge>[];
     final sectionBadges = <ProfileBadgeItem>[];
     final achievements = <ProfileAchievementItem>[];
+
+    try {
+      final rows = await client.from('profile_moments')
+        .select('image_path,media_type')
+        .eq('user_id', identity)
+        .eq('media_type', 'image')
+        .order('created_at', ascending: false)
+        .limit(18);
+      for (final raw in (rows as List)) {
+        if (raw is! Map) continue;
+        final imagePath = raw['image_path']?.toString().trim() ?? '';
+        if (imagePath.isNotEmpty) {
+          memberPhotos.add(client.storage.from('profile-moments').getPublicUrl(imagePath));
+        }
+      }
+    } catch (_) {}
 
     try {
       final rows = await client.from('user_badges')
@@ -3282,8 +3299,7 @@ class _RoomScreenState extends State<RoomScreen> {
                         builder: (_) => MemberShowcaseScreen(
                           displayName: resolvedName,
                           avatarUrl: resolvedAvatar,
-                          memberImages: profile['cover_url']?.toString().trim().isNotEmpty == true
-                              ? [profile['cover_url'].toString()] : const [],
+                          memberImages: memberPhotos,
                           badges: showcaseBadges,
                           level: level,
                           vipLevel: '',
