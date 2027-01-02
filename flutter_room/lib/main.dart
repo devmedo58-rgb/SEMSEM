@@ -1729,6 +1729,7 @@ class _RoomScreenState extends State<RoomScreen> {
   Future<void> _setupRoomMusic() async {
     if (_musicChannel != null) return;
     _musicPlayer ??= AudioPlayer();
+    await _musicPlayer!.setVolume(_musicVolume);
     _musicStateSubscription ??= _musicPlayer!.playerStateStream.listen((state) {
       if (mounted && _musicPlaying != state.playing) setState(() => _musicPlaying = state.playing);
     });
@@ -1783,8 +1784,9 @@ class _RoomScreenState extends State<RoomScreen> {
     } else if (action == 'volume') {
       final volume = (data['volume'] as num?)?.toDouble();
       if (volume != null) {
-        await player.setVolume(volume.clamp(0.0, 1.0));
-        if (mounted) setState(() => _musicVolume = volume.clamp(0.0, 1.0));
+        final safeVolume = volume.clamp(0.0, 1.0).toDouble();
+        await player.setVolume(safeVolume);
+        if (mounted) setState(() => _musicVolume = safeVolume);
       }
     }
   }
@@ -1845,7 +1847,7 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> _setRoomMusicVolume(double value) async {
-    final volume = value.clamp(0.0, 1.0);
+    final volume = value.clamp(0.0, 1.0).toDouble();
     _musicVolume = volume;
     await _musicPlayer?.setVolume(volume);
     try { await _broadcastMusicControl('volume', volume: volume); } catch (_) {}
