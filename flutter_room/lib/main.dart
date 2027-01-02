@@ -1308,6 +1308,8 @@ class _RoomScreenState extends State<RoomScreen> {
   DateTime _roomEnteredAt = DateTime.now();
   RealtimeChannel? _giftChannel;
   String? _giftNotice;
+  String? _giftTickerRoomId;
+  int? _walletBalance;
   String? _giftTickerName;
   String? _giftTickerMessage;
   String? _giftRewardNotice;
@@ -1473,17 +1475,6 @@ class _RoomScreenState extends State<RoomScreen> {
         final joined = nowIds.difference(_lastParticipantIds);
         final left = _lastParticipantIds.difference(nowIds);
         if (joined.isNotEmpty || left.isNotEmpty) {
-          final changedId = joined.isNotEmpty ? joined.first : left.first;
-          final changedName = _displayNameByIdentity[changedId] ?? changedId;
-          setState(() {
-            _giftTickerName = changedName;
-            _giftTickerMessage = joined.isNotEmpty ? 'انضم إلى الغرفة' : 'غادر الغرفة';
-            _giftNotice = '$changedName ${_giftTickerMessage!}';
-          });
-          _giftNoticeTimer?.cancel();
-          _giftNoticeTimer = Timer(const Duration(seconds: 6), () {
-            if (mounted) setState(() => _giftNotice = null);
-          });
           _lastParticipantIds = nowIds;
           _loadRoomPresence();
         }
@@ -1514,30 +1505,40 @@ class _RoomScreenState extends State<RoomScreen> {
         }
       });
       giftChannel.onBroadcast(event: 'gift_throw', callback: (payload) {
-        final data = payload['payload'] is Map ? payload['payload'] : payload;
-        if (data is Map && data['roomId'] == _roomId && mounted) {
-          final sender = data['senderName'] ?? 'عضو';
-          final gift = data['gift'] ?? 'هدية';
-          final countValue = data['count'];
-          final giftCount = countValue is num ? countValue.toInt().clamp(1, 177) : 1;
-          final recipientName = data['recipientName']?.toString().trim() ?? '';
-          final recipientText = recipientName.isNotEmpty ? ' إلى $recipientName' : '';
-          final rewardValue = data['luckyReward'];
-          final reward = rewardValue is num ? rewardValue.toInt() : 0;
-          setState(() {
-            _giftTickerName = sender.toString();
-            _giftTickerMessage = 'أرسل $gift$recipientText ×$giftCount';
-            _giftNotice = '$_giftTickerName $_giftTickerMessage';
-            _giftRewardNotice = reward > 0 ? '$sender كسب ${_formatCompactCoins(reward)} Xcoins من Lucky' : null;
+        final raw = payload['payload'] is Map ? payload['payload'] : payload;
+        if (raw is! Map || !mounted) return;
+        final data = Map<String, dynamic>.from(raw);
+        final sourceRoomId = (data['roomId'] ?? data['room_id'])?.toString().trim() ?? '';
+        if (sourceRoomId.isEmpty) return;
+        final sender = data['senderName'] ?? data['sender_name'] ?? 'عضو';
+        final gift = (data['gift'] ?? data['giftName'] ?? data['gift_name'] ?? 'هدية').toString();
+        final giftPrice = _giftPriceFromBroadcast(data, gift);
+        final countValue = data['count'];
+        final giftCount = countValue is num ? countValue.toInt().clamp(1, 177) : 1;
+        final recipientName = data['recipientName']?.toString().trim() ?? '';
+        final recipientText = recipientName.isNotEmpty ? ' إلى $recipientName' : '';
+        final rewardValue = data['luckyReward'];
+        final reward = rewardValue is num ? rewardValue.toInt() : 0;
+        final isSourceRoom = sourceRoomId == _roomId;
+        setState(() {
+          _giftTickerRoomId = sourceRoomId;
+          _giftTickerName = sender.toString();
+          _giftTickerMessage = 'أرسل $gift$recipientText ×$giftCount';
+          _giftNotice = giftPrice >= 10000 ? '$_giftTickerName $_giftTickerMessage' : null;
+          _giftRewardNotice = giftPrice >= 10000 && reward > 0
+              ? '$sender كسب ${_formatCompactCoins(reward)} Xcoins من Lucky' : null;
+          if (isSourceRoom) {
             _giftVideoCount = giftCount;
-            _giftVideoUrl = _giftVideoFor(gift.toString());
-          });
-          _giftNoticeTimer?.cancel();
-          _giftNoticeTimer = Timer(const Duration(seconds: 6), () {
+            _giftVideoUrl = _giftVideoFor(gift);
+          }
+        });
+        _giftNoticeTimer?.cancel();
+        if (giftPrice >= 10000) {
+          _giftNoticeTimer = Timer(const Duration(seconds: 8), () {
             if (mounted) setState(() { _giftNotice = null; _giftRewardNotice = null; });
           });
-          _refreshReceivedGiftCoins();
         }
+        if (isSourceRoom) _refreshReceivedGiftCoins();
       });
       _giftChannel = giftChannel;
       giftChannel.subscribe();
@@ -2060,7 +2061,35 @@ class _RoomScreenState extends State<RoomScreen> {
     await Share.share('تعال انضم لغرفة $title على SeMo Chat\nرمز الغرفة: $_roomId');
   }
 
+  Future<int?> _loadWalletBalance() async {
+    try {
+      final response = await Supabase.instance.client.functions.invoke('room-wallet', body: {'action': 'balance', 'roomName': _roomId});
+      final data = response.data;
+      if (data is Map && data['balance'] is num) {
+        final value = (data['balance'] as num).toInt();
+        if (mounted) setState(() => _walletBalance = value);
+        return value;
+      }
+    } catch (_) {}
+    return _walletBalance;
+  }
+
+  int _giftPriceFromBroadcast(Map data, String giftName) {
+    final raw = data['giftPrice'] ?? data['gift_price'] ?? data['price'] ?? data['cost'];
+    if (raw is num) return raw.toInt();
+    const knownPrices = <String, int>{'SEMO': 50000, 'GIRL': 30000, 'girl2': 30000, 'Galaxy': 30000, 'Tiger': 30000, 'ماسة': 500000};
+    return knownPrices[giftName] ?? 0;
+  }
+
+  Future<void> _openGiftTickerRoom() async {
+    final targetRoomId = _giftTickerRoomId?.trim() ?? '';
+    if (targetRoomId.isEmpty || targetRoomId == _roomId || !mounted) return;
+    await Navigator.of(context).pushReplacement(PageRouteBuilder<void>(opaque: false,
+      pageBuilder: (_, __, ___) => RoomScreen(roomId: targetRoomId)));
+  }
+
   Future<void> _showGiftPicker() async {
+    var walletBalance = await _loadWalletBalance();
     final online = seatParticipants.where((p) => p != null).toList();
     final gifts = <Map<String, Object>>[
       {'name': 'وردة', 'price': 10, 'icon': Icons.local_florist_rounded, 'category': 'Fire'},
@@ -2085,6 +2114,20 @@ class _RoomScreenState extends State<RoomScreen> {
         child: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             const Text('إرسال هدية', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 7),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(color: const Color(0xFF332247), borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFFFD36A).withOpacity(.55))),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Icon(Icons.monetization_on_rounded, color: Color(0xFFFFD36A), size: 18),
+                const SizedBox(width: 7),
+                Text(walletBalance == null ? 'رصيدك: غير متاح' : 'رصيدك: ${_formatRoomCoins(walletBalance)} Xcoins',
+                  style: const TextStyle(color: Color(0xFFFFE4A0), fontSize: 13, fontWeight: FontWeight.w800)),
+                IconButton(visualDensity: VisualDensity.compact, padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                  onPressed: () async { final fresh = await _loadWalletBalance(); setGiftState(() => walletBalance = fresh); },
+                  icon: const Icon(Icons.refresh_rounded, color: Colors.white70, size: 16)),
+              ])),
             const SizedBox(height: 8),
             const Text('حدد الأعضاء اللي هترميلهم', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
@@ -2167,6 +2210,8 @@ class _RoomScreenState extends State<RoomScreen> {
       if (data is! Map || data['error'] != null || data['ok'] == false) {
         throw Exception(data is Map ? (data['error'] ?? 'تعذر إرسال الهدية') : 'استجابة غير صالحة');
       }
+      final newBalance = data['balance'];
+      if (newBalance is num && mounted) setState(() => _walletBalance = newBalance.toInt());
       // The database trigger broadcasts the committed gift batch to everyone
       // in this room, including the sender, with the actual recipient names/count.
       await _refreshReceivedGiftCoins();
@@ -3327,6 +3372,9 @@ class _RoomScreenState extends State<RoomScreen> {
     final avatarUrl = _avatarByIdentity[identity];
     final isSelf = identity == room?.localParticipant?.identity;
     String? publicId;
+    Map<String, dynamic> miniProfile = {};
+    final miniBadges = <String>[];
+    String? vipLabel;
     try {
       if (isSelf) {
         publicId = _myPublicId;
@@ -3336,6 +3384,34 @@ class _RoomScreenState extends State<RoomScreen> {
         publicId = row?['public_id']?.toString();
       }
     } catch (_) {}
+    try {
+      final row = await Supabase.instance.client.from('semsema_public_profiles')
+        .select('display_name,gender,level,charm_level,noble_level,cover_url,special_id')
+        .eq('id', identity).maybeSingle();
+      if (row != null) miniProfile = Map<String, dynamic>.from(row);
+    } catch (_) {}
+    try {
+      final rows = await Supabase.instance.client.from('user_badges')
+        .select('badge_definitions(name)').eq('user_id', identity);
+      for (final raw in (rows as List)) {
+        if (raw is Map && raw['badge_definitions'] is Map) {
+          final badgeName = (raw['badge_definitions'] as Map)['name']?.toString().trim() ?? '';
+          if (badgeName.isNotEmpty) miniBadges.add(badgeName);
+        }
+      }
+    } catch (_) {}
+    try {
+      final vip = await Supabase.instance.client.from('semsema_vip_accounts')
+        .select('vip_level,expires_at').eq('user_id', identity).maybeSingle();
+      final vipLevel = (vip?['vip_level'] as num?)?.toInt() ?? 0;
+      final expiry = DateTime.tryParse(vip?['expires_at']?.toString() ?? '');
+      if (vipLevel > 0 && (expiry == null || expiry.isAfter(DateTime.now()))) vipLabel = 'VIP $vipLevel';
+    } catch (_) {}
+    if (vipLabel == null) {
+      for (final badge in miniBadges) {
+        if (badge.toUpperCase().contains('VIP')) { vipLabel = badge; break; }
+      }
+    }
     if (_canManageRoom) await _loadRoomAdminIds();
     if (!mounted) return;
 
@@ -3355,9 +3431,18 @@ class _RoomScreenState extends State<RoomScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   MiniMemberProfileCard(
-                    name: name,
+                    name: (miniProfile['display_name']?.toString().trim().isNotEmpty == true)
+                        ? miniProfile['display_name'].toString() : name,
                     memberId: publicId,
+                    specialId: miniProfile['special_id']?.toString(),
+                    gender: miniProfile['gender'] == 'male' ? 'ذكر' : (miniProfile['gender'] == 'female' ? 'أنثى' : null),
                     avatarUrl: avatarUrl,
+                    coverUrl: miniProfile['cover_url']?.toString(),
+                    levelLabel: 'Level ${(miniProfile['level'] as num?)?.toInt() ?? 1}',
+                    vipLabel: vipLabel,
+                    nobleLabel: ((miniProfile['noble_level'] as num?)?.toInt() ?? 0) > 0
+                        ? 'NOBLE ${(miniProfile['noble_level'] as num).toInt()}' : null,
+                    badges: miniBadges,
                     primaryActionLabel: isSelf ? 'My Profile' : 'Follow',
                     onMessage: isSelf ? null : () {
                       Navigator.pop(sheetContext);
@@ -3779,12 +3864,11 @@ class _RoomScreenState extends State<RoomScreen> {
           // Keep the announcement above the room UI and gift-video overlay.
           if (_giftNotice != null) Positioned(
             top: 56, left: 0, right: 0,
-            child: IgnorePointer(
-              child: RoomGiftTickerCard(
-                displayName: _giftTickerName ?? 'عضو',
-                message: _giftTickerMessage ?? _giftNotice!,
-                rewardText: _giftRewardNotice,
-              ),
+            child: RoomGiftTickerCard(
+              displayName: _giftTickerName ?? 'عضو',
+              message: _giftTickerMessage ?? _giftNotice!,
+              rewardText: _giftRewardNotice,
+              onTap: _openGiftTickerRoom,
             ),
           ),
         ],
