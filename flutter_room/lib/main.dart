@@ -2139,6 +2139,7 @@ class _RoomScreenState extends State<RoomScreen> {
                   children: gifts.where((gift) => gift['category'] == selectedCategory).map((gift) => GiftPanelItem(
                     name: gift['name'] as String,
                     imageUrl: '',
+                    fallbackIcon: gift['icon'] as IconData,
                     price: (gift['price'] as num).toInt(),
                     onTap: () {
                       if (selectedRecipients.isEmpty) {
