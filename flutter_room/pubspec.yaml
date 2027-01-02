@@ -1,7 +1,7 @@
 name: semo_room
 description: SeMo Chat Flutter room app
 publish_to: 'none'
-version: 0.1.28+30
+version: 0.1.29+31
 environment:
   sdk: '>=3.3.0 <4.0.0'
 dependencies:
@@ -12,6 +12,8 @@ dependencies:
   share_plus: ^10.1.4
   video_player: ^2.9.2
   image_picker: ^1.1.2
+  file_picker: ^8.1.7
+  just_audio: ^0.9.42
   webview_flutter: ^4.10.0
 dev_dependencies:
   flutter_test:

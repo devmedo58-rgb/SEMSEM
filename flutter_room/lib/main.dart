@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -149,11 +151,12 @@ class HomeWebViewScreen extends StatefulWidget {
   State<HomeWebViewScreen> createState() => _HomeWebViewScreenState();
 }
 
-class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
+class _HomeWebViewScreenState extends State<HomeWebViewScreen> with WidgetsBindingObserver {
   late final WebViewController _controller;
   bool _loading = true;
   bool _gameCenterOpened = false;
   bool _openingRoom = false;
+  bool _showRoomReturnPill = false;
   String? _pageError;
   static const MethodChannel _roomBubbleChannel = MethodChannel('semo/room_bubble');
 
@@ -162,6 +165,7 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     RoomScreen.openOwnProfile = () async {
       if (!mounted) return;
       try { await _controller.runJavaScript("if (typeof window.openProfile === 'function') { window.openProfile(); }"); } catch (_) {}
@@ -169,6 +173,7 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
     _roomBubbleChannel.setMethodCallHandler((call) async {
       if (call.method == 'restoreRoom' && mounted && RoomScreen.roomMinimized) {
         RoomScreen.restoreMinimizedRoom?.call();
+        setState(() => _showRoomReturnPill = false);
         try { await _roomBubbleChannel.invokeMethod<void>('hide'); } catch (_) {}
       }
     });
@@ -303,7 +308,10 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
         pageBuilder: (_, __, ___) => RoomScreen(
           roomId: roomId,
           onMinimized: () {
-            if (mounted) setState(() => _openingRoom = false);
+            if (mounted) setState(() {
+              _openingRoom = false;
+              _showRoomReturnPill = true;
+            });
           },
         ),
       ));
@@ -318,18 +326,68 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
     }
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (RoomScreen.roomMinimized && state == AppLifecycleState.resumed) {
+      _roomBubbleChannel.invokeMethod<void>('hide').catchError((_) {});
+    }
+  }
+
+  Future<void> _handleHomeBack() async {
+    var profileOpen = false;
+    try {
+      final value = await _controller.runJavaScriptReturningResult(
+        "(function(){var e=document.getElementById('profileBox');return !!e && getComputedStyle(e).display !== 'none';})()",
+      );
+      profileOpen = value == true || value.toString().toLowerCase() == 'true';
+    } catch (_) {}
+    if (profileOpen) {
+      try { await _controller.runJavaScript("if (typeof closeProfile === 'function') closeProfile();"); } catch (_) {}
+      return;
+    }
+    if (RoomScreen.roomMinimized) {
+      RoomScreen.restoreMinimizedRoom?.call();
+      if (mounted) setState(() => _showRoomReturnPill = false);
+      return;
+    }
+    await SystemNavigator.pop();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    RoomScreen.openOwnProfile = null;
+    super.dispose();
+  }
+
   Future<void> _reload() async {
     setState(() { _loading = true; _pageError = null; });
     await _controller.reload();  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope<void>(canPop: false,
+      onPopInvokedWithResult: (didPop, result) { if (!didPop) _handleHomeBack(); },
+      child: Scaffold(
       backgroundColor: _bg,
       body: SafeArea(
         child: Stack(
           children: [
             WebViewWidget(controller: _controller),
+            if (_showRoomReturnPill && RoomScreen.roomMinimized)
+              Positioned(top: 8, left: 0, right: 0,
+                child: Center(child: Material(
+                  color: const Color(0xEE39245A), borderRadius: BorderRadius.circular(22),
+                  child: InkWell(borderRadius: BorderRadius.circular(22),
+                    onTap: () { RoomScreen.restoreMinimizedRoom?.call(); setState(() => _showRoomReturnPill = false); },
+                    child: const Padding(padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.graphic_eq_rounded, size: 16, color: Colors.white), SizedBox(width: 7),
+                        Text('العودة للغرفة', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ])),
+                  ),
+                )),
+              ),
             if (_loading)
               const Align(
                 alignment: Alignment.topCenter,
@@ -378,7 +436,7 @@ class _HomeWebViewScreenState extends State<HomeWebViewScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -1168,6 +1226,16 @@ class _RoomScreenState extends State<RoomScreen> {
   String? _giftNotice;
   String? _giftVideoUrl;
   Timer? _giftNoticeTimer;
+  Timer? _receivedGiftTimer;
+  int _receivedGiftCoins = 0;
+  AudioPlayer? _musicPlayer;
+  StreamSubscription<PlayerState>? _musicStateSubscription;
+  RealtimeChannel? _musicChannel;
+  bool _musicChannelReady = false;
+  bool _musicPlaying = false;
+  String? _musicTitle;
+  final List<Map<String, String>> _musicPlaylist = [];
+  int _currentMusicIndex = -1;
   Room? room;
   void Function()? events;
   bool connecting = true, connected = false, micAllowed = false, micOn = false, micBusy = false, locked = false, isManager = false, micOpenForAll = false;
@@ -1338,6 +1406,7 @@ class _RoomScreenState extends State<RoomScreen> {
             _giftNoticeTimer = Timer(const Duration(seconds: 5), () {
               if (mounted) setState(() => _giftNotice = null);
             });
+            _refreshReceivedGiftCoins();
           }
         }).subscribe();
       setState(() {
@@ -1350,6 +1419,10 @@ class _RoomScreenState extends State<RoomScreen> {
         final n = settings['mic_seat_count']; seatCount = n is num ? n.toInt().clamp(1, 30).toInt() : 20;
       });
       await _loadRoomExtras();
+      await _setupRoomMusic();
+      await _refreshReceivedGiftCoins();
+      _receivedGiftTimer?.cancel();
+      _receivedGiftTimer = Timer.periodic(const Duration(seconds: 15), (_) => _refreshReceivedGiftCoins());
       // Clear a persisted seat from a previous session so every re-entry starts
       // in the viewer list. Keep the member's approved/rejected/muted status.
       await _callMicControl({'action': 'clear_seat_on_join'});
@@ -1528,6 +1601,204 @@ class _RoomScreenState extends State<RoomScreen> {
     }
   }
 
+  String _formatCompactCoins(int value) {
+    if (value >= 1000000) {
+      final text = (value / 1000000).toStringAsFixed(1);
+      return '${text.endsWith('.0') ? text.substring(0, text.length - 2) : text}M';
+    }
+    if (value >= 1000) {
+      final text = (value / 1000).toStringAsFixed(1);
+      return '${text.endsWith('.0') ? text.substring(0, text.length - 2) : text}K';
+    }
+    return value.toString();
+  }
+
+  Future<void> _refreshReceivedGiftCoins() async {
+    if (!connected || !mounted) return;
+    try {
+      final response = await Supabase.instance.client.functions.invoke('room-wallet',
+        body: {'action': 'room_received_gifts', 'roomName': _roomId,
+          'since': _roomEnteredAt.toUtc().toIso8601String()});
+      final data = response.data;
+      if (data is Map && data['totalReceived'] != null && mounted) {
+        final total = (data['totalReceived'] as num).toInt();
+        if (total != _receivedGiftCoins) setState(() => _receivedGiftCoins = total);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _setupRoomMusic() async {
+    if (_musicChannel != null) return;
+    _musicPlayer ??= AudioPlayer();
+    _musicStateSubscription ??= _musicPlayer!.playerStateStream.listen((state) {
+      if (mounted && _musicPlaying != state.playing) setState(() => _musicPlaying = state.playing);
+    });
+    final channel = Supabase.instance.client.channel('room-music-$_roomId',
+      opts: const RealtimeChannelConfig(private: false));
+    channel.onBroadcast(event: 'music_control', callback: (message) {
+      final raw = message['payload'] is Map ? message['payload'] as Map : message;
+      final data = Map<String, dynamic>.from(raw);
+      if (data['roomId']?.toString() != _roomId) return;
+      if (data['senderId']?.toString() == Supabase.instance.client.auth.currentUser?.id) return;
+      _handleRoomMusicBroadcast(data);
+    });
+    _musicChannel = channel;
+    final ready = Completer<void>();
+    channel.subscribe((status, error) {
+      if (status == RealtimeSubscribeStatus.subscribed && !ready.isCompleted) ready.complete();
+      else if (error != null && !ready.isCompleted) ready.completeError(error);
+    });
+    try {
+      await ready.future.timeout(const Duration(seconds: 10));
+      _musicChannelReady = true;
+    } catch (_) { _musicChannelReady = false; }
+  }
+
+  Future<void> _handleRoomMusicBroadcast(Map<String, dynamic> data) async {
+    final action = data['action']?.toString() ?? '';
+    final player = _musicPlayer;
+    if (player == null) return;
+    if (action == 'play') {
+      final url = data['url']?.toString() ?? '';
+      final title = data['title']?.toString() ?? 'Music';
+      if (url.isEmpty) return;
+      var index = _musicPlaylist.indexWhere((item) => item['url'] == url);
+      if (index < 0) { _musicPlaylist.add({'title': title, 'url': url}); index = _musicPlaylist.length - 1; }
+      try {
+        await player.setUrl(url);
+        await player.play();
+        if (mounted) setState(() { _currentMusicIndex = index; _musicTitle = title; _musicPlaying = true; });
+      } catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تشغيل أغنية الغرفة: $error')));
+      }
+    } else if (action == 'pause') {
+      await player.pause();
+    } else if (action == 'resume') {
+      await player.play();
+    } else if (action == 'stop') {
+      await player.stop();
+      if (mounted) setState(() => _musicPlaying = false);
+    }
+  }
+
+  Future<void> _broadcastMusicControl(String action, {String? url, String? title}) async {
+    if (!_musicChannelReady || _musicChannel == null) await _setupRoomMusic();
+    final channel = _musicChannel;
+    if (channel == null || !channel.canPush) throw Exception('اتصال Music بالغرفة لسه مش جاهز، حاول مرة تانية.');
+    await channel.sendBroadcastMessage(event: 'music_control', payload: {
+      'roomId': _roomId, 'senderId': Supabase.instance.client.auth.currentUser?.id ?? '',
+      'action': action, if (url != null) 'url': url, if (title != null) 'title': title,
+    });
+  }
+
+  Future<void> _playMusicItem(int index) async {
+    if (index < 0 || index >= _musicPlaylist.length) return;
+    final item = _musicPlaylist[index];
+    final player = _musicPlayer ??= AudioPlayer();
+    try {
+      await player.setUrl(item['url']!);
+      await _broadcastMusicControl('play', url: item['url'], title: item['title']);
+      await player.play();
+      if (mounted) setState(() { _currentMusicIndex = index; _musicTitle = item['title']; _musicPlaying = true; });
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تشغيل Music: $error')));
+    }
+  }
+
+  Future<void> _pickMusicFromDevice() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(type: FileType.audio, allowMultiple: false, withData: true);
+      if (result == null || result.files.isEmpty) return;
+      final file = result.files.single;
+      final bytes = file.bytes;
+      if (bytes == null || bytes.isEmpty) throw Exception('تعذر قراءة ملف الأغنية من الموبايل.');
+      if (bytes.length > 30 * 1024 * 1024) throw Exception('حجم الأغنية أكبر من 30 ميجابايت.');
+      final userId = Supabase.instance.client.auth.currentUser?.id;
+      if (userId == null) throw Exception('سجل دخولك الأول.');
+      final ext = (file.extension ?? 'mp3').toLowerCase();
+      final mime = switch (ext) {
+        'm4a' => 'audio/mp4', 'aac' => 'audio/aac', 'wav' => 'audio/wav',
+        'ogg' => 'audio/ogg', 'flac' => 'audio/flac', _ => 'audio/mpeg',
+      };
+      final path = '$_roomId/$userId/${DateTime.now().millisecondsSinceEpoch}.$ext';
+      final storage = Supabase.instance.client.storage.from('room-music');
+      await storage.uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime, upsert: false));
+      final url = storage.getPublicUrl(path);
+      _musicPlaylist.add({'title': file.name, 'url': url});
+      await _playMusicItem(_musicPlaylist.length - 1);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إضافة الأغنية: $error')));
+    }
+  }
+
+  Future<void> _toggleRoomMusic() async {
+    final player = _musicPlayer;
+    if (player == null || _currentMusicIndex < 0) return;
+    try {
+      if (player.playing) {
+        await player.pause(); await _broadcastMusicControl('pause');
+        if (mounted) setState(() => _musicPlaying = false);
+      } else {
+        await player.play(); await _broadcastMusicControl('resume');
+        if (mounted) setState(() => _musicPlaying = true);
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر التحكم في Music: $error')));
+    }
+  }
+
+  Future<void> _stopRoomMusic() async {
+    try {
+      await _musicPlayer?.stop(); await _broadcastMusicControl('stop');
+      if (mounted) setState(() => _musicPlaying = false);
+    } catch (_) {}
+  }
+
+  Future<void> _showMusicPanel() async {
+    await _setupRoomMusic();
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context, backgroundColor: _panel, isScrollControlled: true, useSafeArea: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => SizedBox(height: MediaQuery.of(ctx).size.height * .62,
+        child: Padding(padding: const EdgeInsets.all(16), child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('Music — موسيقى الغرفة', textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            FilledButton.icon(onPressed: _pickMusicFromDevice,
+              icon: const Icon(Icons.library_music_rounded), label: const Text('إضافة أغنية من الموبايل')),
+            const SizedBox(height: 8),
+            Text(_musicTitle ?? 'لا توجد أغنية تعمل حاليًا',
+              textAlign: TextAlign.center, style: const TextStyle(color: _muted, fontSize: 12)),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              IconButton(onPressed: _currentMusicIndex > 0 ? () => _playMusicItem(_currentMusicIndex - 1) : null,
+                icon: const Icon(Icons.skip_previous_rounded)),
+              IconButton(onPressed: _currentMusicIndex >= 0 ? _toggleRoomMusic : null,
+                icon: Icon(_musicPlaying ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded, size: 38, color: _purple)),
+              IconButton(onPressed: _stopRoomMusic, icon: const Icon(Icons.stop_circle_outlined)),
+              IconButton(onPressed: _currentMusicIndex + 1 < _musicPlaylist.length
+                ? () => _playMusicItem(_currentMusicIndex + 1) : null, icon: const Icon(Icons.skip_next_rounded)),
+            ]),
+            const Divider(color: Colors.white24),
+            const Text('قائمة التشغيل المشتركة', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 5),
+            Expanded(child: _musicPlaylist.isEmpty
+              ? const Center(child: Text('أضف أول أغنية من هاتفك', style: TextStyle(color: _muted)))
+              : ListView.builder(itemCount: _musicPlaylist.length, itemBuilder: (context, index) {
+                  final item = _musicPlaylist[index];
+                  return ListTile(dense: true,
+                    leading: Icon(index == _currentMusicIndex ? Icons.equalizer_rounded : Icons.music_note_rounded,
+                      color: index == _currentMusicIndex ? _purple : _muted),
+                    title: Text(item['title'] ?? 'Music', maxLines: 1, overflow: TextOverflow.ellipsis),
+                    onTap: () => _playMusicItem(index));
+                })),
+          ],
+        )),
+      ),
+    );
+  }
+
   String? _giftVideoFor(String name) {
     const files = {
       'SEMO': 'semo.mp4', 'GIRL': 'girl.mp4', 'girl2': 'girl2.mp4',
@@ -1543,13 +1814,7 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> _showGiftPicker() async {
-    // Gifts are addressed to members currently seated on a mic, not to viewers.
-    // Always open the gift box so its category tabs remain accessible even
-    // when nobody else is seated yet.
-    final localIdentity = room?.localParticipant?.identity;
-    // Filter empty mic seats before reading participant identity.
     final online = seatParticipants.where((p) => p != null).toList();
-
     final gifts = <Map<String, Object>>[
       {'name': 'وردة', 'price': 10, 'icon': Icons.local_florist_rounded, 'category': 'Fire'},
       {'name': 'قلب', 'price': 20, 'icon': Icons.favorite_rounded, 'category': 'Fire'},
@@ -1562,177 +1827,112 @@ class _RoomScreenState extends State<RoomScreen> {
       {'name': 'Galaxy', 'price': 30000, 'icon': Icons.public_rounded, 'category': 'Fire'},
       {'name': 'Tiger', 'price': 30000, 'icon': Icons.pets_rounded, 'category': 'Fire'},
     ];
-
     var selectedCategory = 'Fire';
-    dynamic recipient = online.isNotEmpty ? online.first : null;
+    var quantity = 1;
+    final selectedRecipients = <String>{};
     final chosen = await showModalBottomSheet<Map<String, Object>>(
-      context: context,
-      backgroundColor: _panel,
-      isScrollControlled: true,
-      useSafeArea: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
+      context: context, backgroundColor: _panel, isScrollControlled: true, useSafeArea: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => StatefulBuilder(builder: (ctx, setGiftState) => SizedBox(
-        height: MediaQuery.of(ctx).size.height * .78,
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-            child: Column(
-              mainAxisSize: MainAxisSize.max,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'إرسال هدية',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
-              if (online.isNotEmpty)
-                DropdownButtonFormField<dynamic>(
-                  initialValue: recipient,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'المستلم'),
-                  items: online.map<DropdownMenuItem<dynamic>>((p) {
-                    final name = p.name?.toString().trim();
-                    return DropdownMenuItem<dynamic>(
-                      value: p,
-                      child: Text(name == null || name.isEmpty ? 'عضو' : name),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    if (value != null) setGiftState(() => recipient = value);
-                  },
-                )
-              else
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text('مفيش أعضاء على المايك حاليًا. صندوق الهدايا مفتوح، اختار مستلمًا لما يصعد عضو للمايك.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: _muted, fontSize: 11)),
-                ),
-              const SizedBox(height: 12),
-              Row(
-                children: ['Fire', 'Lucky', 'Country', 'VIP', 'Customized'].map((category) =>
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: () => setGiftState(() => selectedCategory = category),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
-                          decoration: BoxDecoration(
-                            color: selectedCategory == category
-                                ? _purple.withOpacity(.35)
-                                : const Color(0xFF302344),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: selectedCategory == category ? _purple : Colors.white12,
-                            ),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(category, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700,
-                              color: selectedCategory == category ? Colors.white : _muted)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ).toList(),
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: gifts.where((gift) => gift['category'] == selectedCategory).isEmpty
-                  ? Center(child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(selectedCategory == 'Customized' ? Icons.auto_awesome_rounded : Icons.card_giftcard_rounded,
-                          color: _purple, size: 38),
-                        const SizedBox(height: 10),
-                        Text(selectedCategory == 'Customized'
-                          ? 'قسم الهدايا المخصصة جاهز — هتظهر هداياك المخصصة هنا.'
-                          : 'القسم ده مفيهوش هدايا مضافة حاليًا.',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: _muted, fontSize: 12)),
-                      ],
-                    ))
-                  : GridView.count(
-                      padding: const EdgeInsets.only(top: 4),
-                      crossAxisCount: 3,
-                      childAspectRatio: 1.15,
-                      children: gifts.where((gift) => gift['category'] == selectedCategory).map((gift) {
-                        return InkWell(
-                          onTap: () {
-                            if (recipient == null) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('لازم يكون فيه عضو آخر على المايك عشان تبعتله الهدية.')));
-                              return;
-                            }
-                            Navigator.pop(ctx, gift);
-                          },
-                          child: Card(
-                            color: const Color(0xFF302344),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(gift['icon'] as IconData,
-                                  color: const Color(0xFFFFD36A), size: 25),
-                                Text(gift['name'] as String),
-                                Text('${gift['price']} Xcoins',
-                                  style: const TextStyle(fontSize: 10, color: _muted)),
-                              ],
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-              ),
-            ],
-            ),
-          ),
-        ),
+        height: MediaQuery.of(ctx).size.height * .84,
+        child: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('إرسال هدية', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            const Text('حدد الأعضاء اللي هترميلهم', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            SizedBox(height: 76, child: online.isEmpty
+              ? const Center(child: Text('مفيش أعضاء على المايك حاليًا.', style: TextStyle(color: _muted, fontSize: 11)))
+              : SingleChildScrollView(child: Wrap(spacing: 6, runSpacing: 2, children: online.map<Widget>((p) {
+                  final id = p.identity.toString();
+                  final rawName = p.name?.toString().trim() ?? '';
+                  final name = rawName.isNotEmpty && rawName != 'عضو' ? rawName : (_displayNameByIdentity[id] ?? 'عضو');
+                  final selected = selectedRecipients.contains(id);
+                  return FilterChip(selected: selected, label: Text(name, style: const TextStyle(fontSize: 10)),
+                    onSelected: (value) => setGiftState(() {
+                      if (value) { selectedRecipients.add(id); } else { selectedRecipients.remove(id); }
+                    }),
+                    selectedColor: _purple.withOpacity(.45), checkmarkColor: Colors.white,
+                    backgroundColor: const Color(0xFF302344),
+                    side: BorderSide(color: selected ? _purple : Colors.white12), visualDensity: VisualDensity.compact);
+                }).toList()))),
+            Row(children: [
+              const Expanded(child: Text('عدد الهدايا الإجمالي', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
+              Text('المحدد: ${selectedRecipients.length}', style: const TextStyle(fontSize: 10, color: _muted)),
+            ]),
+            const SizedBox(height: 5),
+            Wrap(spacing: 7, children: [1, 10, 33, 77, 177].map((amount) => ChoiceChip(
+              label: Text('$amount', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              selected: quantity == amount, onSelected: (_) => setGiftState(() => quantity = amount),
+              selectedColor: _purple.withOpacity(.5), backgroundColor: const Color(0xFF302344),
+              side: BorderSide(color: quantity == amount ? _purple : Colors.white12), visualDensity: VisualDensity.compact,
+            )).toList()),
+            const SizedBox(height: 10),
+            Row(children: ['Fire', 'Lucky', 'Country', 'VIP', 'Customized'].map((category) => Expanded(
+              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: InkWell(
+                borderRadius: BorderRadius.circular(10), onTap: () => setGiftState(() => selectedCategory = category),
+                child: Container(padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
+                  decoration: BoxDecoration(color: selectedCategory == category ? _purple.withOpacity(.35) : const Color(0xFF302344),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: selectedCategory == category ? _purple : Colors.white12)),
+                  alignment: Alignment.center,
+                  child: Text(category, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: selectedCategory == category ? Colors.white : _muted))),
+              )),
+            )).toList()),
+            const SizedBox(height: 6),
+            Expanded(child: gifts.where((gift) => gift['category'] == selectedCategory).isEmpty
+              ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(selectedCategory == 'Customized' ? Icons.auto_awesome_rounded : Icons.card_giftcard_rounded, color: _purple, size: 38),
+                  const SizedBox(height: 10),
+                  Text(selectedCategory == 'Customized' ? 'قسم الهدايا المخصصة جاهز — هتظهر هداياك المخصصة هنا.' : 'القسم ده مفيهوش هدايا مضافة حاليًا.',
+                    textAlign: TextAlign.center, style: const TextStyle(color: _muted, fontSize: 12)),
+                ]))
+              : GridView.count(padding: const EdgeInsets.only(top: 4), crossAxisCount: 3, childAspectRatio: 1.15,
+                  children: gifts.where((gift) => gift['category'] == selectedCategory).map((gift) => InkWell(
+                    onTap: () {
+                      if (selectedRecipients.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حدد عضوًا واحدًا على الأقل الأول.')));
+                        return;
+                      }
+                      Navigator.pop(ctx, gift);
+                    },
+                    child: Card(color: const Color(0xFF302344), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Icon(gift['icon'] as IconData, color: const Color(0xFFFFD36A), size: 25),
+                      Text(gift['name'] as String),
+                      Text('${gift['price']} Xcoins', style: const TextStyle(fontSize: 10, color: _muted)),
+                    ])),
+                  )).toList())),
+            const SizedBox(height: 4),
+            Text('سيتم توزيع $quantity هدية بالتساوي على الأعضاء المحددين.',
+              textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: _muted)),
+          ]),
+        )),
       )),
     );
-
-    if (chosen == null || !mounted || recipient == null) return;
+    if (chosen == null || !mounted || selectedRecipients.isEmpty) return;
     try {
-      final giftId = 'flutter-${DateTime.now().microsecondsSinceEpoch}';
-      final response = await Supabase.instance.client.functions.invoke(
-        'room-wallet',
-        body: {
-          'action': 'gift',
-          'roomName': _roomId,
-          'giftId': giftId,
-          'giftName': chosen['name'],
-          'recipientIdentity': (recipient as dynamic).identity.toString(),
-        },
-      );
+      final recipientIds = selectedRecipients.toList();
+      final items = List.generate(quantity, (index) => {'recipientIdentity': recipientIds[index % recipientIds.length]});
+      final response = await Supabase.instance.client.functions.invoke('room-wallet', body: {
+        'action': 'gift_batch', 'roomName': _roomId, 'giftName': chosen['name'], 'items': items,
+      });
       final data = response.data;
-      if (data is! Map || data['ok'] == false || data['error'] != null) {
-        throw Exception(
-          data is Map ? (data['error'] ?? 'تعذر إرسال الهدية') : 'استجابة غير صالحة',
-        );
+      if (data is! Map || data['error'] != null || data['ok'] == false) {
+        throw Exception(data is Map ? (data['error'] ?? 'تعذر إرسال الهدية') : 'استجابة غير صالحة');
       }
       if (mounted) {
         setState(() {
-          _giftNotice = 'تم إرسال ${chosen['name']}';
-          _giftVideoUrl = _giftVideoFor(chosen['name'].toString());
+          _giftNotice = 'تم إرسال ${chosen['name']} ×$quantity';
+          _giftVideoUrl = quantity == 1 ? _giftVideoFor(chosen['name'].toString()) : null;
         });
         _giftNoticeTimer?.cancel();
-        _giftNoticeTimer = Timer(const Duration(seconds: 4), () {
-          if (mounted) setState(() => _giftNotice = null);
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تم إرسال ${chosen['name']} بنجاح.')),
-        );
+        _giftNoticeTimer = Timer(const Duration(seconds: 4), () { if (mounted) setState(() => _giftNotice = null); });
+        await _refreshReceivedGiftCoins();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم إرسال $quantity هدية بنجاح.')));
       }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('فشل إرسال الهدية: $e')),
-        );
-      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('فشل إرسال الهدية: $error')));
     }
   }
 
@@ -2313,31 +2513,17 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   Future<void> _minimizeRoomToHome() async {
-    if (!mounted || !connected) return;
+    if (!mounted || !connected || RoomScreen.roomMinimized) return;
     if (micOn) {
       try { await const MethodChannel('semo/room_audio').invokeMethod<bool>('start'); }
-      catch (e) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تشغيل خدمة الصوت بالخلفية: $e')));
+      catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر استمرار صوت الغرفة بالخلفية: $error')));
         return;
       }
     }
     RoomScreen.minimizedRoomTitle = title;
     RoomScreen.minimizedRoomImageUrl = _roomBackgroundUrl ?? _roomOwnerAvatarUrl;
-    try {
-      final shown = await const MethodChannel('semo/room_bubble').invokeMethod<bool>('show', {        'roomTitle': title,
-        'imageUrl': RoomScreen.minimizedRoomImageUrl ?? '',
-      });
-      if (shown != true) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('اسمح لـ SeMo Chat بالظهور فوق التطبيقات، ثم اضغط تصغير مرة أخرى.')));
-        return;
-      }
-    } on PlatformException catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إظهار الفقاعة العائمة: ${e.message ?? e.code}')));
-      return;
-    }
-    // This route is non-opaque; reveal the existing home screen beneath it.
-    // Keep this RoomScreen mounted so LiveKit stays connected and home is not reloaded.
+    // Keep the room route mounted for LiveKit, without an overlay covering home controls.
     if (mounted) {
       setState(() => RoomScreen.roomMinimized = true);
       widget.onMinimized?.call();
@@ -2401,11 +2587,14 @@ class _RoomScreenState extends State<RoomScreen> {
             backgroundColor: Color(0xFF321C4C), child: Icon(Icons.mic_rounded, size: 12, color: Colors.white))),
       ]))),
       const SizedBox(height: 2),
-      if (occupied) Container(constraints: const BoxConstraints(maxWidth: 76),
-        child: Text(displayName, maxLines: 1, overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 10, fontWeight: mine ? FontWeight.bold : FontWeight.w500,
-            color: Colors.white))),
+      if (occupied) Column(mainAxisSize: MainAxisSize.min, children: [
+        Container(constraints: const BoxConstraints(maxWidth: 76),
+          child: Text(displayName, maxLines: 1, overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 10, fontWeight: mine ? FontWeight.bold : FontWeight.w500, color: Colors.white))),
+        if (mine) Text('🎁 ${_formatCompactCoins(_receivedGiftCoins)}',
+          style: const TextStyle(fontSize: 9, color: Color(0xFFFFD36A), fontWeight: FontWeight.bold)),
+      ]),
     ]),
     );
   }
@@ -2848,6 +3037,10 @@ class _RoomScreenState extends State<RoomScreen> {
     _chatRefreshTimer?.cancel();
     _roomClockTimer?.cancel();
     _giftNoticeTimer?.cancel();
+    _receivedGiftTimer?.cancel();
+    _musicStateSubscription?.cancel();
+    _musicPlayer?.dispose();
+    if (_musicChannel != null) Supabase.instance.client.removeChannel(_musicChannel!);
     final giftChannel = _giftChannel;
     if (giftChannel != null) Supabase.instance.client.removeChannel(giftChannel);
     _commentController.dispose();
@@ -2859,7 +3052,9 @@ class _RoomScreenState extends State<RoomScreen> {
   Widget build(BuildContext context) {
     if (RoomScreen.roomMinimized) return const SizedBox.shrink();
     final count = participants.length;
-    return Scaffold(
+    return PopScope<void>(canPop: false,
+      onPopInvokedWithResult: (didPop, result) { if (!didPop && !RoomScreen.roomMinimized) _minimizeRoomToHome(); },
+      child: Scaffold(
       backgroundColor: _bg,
       resizeToAvoidBottomInset: false,
       body: Stack(
@@ -2875,25 +3070,6 @@ class _RoomScreenState extends State<RoomScreen> {
             child: ColoredBox(color: Color(0x99090014))),
           Positioned(top: -90, right: -70, child: Container(width: 240, height: 240,
             decoration: BoxDecoration(shape: BoxShape.circle, color: _purple.withOpacity(.14)))),
-          // Swipe inward from either screen edge to minimize the room.
-          Positioned(
-            left: 0, top: 110, bottom: 110, width: 18,
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onHorizontalDragEnd: (details) {
-                if ((details.primaryVelocity ?? 0) > 450) _minimizeRoomToHome();
-              },
-            ),
-          ),
-          Positioned(
-            right: 0, top: 110, bottom: 110, width: 18,
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onHorizontalDragEnd: (details) {
-                if ((details.primaryVelocity ?? 0) < -450) _minimizeRoomToHome();
-              },
-            ),
-          ),
           if (_giftNotice != null) Positioned(top: 52, left: 18, right: 18,
             child: Material(color: const Color(0xEE39245A), borderRadius: BorderRadius.circular(14),
               child: Padding(padding: const EdgeInsets.all(12), child: Text(_giftNotice!,
@@ -3019,6 +3195,8 @@ class _RoomScreenState extends State<RoomScreen> {
                         color: _sendingComment ? _muted : _purple)),
                   ]))),
                 const SizedBox(width: 5),
+                IconButton(tooltip: 'Music', onPressed: _showMusicPanel,
+                  icon: const Icon(Icons.music_note_rounded, color: Color(0xFFFFD36A), size: 24)),
                 IconButton(
                   tooltip: 'صندوق الهدايا',
                   onPressed: () async {
@@ -3048,6 +3226,6 @@ class _RoomScreenState extends State<RoomScreen> {
           ])),
         ],
       ),
-    );
+    ));
   }
 }
