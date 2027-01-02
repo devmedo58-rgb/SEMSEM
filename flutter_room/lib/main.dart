@@ -1256,6 +1256,8 @@ class _RoomScreenState extends State<RoomScreen> {
   RealtimeChannel? _musicChannel;
   bool _musicChannelReady = false;
   bool _musicPlaying = false;
+  double _musicVolume = 0.5;
+  bool _personalMusicLoaded = false;
   String? _musicTitle;
   final List<Map<String, String>> _musicPlaylist = [];
   int _currentMusicIndex = -1;
@@ -1719,16 +1721,26 @@ class _RoomScreenState extends State<RoomScreen> {
     } else if (action == 'stop') {
       await player.stop();
       if (mounted) setState(() => _musicPlaying = false);
+    } else if (action == 'seek') {
+      final seconds = (data['seconds'] as num?)?.toDouble();
+      if (seconds != null) await player.seek(Duration(milliseconds: (seconds * 1000).round()));
+    } else if (action == 'volume') {
+      final volume = (data['volume'] as num?)?.toDouble();
+      if (volume != null) {
+        await player.setVolume(volume.clamp(0.0, 1.0));
+        if (mounted) setState(() => _musicVolume = volume.clamp(0.0, 1.0));
+      }
     }
   }
 
-  Future<void> _broadcastMusicControl(String action, {String? url, String? title}) async {
+  Future<void> _broadcastMusicControl(String action, {String? url, String? title, double? seconds, double? volume}) async {
     if (!_musicChannelReady || _musicChannel == null) await _setupRoomMusic();
     final channel = _musicChannel;
     if (channel == null || !channel.canPush) throw Exception('اتصال Music بالغرفة لسه مش جاهز، حاول مرة تانية.');
     await channel.sendBroadcastMessage(event: 'music_control', payload: {
       'roomId': _roomId, 'senderId': Supabase.instance.client.auth.currentUser?.id ?? '',
       'action': action, if (url != null) 'url': url, if (title != null) 'title': title,
+      if (seconds != null) 'seconds': seconds, if (volume != null) 'volume': volume,
     });
   }
 
@@ -1744,6 +1756,53 @@ class _RoomScreenState extends State<RoomScreen> {
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تشغيل Music: $error')));
     }
+  }
+
+  Future<void> _loadPersonalMusicPlaylist() async {
+    if (_personalMusicLoaded) return;
+    final userId = Supabase.instance.client.auth.currentUser?.id;
+    if (userId == null) return;
+    try {
+      final storage = Supabase.instance.client.storage.from('room-music');
+      final files = await storage.list(path: userId);
+      final loaded = <Map<String, String>>[];
+      for (final file in files) {
+        if (file.name.startsWith('.')) continue;
+        final storedName = file.name;
+        final separator = storedName.indexOf('_');
+        final displayName = separator >= 0 && separator + 1 < storedName.length
+          ? storedName.substring(separator + 1) : storedName;
+        final url = storage.getPublicUrl('$userId/$storedName');
+        loaded.add({'title': displayName, 'url': url});
+      }
+      loaded.sort((a, b) => a['title']!.compareTo(b['title']!));
+      if (mounted) setState(() {
+        _musicPlaylist
+          ..clear()
+          ..addAll(loaded);
+        _personalMusicLoaded = true;
+      });
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تحميل Playlist المحفوظة: $error')));
+    }
+  }
+
+  Future<void> _setRoomMusicVolume(double value) async {
+    final volume = value.clamp(0.0, 1.0);
+    _musicVolume = volume;
+    await _musicPlayer?.setVolume(volume);
+    try { await _broadcastMusicControl('volume', volume: volume); } catch (_) {}
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _seekRoomMusic(double seconds) async {
+    final player = _musicPlayer;
+    if (player == null) return;
+    final duration = player.duration;
+    final target = Duration(milliseconds: (seconds * 1000).round());
+    await player.seek(duration == null || target <= duration ? target : duration);
+    try { await _broadcastMusicControl('seek', seconds: target.inMilliseconds / 1000); } catch (_) {}
   }
 
   Future<void> _pickMusicFromDevice() async {
@@ -1762,12 +1821,15 @@ class _RoomScreenState extends State<RoomScreen> {
         'm4a' => 'audio/mp4', 'aac' => 'audio/aac', 'wav' => 'audio/wav',
         'ogg' => 'audio/ogg', 'flac' => 'audio/flac', _ => 'audio/mpeg',
       };
-      final path = '$_roomId/$userId/${DateTime.now().millisecondsSinceEpoch}.$ext';
+      final safeName = file.name.replaceAll(RegExp(r'[^a-zA-Z0-9._ -]'), '_').replaceAll('/', '_');
+      final path = '$userId/${DateTime.now().millisecondsSinceEpoch}_$safeName';
       final storage = Supabase.instance.client.storage.from('room-music');
       await storage.uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime, upsert: false));
       final url = storage.getPublicUrl(path);
-      _musicPlaylist.add({'title': file.name, 'url': url});
-      await _playMusicItem(_musicPlaylist.length - 1);
+      final existing = _musicPlaylist.indexWhere((item) => item['url'] == url);
+      if (existing < 0) _musicPlaylist.add({'title': file.name, 'url': url});
+      _personalMusicLoaded = true;
+      await _playMusicItem(existing < 0 ? _musicPlaylist.length - 1 : existing);
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إضافة الأغنية: $error')));
     }
@@ -1801,6 +1863,7 @@ class _RoomScreenState extends State<RoomScreen> {
   Future<void> _showMusicPanel() async {
     if (!_canManageRoom) return;
     await _setupRoomMusic();
+    await _loadPersonalMusicPlaylist();
     if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context, backgroundColor: _panel, isScrollControlled: true, useSafeArea: true,
@@ -1817,6 +1880,8 @@ class _RoomScreenState extends State<RoomScreen> {
             Text(_musicTitle ?? 'لا توجد أغنية تعمل حاليًا',
               textAlign: TextAlign.center, style: const TextStyle(color: _muted, fontSize: 12)),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              IconButton(tooltip: 'تقديم 10 ثواني', onPressed: _musicPlayer == null ? null : () => _seekRoomMusic((_musicPlayer!.position.inSeconds + 10).toDouble()),
+                icon: const Icon(Icons.forward_10_rounded)),
               IconButton(onPressed: _currentMusicIndex > 0 ? () => _playMusicItem(_currentMusicIndex - 1) : null,
                 icon: const Icon(Icons.skip_previous_rounded)),
               IconButton(onPressed: _currentMusicIndex >= 0 ? _toggleRoomMusic : null,
@@ -1824,7 +1889,29 @@ class _RoomScreenState extends State<RoomScreen> {
               IconButton(onPressed: _stopRoomMusic, icon: const Icon(Icons.stop_circle_outlined)),
               IconButton(onPressed: _currentMusicIndex + 1 < _musicPlaylist.length
                 ? () => _playMusicItem(_currentMusicIndex + 1) : null, icon: const Icon(Icons.skip_next_rounded)),
+              IconButton(tooltip: 'ترجيع 10 ثواني', onPressed: _musicPlayer == null ? null : () => _seekRoomMusic((_musicPlayer!.position.inSeconds - 10).clamp(0, 86400).toDouble()),
+                icon: const Icon(Icons.replay_10_rounded)),
             ]),
+            Row(children: [
+              const Icon(Icons.volume_down_rounded, size: 18, color: _muted),
+              Expanded(child: Slider(value: _musicVolume, min: 0, max: 1, onChanged: _setRoomMusicVolume)),
+              const Icon(Icons.volume_up_rounded, size: 18, color: _muted),
+            ]),
+            StreamBuilder<Duration?>(
+              stream: _musicPlayer?.positionStream,
+              initialData: _musicPlayer?.position ?? Duration.zero,
+              builder: (context, snapshot) {
+                final position = snapshot.data ?? Duration.zero;
+                final duration = _musicPlayer?.duration ?? Duration.zero;
+                final max = duration.inMilliseconds > 0 ? duration.inMilliseconds.toDouble() : 1.0;
+                return Column(children: [
+                  Slider(value: position.inMilliseconds.clamp(0, max.toInt()).toDouble(), min: 0, max: max,
+                    onChanged: duration == Duration.zero ? null : (value) => _seekRoomMusic(value / 1000)),
+                  Text('${position.inMinutes}:${(position.inSeconds % 60).toString().padLeft(2, '0')} / ${duration.inMinutes}:${(duration.inSeconds % 60).toString().padLeft(2, '0')}',
+                    style: const TextStyle(fontSize: 10, color: _muted)),
+                ]);
+              },
+            ),
             const Divider(color: Colors.white24),
             const Text('قائمة التشغيل المشتركة', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
             const SizedBox(height: 5),
@@ -2654,18 +2741,16 @@ class _RoomScreenState extends State<RoomScreen> {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
       SizedBox(height: 66.5, child: Center(child: Stack(alignment: Alignment.center, children: [
         Container(
-          width: 58.9, height: 58.9,
+          width: 53.0, height: 53.0,
           decoration: BoxDecoration(shape: BoxShape.circle,
-            border: Border.all(color: speaking ? const Color(0xFF55E6A5) : _purple,
-              width: speaking ? 3 : 1.4),
-            boxShadow: speaking ? [BoxShadow(color: const Color(0xFF55E6A5).withOpacity(.42), blurRadius: 13, spreadRadius: 2)] : null)),
-        Container(width: 53.2, height: 53.2,
+            border: Border.all(color: speaking ? const Color(0xFF55E6A5) : _purple, width: 1.5))),
+        Container(width: 47.9, height: 47.9,
           decoration: BoxDecoration(shape: BoxShape.circle,
             gradient: !occupied ? null : const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
               colors: [Color(0xFF9C5CEB), Color(0xFF4B2C79)]),
             color: !occupied ? const Color(0xFF2A2039) : null,
             border: Border.all(color: mine ? const Color(0xFFFFD36A) : const Color(0xFFB98AFF), width: 1.5)),
-          child: !occupied ? const Icon(Icons.mic_none_rounded, color: _muted, size: 27)
+          child: !occupied ? const Icon(Icons.mic_none_rounded, color: _muted, size: 24)
             : GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => showMemberMiniProfile(p),
@@ -3203,10 +3288,8 @@ class _RoomScreenState extends State<RoomScreen> {
             child: ColoredBox(color: Color(0x99090014))),
           Positioned(top: -90, right: -70, child: Container(width: 240, height: 240,
             decoration: BoxDecoration(shape: BoxShape.circle, color: _purple.withOpacity(.14)))),
-          if (_giftNotice != null) Positioned(top: 52, left: 18, right: 18,
-            child: Material(color: const Color(0xEE39245A), borderRadius: BorderRadius.circular(14),
-              child: Padding(padding: const EdgeInsets.all(12), child: Text(_giftNotice!,
-                textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold))))),
+          if (_giftNotice != null) Positioned(top: 52, left: 0, right: 0,
+            child: RoomGiftTicker(text: _giftNotice!)),
           if (_giftVideoUrl != null && !_hideGiftEffects) Positioned.fill(
             child: GiftVideoOverlay(url: _giftVideoUrl!, count: _giftVideoCount, onFinished: () {
               if (mounted) setState(() => _giftVideoUrl = null);
