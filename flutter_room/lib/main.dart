@@ -1223,8 +1223,9 @@ class PartyRoomCard extends StatelessWidget {
 }
 
 class RoomGiftTicker extends StatefulWidget {
-  const RoomGiftTicker({super.key, required this.text});
+  const RoomGiftTicker({super.key, required this.text, this.rewardText});
   final String text;
+  final String? rewardText;
 
   @override
   State<RoomGiftTicker> createState() => _RoomGiftTickerState();
@@ -1270,8 +1271,12 @@ class _RoomGiftTickerState extends State<RoomGiftTicker> with SingleTickerProvid
             border: Border.all(color: const Color(0x669B63FF)),
             boxShadow: [BoxShadow(color: Colors.black.withOpacity(.18), blurRadius: 8)],
           ),
-          child: Text(widget.text, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white)),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(widget.text, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white)),
+            if (widget.rewardText != null) Text(widget.rewardText!, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFFFFD36A))),
+          ]),
         ),
       ),
     )),
@@ -1302,6 +1307,7 @@ class _RoomScreenState extends State<RoomScreen> {
   DateTime _roomEnteredAt = DateTime.now();
   RealtimeChannel? _giftChannel;
   String? _giftNotice;
+  String? _giftRewardNotice;
   String? _giftVideoUrl;
   int _giftVideoCount = 1;
   Timer? _giftNoticeTimer;
@@ -1485,14 +1491,17 @@ class _RoomScreenState extends State<RoomScreen> {
             final gift = data['gift'] ?? 'هدية';
             final countValue = data['count'];
             final giftCount = countValue is num ? countValue.toInt().clamp(1, 177) : 1;
+            final rewardValue = data['luckyReward'];
+            final reward = rewardValue is num ? rewardValue.toInt() : 0;
             setState(() {
               _giftNotice = '$sender أرسل $gift ×$giftCount';
+              _giftRewardNotice = reward > 0 ? '$sender كسب ${_formatCompactCoins(reward)} Xcoins من Lucky' : null;
               _giftVideoCount = giftCount;
               _giftVideoUrl = _giftVideoFor(gift.toString());
             });
             _giftNoticeTimer?.cancel();
             _giftNoticeTimer = Timer(const Duration(seconds: 5), () {
-              if (mounted) setState(() => _giftNotice = null);
+              if (mounted) setState(() { _giftNotice = null; _giftRewardNotice = null; });
             });
             _refreshReceivedGiftCoins();
           }
@@ -2114,11 +2123,14 @@ class _RoomScreenState extends State<RoomScreen> {
       if (mounted) {
         setState(() {
           _giftNotice = 'تم إرسال ${chosen['name']} ×$quantity';
+          final luckyRewardValue = data['luckyReward'];
+          final luckyReward = luckyRewardValue is num ? luckyRewardValue.toInt() : 0;
+          _giftRewardNotice = luckyReward > 0 ? 'أنت كسبت ${_formatCompactCoins(luckyReward)} Xcoins من Lucky' : null;
           _giftVideoCount = quantity;
           _giftVideoUrl = _giftVideoFor(chosen['name'].toString());
         });
         _giftNoticeTimer?.cancel();
-        _giftNoticeTimer = Timer(const Duration(seconds: 4), () { if (mounted) setState(() => _giftNotice = null); });
+        _giftNoticeTimer = Timer(const Duration(seconds: 4), () { if (mounted) setState(() { _giftNotice = null; _giftRewardNotice = null; }); });
         await _refreshReceivedGiftCoins();
         final local = room?.localParticipant;
         final userId = Supabase.instance.client.auth.currentUser?.id;
@@ -3347,7 +3359,7 @@ class _RoomScreenState extends State<RoomScreen> {
           Positioned(top: -90, right: -70, child: Container(width: 240, height: 240,
             decoration: BoxDecoration(shape: BoxShape.circle, color: _purple.withOpacity(.14)))),
           if (_giftNotice != null) Positioned(top: 52, left: 0, right: 0,
-            child: RoomGiftTicker(text: _giftNotice!)),
+            child: RoomGiftTicker(text: _giftNotice!, rewardText: _giftRewardNotice)),
           if (_giftVideoUrl != null && !_hideGiftEffects) Positioned.fill(
             child: GiftVideoOverlay(url: _giftVideoUrl!, count: _giftVideoCount, onFinished: () {
               if (mounted) setState(() => _giftVideoUrl = null);
